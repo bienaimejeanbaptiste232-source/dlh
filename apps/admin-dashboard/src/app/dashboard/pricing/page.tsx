@@ -101,11 +101,9 @@ export default function PricingPage() {
       const { error } = await supabase
         .from('delivery_zones')
         .update({
-          baseDeliveryFee: baseFee,
           baseFee: baseFee,
           perKmFee: perKmFee,
           nightSurcharge: nightSurcharge,
-          updatedAt: new Date().toISOString()
         })
         .eq('id', zone.id);
       if (error) throw error;

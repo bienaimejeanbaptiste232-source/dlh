@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react'
 import { type PricingConfig, calculateItemTotal } from '../lib/pricingLogic'
-import { getClientCoverage, getZoneEffectivePricing } from '../lib/coverage'
+import { getClientCoverage, getZoneEffectivePricing, validateCustomerLocation } from '../lib/coverage'
 
 export interface CartItem {
   id: string
@@ -97,19 +97,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function loadDynamicZoneFee() {
       try {
-        const savedZone = typeof window !== 'undefined' ? localStorage.getItem('dlh_zone') : null
-        const { areas, pricing } = await getClientCoverage()
-        if (savedZone && areas.length > 0) {
-          const matchedArea = areas.find(a =>
-            a.name.toLowerCase().includes(savedZone.toLowerCase()) ||
-            a.nameKr.toLowerCase().includes(savedZone.toLowerCase())
-          )
-          if (matchedArea) {
-            const { pricing: effectivePricing } = getZoneEffectivePricing(matchedArea.id, areas, pricing)
-            if (effectivePricing?.baseFee) {
-              setZoneBaseFee(effectivePricing.baseFee)
-            }
-          }
+        const savedZone = typeof window !== 'undefined' ? (localStorage.getItem('dlh_zone') || 'Sant Vil') : 'Sant Vil'
+        const validation = await validateCustomerLocation(savedZone)
+        if (validation.pricing?.baseFee) {
+          setZoneBaseFee(validation.pricing.baseFee)
         }
       } catch (err) {
         console.warn('Could not load dynamic zone fee:', err)

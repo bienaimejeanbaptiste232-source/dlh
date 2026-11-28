@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -94,7 +94,13 @@ class _CartScreenState extends ConsumerState<CartScreen>
       final dynZones = await SupabaseService().getDeliveryZonesMap();
       if (mounted && dynZones.isNotEmpty) {
         setState(() {
-          capHaitienZones = dynZones;
+          final updated = Map<String, double>.from(capHaitienZones);
+          for (final key in updated.keys) {
+            if (dynZones.containsKey(key)) {
+              updated[key] = dynZones[key]!;
+            }
+          }
+          capHaitienZones = updated;
           if (!capHaitienZones.containsKey(selectedDeliveryZone)) {
             selectedDeliveryZone = capHaitienZones.keys.first;
           }

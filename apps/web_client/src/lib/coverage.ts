@@ -162,6 +162,16 @@ export function getZoneEffectivePricing(
   return { pricing: null, inheritedFrom: null, isDirect: false };
 }
 
+function normalizeText(str: string): string {
+  return (str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[-_/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /**
  * Validate customer location (zone or address text).
  * Returns availability, matching area, and applicable pricing.
@@ -186,19 +196,24 @@ export async function validateCustomerLocation(locationText: string): Promise<{
   }
 
   const { areas, pricing: pricingMap } = await getClientCoverage();
-  const lower = locationText.toLowerCase().trim();
+  const clean = normalizeText(locationText);
 
-  // Look for matching zone
+  // Look for matching zone using normalized text
   let matchedArea = areas.find(a => {
-    const nameMatch = a.name.toLowerCase().includes(lower) || lower.includes(a.name.toLowerCase());
-    const krMatch = a.nameKr ? a.nameKr.toLowerCase().includes(lower) || lower.includes(a.nameKr.toLowerCase()) : false;
-    const codeMatch = lower.includes(a.code.toLowerCase());
-    return nameMatch || krMatch || codeMatch;
+    const aNorm = normalizeText(a.name);
+    const krNorm = normalizeText(a.nameKr || '');
+    const codeNorm = normalizeText(a.code || '');
+    return (
+      aNorm.includes(clean) ||
+      clean.includes(aNorm) ||
+      (krNorm && (krNorm.includes(clean) || clean.includes(krNorm))) ||
+      (codeNorm && clean.includes(codeNorm))
+    );
   });
 
-  // Default to Centre-Ville Okap if generic "Cap-Haïtien" or "Okap"
-  if (!matchedArea && (lower.includes('cap') || lower.includes('okap') || lower.includes('tout zòn') || lower.includes('sant vil'))) {
-    matchedArea = areas.find(a => a.code === 'HTI-N-CAP-CA-CV') || FALLBACK_ZONES[0];
+  // Default to Centre-Ville Okap if generic "Cap-Haïtien", "Okap", "Tout Zòn", "Sant Vil"
+  if (!matchedArea && (clean.includes('cap') || clean.includes('okap') || clean.includes('tout zon') || clean.includes('sant vil') || clean.includes('centre ville'))) {
+    matchedArea = areas.find(a => a.code === 'HTI-N-CAP-CA-CV' || a.id === 'zone-centre-ville') || FALLBACK_ZONES[0];
   }
 
   if (!matchedArea) {

@@ -327,6 +327,20 @@ export async function saveAreaPricingMap(pricingMap: Record<string, AreaPricing>
       console.error('Error saving area pricing:', error);
       return false;
     }
+
+    // Also sync duplicate key haiti_area_pricing_map for backwards-compatibility
+    try {
+      await supabase
+        .from('platform_settings')
+        .upsert({
+          key: 'haiti_area_pricing_map',
+          value: JSON.stringify(pricingMap),
+          category: 'coverage',
+          description: 'Kopi map tarif livrezon pou konpatibilite aplikasyon mobil ak web',
+          updatedAt: new Date().toISOString(),
+        }, { onConflict: 'key' });
+    } catch (_) {}
+
     return true;
   } catch (e) {
     console.error('Error saving area pricing:', e);
@@ -397,9 +411,9 @@ export async function updateAreaPricing(
         await supabase
           .from('delivery_zones')
           .update({
-            baseDeliveryFee: pricingData.baseFee,
+            baseFee: pricingData.baseFee,
             perKmFee: pricingData.perKmFee ?? 35.0,
-            surgeMultiplier: (pricingData.nightSurcharge && pricingData.nightSurcharge > 0) ? 1.25 : 1.0,
+            nightSurcharge: pricingData.nightSurcharge ?? 50,
           })
           .or(`name.ilike.%${targetArea.name}%,name.ilike.%${targetArea.nameKr}%`);
       }

@@ -114,7 +114,6 @@ export default function ZonesPage() {
         perKmFee: formPerKmFee,
         nightSurcharge: formNightSurcharge,
         riskLevel: formRiskLevel,
-        updatedAt: new Date().toISOString(),
       }).eq('id', editingZone.id);
       if (error) throw error;
       setEditingZone(null);

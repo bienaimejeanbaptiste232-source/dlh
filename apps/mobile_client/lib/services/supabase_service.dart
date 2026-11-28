@@ -1010,34 +1010,60 @@ class SupabaseService {
     };
 
     try {
-      // 1. Tcheke si gen nan delivery_zones
+      // 1. Tcheke nan delivery_zones (kolòn se baseFee)
       final res = await http.get(
-        Uri.parse('$_url/rest/v1/delivery_zones?select=name,baseDeliveryFee,baseFee&isActive=eq.true'),
+        Uri.parse('$_url/rest/v1/delivery_zones?select=name,baseFee&isActive=eq.true'),
         headers: _publicHeaders,
       ).timeout(const Duration(seconds: 4));
 
       if (res.statusCode == 200) {
         final List<dynamic> data = jsonDecode(res.body);
         for (final z in data) {
-          final name = (z['name'] ?? '').toString();
-          final fee = (z['baseDeliveryFee'] as num?)?.toDouble() ??
-              (z['baseFee'] as num?)?.toDouble();
+          final name = (z['name'] ?? '').toString().trim();
+          final fee = (z['baseFee'] as num?)?.toDouble();
           if (name.isNotEmpty && fee != null) {
             zonesMap[name] = fee;
+            // Alias map
+            if (name.contains('Centre-Ville') || name.contains('Sant Vil')) {
+              zonesMap['Sant Vil'] = fee;
+            } else if (name.contains('Carénage') || name.contains('Carenage')) {
+              zonesMap['Carénage'] = fee;
+            } else if (name.contains('Haut du Cap') || name.contains('Haut-du-Cap')) {
+              zonesMap['Haut-du-Cap'] = fee;
+            } else if (name.contains('Vertières') || name.contains('Vertieres')) {
+              zonesMap['Baryè Boutèy / Vertières'] = fee;
+              zonesMap['Vertières'] = fee;
+            } else if (name.contains('Petite-Anse') || name.contains('Petite Anse')) {
+              zonesMap['Petite Anse'] = fee;
+            }
           }
         }
       }
 
-      // 2. Tcheke tou nan platform_settings (haiti_area_pricing_map)
+      // 2. Tcheke tou nan platform_settings (haiti_area_pricing ak haiti_area_pricing_map)
       final settingsRes = await http.get(
-        Uri.parse('$_url/rest/v1/platform_settings?key=eq.haiti_area_pricing_map&select=value'),
+        Uri.parse('$_url/rest/v1/platform_settings?key=in.(haiti_area_pricing,haiti_area_pricing_map)&select=key,value'),
         headers: _publicHeaders,
       ).timeout(const Duration(seconds: 4));
 
       if (settingsRes.statusCode == 200) {
         final List<dynamic> sData = jsonDecode(settingsRes.body);
-        if (sData.isNotEmpty && sData[0]['value'] != null) {
-          final pMap = sData[0]['value'] as Map<String, dynamic>;
+        Map<String, dynamic>? pMap;
+        for (final row in sData) {
+          final val = row['value'];
+          if (val is String) {
+            try {
+              final parsed = jsonDecode(val);
+              if (parsed is Map<String, dynamic> && parsed.isNotEmpty) {
+                pMap = parsed;
+              }
+            } catch (_) {}
+          } else if (val is Map<String, dynamic> && val.isNotEmpty) {
+            pMap = val;
+          }
+        }
+
+        if (pMap != null && pMap.isNotEmpty) {
           // Tcheke zòn yo
           final areasRes = await http.get(
             Uri.parse('$_url/rest/v1/platform_settings?key=eq.haiti_coverage_areas&select=value'),
@@ -1046,17 +1072,46 @@ class SupabaseService {
 
           if (areasRes.statusCode == 200) {
             final List<dynamic> aData = jsonDecode(areasRes.body);
-            if (aData.isNotEmpty && aData[0]['value'] is List) {
-              final aList = aData[0]['value'] as List<dynamic>;
-              for (final a in aList) {
-                final aId = a['id'];
-                final aName = a['name'];
-                final aNameKr = a['nameKr'];
-                final pricing = pMap[aId];
-                if (pricing != null && pricing['baseFee'] != null) {
-                  final fee = (pricing['baseFee'] as num).toDouble();
-                  if (aName != null) zonesMap[aName] = fee;
-                  if (aNameKr != null) zonesMap[aNameKr] = fee;
+            if (aData.isNotEmpty && aData[0]['value'] != null) {
+              dynamic aListRaw = aData[0]['value'];
+              if (aListRaw is String) {
+                try { aListRaw = jsonDecode(aListRaw); } catch (_) {}
+              }
+              if (aListRaw is List) {
+                final aList = aListRaw as List<dynamic>;
+                for (final a in aList) {
+                  final aId = a['id']?.toString() ?? '';
+                  final aName = a['name']?.toString() ?? '';
+                  final aNameKr = a['nameKr']?.toString() ?? '';
+                  final pricing = pMap[aId];
+                  if (pricing is Map<String, dynamic> && pricing['baseFee'] != null) {
+                    final fee = (pricing['baseFee'] as num).toDouble();
+                    if (aName.isNotEmpty) zonesMap[aName] = fee;
+                    if (aNameKr.isNotEmpty) zonesMap[aNameKr] = fee;
+
+                    // Alias pou seleksyon estanda nan cart_screen
+                    if (aId == 'zone-centre-ville' || aNameKr.contains('Sant Vil') || aName.contains('Centre-Ville')) {
+                      zonesMap['Sant Vil'] = fee;
+                      zonesMap['Sant-Vil'] = fee;
+                      zonesMap['Centre-Ville Okap'] = fee;
+                      zonesMap['Sant Vil Okap'] = fee;
+                    } else if (aId == 'zone-carenage' || aName.contains('Carénage') || aName.contains('Carenage')) {
+                      zonesMap['Carénage'] = fee;
+                      zonesMap['Carenage'] = fee;
+                    } else if (aId == 'zone-haut-du-cap' || aName.contains('Haut du Cap') || aName.contains('Haut-du-Cap')) {
+                      zonesMap['Haut-du-Cap'] = fee;
+                      zonesMap['Haut du Cap'] = fee;
+                      zonesMap['Odika'] = fee;
+                    } else if (aId == 'zone-vertieres' || aName.contains('Vertières') || aName.contains('Vertieres')) {
+                      zonesMap['Baryè Boutèy / Vertières'] = fee;
+                      zonesMap['Vertières'] = fee;
+                      zonesMap['Vètyè'] = fee;
+                    } else if (aId == 'zone-petite-anse' || aName.contains('Petite-Anse') || aName.contains('Petite Anse')) {
+                      zonesMap['Petite Anse'] = fee;
+                      zonesMap['Petite-Anse'] = fee;
+                      zonesMap['Ti Ans'] = fee;
+                    }
+                  }
                 }
               }
             }
@@ -1064,7 +1119,7 @@ class SupabaseService {
         }
       }
     } catch (e) {
-      print('getDeliveryZonesMap fallback: $e');
+      print('getDeliveryZonesMap error: $e');
     }
 
     return zonesMap;
