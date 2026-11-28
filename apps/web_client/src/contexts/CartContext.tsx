@@ -37,7 +37,7 @@ export function calculateVolumeSurcharge(totalQty: number): number {
 }
 
 export function calculateDeliveryFee({
-  baseFee = 150,
+  baseFee = 475,
   distanceKm = 2.5,
   totalQty = 1,
   category = 'RESTAURANT',
@@ -87,12 +87,12 @@ interface CartContextType {
 const CartCtx = createContext<CartContextType | null>(null)
 
 // Retained for backward-compat export, but now dynamically evaluated
-const DELIVERY_FEE: number = 150  // HTG de baz
+const DELIVERY_FEE: number = 475  // HTG de baz (Sant Vil / Centre-Ville Okap)
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [isOpen, setOpen] = useState(false)
-  const [zoneBaseFee, setZoneBaseFee] = useState<number>(150)
+  const [zoneBaseFee, setZoneBaseFee] = useState<number>(475)
 
   // Fetch configured zone pricing dynamically from coverage
   useEffect(() => {

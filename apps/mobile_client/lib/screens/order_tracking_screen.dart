@@ -903,8 +903,8 @@ class _ReceiptCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = order?.totalAmount ?? 0.0;
-    final subtotal = order?.subtotal ?? (total - (order?.deliveryFee ?? 150.0));
-    final fee = order?.deliveryFee ?? 150.0;
+    final subtotal = order?.subtotal ?? (total - (order?.deliveryFee ?? 475.0));
+    final fee = order?.deliveryFee ?? 475.0;
     final address = order?.deliveryAddress ?? 'Cap-Haïtien, Ayiti';
     final merchant = order?.merchantName ?? cfg.storeNoun;
     final payment = order?.paymentMethod ?? 'CASH';

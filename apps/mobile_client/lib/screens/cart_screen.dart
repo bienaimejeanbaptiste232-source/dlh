@@ -24,10 +24,10 @@ class _CartScreenState extends ConsumerState<CartScreen>
   final promoController = TextEditingController();
 
   Map<String, double> capHaitienZones = {
-    'Sant Vil': 150.0,
+    'Sant Vil': 475.0,
     'Carénage': 160.0,
-    'Haut-du-Cap': 180.0,
-    'Baryè Boutèy / Vertières': 180.0,
+    'Haut-du-Cap': 160.0,
+    'Baryè Boutèy / Vertières': 160.0,
     'Vaudreuil': 200.0,
     'Petite Anse': 220.0,
     'Madan Kolo': 250.0,
@@ -275,7 +275,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
           ? addressController.text.trim()
           : (loc.address.isNotEmpty ? loc.address : 'Boulevard du Cap, Cap-Haïtien');
 
-      final zoneBaseFee = capHaitienZones[selectedDeliveryZone] ?? 150.0;
+      final zoneBaseFee = capHaitienZones[selectedDeliveryZone] ?? 475.0;
       final finalDeliveryFee = zoneBaseFee + cart.volumeSurcharge + cart.categorySurcharge;
 
       final order = await api.createOrder(
@@ -383,7 +383,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
     }
 
     final subtotal = cart.subtotal;
-    final zoneBaseFee = capHaitienZones[selectedDeliveryZone] ?? 150.0;
+    final zoneBaseFee = capHaitienZones[selectedDeliveryZone] ?? 475.0;
     final deliveryFee = zoneBaseFee + cart.volumeSurcharge + cart.categorySurcharge;
     final rawTotal = subtotal + deliveryFee;
     final finalTotal = (rawTotal - discountAmount) > 0
@@ -642,7 +642,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
                 border: Border.all(color: const Color(0xFFBFDBFE)),
               ),
               child: Text(
-                '${(capHaitienZones[selectedDeliveryZone] ?? 150.0).toInt()} HTG baz',
+                '${(capHaitienZones[selectedDeliveryZone] ?? 475.0).toInt()} HTG baz',
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -986,7 +986,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
 
   // ─── RECEIPT SUMMARY ──────────────────────────────────────────
   Widget _buildReceiptSummary(double subtotal, double deliveryFee, double finalTotal, CartState cart) {
-    final baseFee = capHaitienZones[selectedDeliveryZone] ?? 150.0;
+    final baseFee = capHaitienZones[selectedDeliveryZone] ?? 475.0;
     final volumeFee = cart.volumeSurcharge;
     final catFee = cart.categorySurcharge;
     return Container(

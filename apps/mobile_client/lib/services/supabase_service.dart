@@ -469,7 +469,7 @@ class SupabaseService {
         final pr = (it['unitPrice'] as num?)?.toDouble() ?? 0.0;
         subtotal += (qty * pr);
       }
-      final fee = customDeliveryFee ?? 150.0;
+      final fee = customDeliveryFee ?? 475.0;
       const serviceFee = 50.0;
       final total = subtotal + fee + serviceFee;
 
@@ -998,10 +998,10 @@ class SupabaseService {
   // ─── ZONES & TARIFIKASYON DINAMIK ──────────────────────────
   Future<Map<String, double>> getDeliveryZonesMap() async {
     final Map<String, double> zonesMap = {
-      'Sant Vil': 150.0,
+      'Sant Vil': 475.0,
       'Carénage': 160.0,
-      'Haut-du-Cap': 180.0,
-      'Baryè Boutèy / Vertières': 180.0,
+      'Haut-du-Cap': 160.0,
+      'Baryè Boutèy / Vertières': 160.0,
       'Vaudreuil': 200.0,
       'Petite Anse': 220.0,
       'Madan Kolo': 250.0,

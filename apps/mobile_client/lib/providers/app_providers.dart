@@ -151,7 +151,7 @@ class CartState {
   double get distanceKm => activeCart?.distanceKm ?? 1.5;
   double get subtotal => activeCart?.subtotal ?? 0.0;
   double get deliveryFee => activeCart?.deliveryFee ?? 0.0;
-  double get baseDistanceFee => activeCart?.baseDistanceFee ?? 150.0;
+  double get baseDistanceFee => activeCart?.baseDistanceFee ?? 475.0;
   double get volumeSurcharge => activeCart?.volumeSurcharge ?? 0.0;
   double get categorySurcharge => activeCart?.categorySurcharge ?? 0.0;
   double get totalAmount => activeCart?.totalAmount ?? 0.0;
