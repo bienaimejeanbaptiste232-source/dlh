@@ -26,6 +26,19 @@ double calculateHaversineDistanceKm(double lat1, double lon1, double lat2, doubl
 final apiServiceProvider = Provider<ApiService>((ref) => ApiService());
 final supabaseServiceProvider = Provider<SupabaseService>((ref) => SupabaseService());
 
+final deliveryZonesProvider = FutureProvider<Map<String, double>>((ref) async {
+  return SupabaseService().getDeliveryZonesMap();
+});
+
+final baseDeliveryFeeProvider = Provider<double>((ref) {
+  final zonesAsync = ref.watch(deliveryZonesProvider);
+  return zonesAsync.when(
+    data: (zones) => zones['Sant Vil'] ?? zones['Centre-Ville Okap'] ?? 475.0,
+    loading: () => 475.0,
+    error: (_, __) => 475.0,
+  );
+});
+
 // ─── Multi-Merchant Cart (DoorDash Open Carts Architecture) ─────
 class MerchantCart {
   final Merchant merchant;
@@ -69,12 +82,13 @@ class MerchantCart {
     return 0.0;
   }
 
-  /// Frè livrezon distans de baz (jiska 2km = 150 HTG, +35 HTG/km apre sa)
+  /// Frè livrezon distans de baz
   double get baseDistanceFee {
     final dist = distanceKm;
     final extraKm = math.max(0.0, dist - 2.0);
     final longDistKm = math.max(0.0, dist - 10.0);
-    return 150.0 + (extraKm * 35.0) + (longDistKm * 15.0);
+    final base = (merchant.deliveryFee > 0) ? merchant.deliveryFee : 475.0;
+    return base + (extraKm * 35.0) + (longDistKm * 15.0);
   }
 
   /// Total frè livrezon entèlijan

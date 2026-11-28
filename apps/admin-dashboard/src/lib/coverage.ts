@@ -339,6 +339,20 @@ export async function saveAreaPricingMap(pricingMap: Record<string, AreaPricing>
           description: 'Kopi map tarif livrezon pou konpatibilite aplikasyon mobil ak web',
           updatedAt: new Date().toISOString(),
         }, { onConflict: 'key' });
+
+      // Also sync base_delivery_fee if zone-centre-ville or com-cap-haitien is present
+      const cityFee = pricingMap['zone-centre-ville']?.baseFee ?? pricingMap['com-cap-haitien']?.baseFee;
+      if (cityFee !== undefined && cityFee !== null) {
+        await supabase
+          .from('platform_settings')
+          .upsert({
+            key: 'base_delivery_fee',
+            value: String(cityFee),
+            category: 'general',
+            description: 'Base delivery fee in HTG',
+            updatedAt: new Date().toISOString(),
+          }, { onConflict: 'key' });
+      }
     } catch (_) {}
 
     return true;

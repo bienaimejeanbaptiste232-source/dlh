@@ -2233,7 +2233,8 @@ class _LakayMerchantCard extends ConsumerWidget {
     final distKm = _haversine(
         merchant.latitude, merchant.longitude, cLat, cLng);
     final extraKm = math.max(0.0, distKm - 2.0);
-    final deliveryFee = (150.0 + (extraKm * 35.0)).round();
+    final baseFee = ref.watch(baseDeliveryFeeProvider);
+    final deliveryFee = (baseFee + (extraKm * 35.0)).round();
 
     final imageUrl =
         (merchant.bannerUrl != null && merchant.bannerUrl!.isNotEmpty)

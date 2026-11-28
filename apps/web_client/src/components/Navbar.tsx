@@ -232,7 +232,7 @@ const CATEGORY_ITEMS: { cat: MerchantCategory; label: string }[] = [
 
 export default function Navbar({ page, onNavigate, onCategoryFilter, activeCategory = 'ALL' }: NavbarProps) {
   const { user, logout } = useAuth()
-  const { totalItems, openCart } = useCart()
+  const { totalItems, openCart, zoneBaseFee } = useCart()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [selectedZone, setSelectedZone] = useState(() => {
     return (typeof window !== 'undefined' && localStorage.getItem('dlh_zone')) || 'Sant Vil'
@@ -1471,7 +1471,7 @@ export default function Navbar({ page, onNavigate, onCategoryFilter, activeCateg
             <div style={{ background: '#F8FAFC', borderRadius: 10, padding: '10px 14px', border: '1px solid #E2E8F0', marginBottom: 14 }}>
               <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#0F172A', marginBottom: 4 }}>Kesyon Moun Poze Souvan:</div>
               <div style={{ fontSize: '0.6875rem', color: '#64748B', lineHeight: 1.5 }}>
-                • <strong>Pri livrezon:</strong> 150 HTG nan tout Cap-Haïtien.<br />
+                • <strong>Pri livrezon:</strong> apati {zoneBaseFee} HTG nan tout Cap-Haïtien.<br />
                 • <strong>Mwayen Peman:</strong> MonCash, Natcash ak Espès lè kòmand rive.<br />
                 • <strong>Delè livrezon:</strong> 20 pou rive 45 minit selon distans la.
               </div>

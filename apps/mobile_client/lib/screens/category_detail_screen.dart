@@ -26,6 +26,8 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
   String _searchQuery = '';
   final TextEditingController _searchCtrl = TextEditingController();
 
+  Map<String, double>? _zonesMap;
+
   // Category Configuration Data
   static final Map<String, Map<String, dynamic>> _catMeta = {
     'RESTAURANT': {
@@ -167,7 +169,21 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _loadZones();
+  }
+
+  Future<void> _loadZones() async {
+    try {
+      final zones = await ref.read(deliveryZonesProvider.future);
+      if (mounted) setState(() => _zonesMap = zones);
+    } catch (_) {}
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final baseFee = ref.watch(baseDeliveryFeeProvider);
     final meta = _currentMeta;
     final catColor = meta['color'] as Color;
     final subcategories = meta['subcategories'] as List<String>;
@@ -645,7 +661,7 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
                                               ),
                                               const SizedBox(width: 8),
                                               Text(
-                                                '• 150 HTG Livrezon',
+                                                '• ${baseFee.toInt()} HTG Livrezon',
                                                 style: TextStyle(
                                                   fontSize: 12,
                                                   color: catColor,

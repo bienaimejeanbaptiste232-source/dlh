@@ -74,6 +74,7 @@ interface CartContextType {
   deliveryBreakdown: DeliveryBreakdown
   deliveryFee: number
   totalAmount: number
+  zoneBaseFee: number
   addItem: (item: Omit<CartItem, 'quantity'>) => void
   removeItem: (id: string) => void
   updateQty: (id: string, qty: number) => void
@@ -201,6 +202,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartCtx.Provider value={{
       items, totalItems, subtotal,
       deliveryBreakdown, deliveryFee, totalAmount,
+      zoneBaseFee,
       addItem, removeItem, updateQty, clearCart,
       isOpen, openCart, closeCart,
     }}>

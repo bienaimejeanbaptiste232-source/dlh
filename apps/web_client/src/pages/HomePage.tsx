@@ -567,7 +567,7 @@ export default function HomePage({
   onSelectStore?: (id: string | null) => void
   onFilterChange?: (f: string) => void
 }) {
-  const { addItem, items, updateQty } = useCart()
+  const { addItem, items, updateQty, zoneBaseFee } = useCart()
 
   // ── States ────────────────────────────────────────────────────
   const [merchants, setMerchants] = useState<Merchant[]>([])
@@ -990,7 +990,7 @@ export default function HomePage({
                 <span>Preparasyon: {selectedMerchant.avgPrepTimeMinutes || 25}–{(selectedMerchant.avgPrepTimeMinutes || 25) + 15} min</span>
               </span>
               <span className="ma-store-meta-item" style={{ color: '#FF6000', fontWeight: 800 }}>
-                Livrezon 150 HTG nan tout Cap-Haïtien
+                Livrezon apati {zoneBaseFee} HTG nan tout Cap-Haïtien
               </span>
               <span className="ma-store-meta-item">
                 MonCash, Natcash & Espès
@@ -1464,7 +1464,7 @@ export default function HomePage({
               }}>
                 {[
                   { icon: <IconClock />, label: 'Delè Livrezon', value: '20–45 minit' },
-                  { icon: <IconTag />, label: 'Frè Livrezon', value: '150 HTG sèlman' },
+                  { icon: <IconTag />, label: 'Frè Livrezon', value: `${zoneBaseFee} HTG baz` },
                 ].map(({ icon, label, value }) => (
                   <div key={label} style={{
                     background: '#F8FAFC', border: '1px solid #E2E8F0',
@@ -2175,7 +2175,7 @@ export default function HomePage({
                         <span>{m.avgPrepTimeMinutes || 25}–{(m.avgPrepTimeMinutes || 25) + 15} min</span>
                       </span>
                       <span style={{ color: '#FF6000', fontWeight: 700 }}>
-                        Livrezon 150 HTG
+                        Livrezon apati {zoneBaseFee} HTG
                       </span>
                     </div>
                   </div>

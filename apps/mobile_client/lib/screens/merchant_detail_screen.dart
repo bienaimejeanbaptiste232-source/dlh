@@ -916,7 +916,8 @@ class _MerchantDetailScreenState extends ConsumerState<MerchantDetailScreen>
     final distKm = _haversine(
         widget.merchant.latitude, widget.merchant.longitude, cLat, cLng);
     final extraKm = math.max(0.0, distKm - 2.0);
-    final deliveryFee = (150.0 + (extraKm * 35.0)).round();
+    final baseFee = ref.watch(baseDeliveryFeeProvider);
+    final deliveryFee = (baseFee + (extraKm * 35.0)).round();
 
     // ── LOAD PRODUCTS FROM SUPABASE ──────────────────────────────────────────
     final productsAsync = ref.watch(merchantProductsProvider(widget.merchant.id));
