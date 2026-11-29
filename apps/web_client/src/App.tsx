@@ -15,8 +15,9 @@ import ProfilePage from './pages/ProfilePage'
 import OrdersPage from './pages/OrdersPage'
 import LegalPage from './pages/LegalPage'
 import MerchantRegisterPage from './pages/MerchantRegisterPage'
+import PackagePage from './pages/PackagePage'
 
-export type Page = 'home' | 'checkout' | 'profile' | 'auth' | 'orders' | 'terms' | 'privacy' | 'merchant-register'
+export type Page = 'home' | 'checkout' | 'profile' | 'auth' | 'orders' | 'terms' | 'privacy' | 'merchant-register' | 'package'
 export type MerchantCategory = 'ALL' | 'RESTAURANT' | 'FAST_FOOD' | 'SUPERMARKET' | 'PHARMACY' | 'CONSTRUCTION' | 'BEVERAGE_DEPOT'
 
 // ─── Toast ────────────────────────────────────────────────────
@@ -107,6 +108,11 @@ function parseInitialRoute(): {
   // 9. Merchant Register: /merchant-register or /vin-vande or /vande
   if (path === '/merchant-register' || path === '/vin-vande' || path === '/vande') {
     return { page: 'merchant-register' }
+  }
+
+  // 9.5 Package Courier: /send-package or /voye-pake or /pake
+  if (path === '/send-package' || path === '/voye-pake' || path === '/pake') {
+    return { page: 'package' }
   }
 
   // 10. Category routes: /category/:cat or /kategori/:cat or ?cat=RESTAURANT
@@ -205,6 +211,9 @@ function AppInner() {
     } else if (target === 'merchant-register' || target === '/merchant-register' || target === '/vin-vande' || target === 'vin-vande') {
       targetPage = 'merchant-register'
       targetPath = '/vin-vande'
+    } else if (target === 'package' || target === '/send-package' || target === '/voye-pake' || target === '/pake') {
+      targetPage = 'package'
+      targetPath = '/voye-pake'
     } else {
       // Home /
       targetPage = 'home'
@@ -265,6 +274,7 @@ function AppInner() {
             initialStoreId={storeId}
             onSelectStore={(id) => navigate(id ? `/store/${id}` : '/')}
             onFilterChange={(f) => setNavCategory(f as MerchantCategory)}
+            onSendPackage={() => navigate('package')}
           />
         )}
         {page === 'checkout' && (
@@ -284,6 +294,7 @@ function AppInner() {
             initialTrackNumber={trackNumber}
             onSelectOrder={(num) => navigate(num ? `/track/${num}` : '/orders')}
             onGoHome={() => navigate('home')}
+            onSendPackage={() => navigate('package')}
           />
         )}
         {(page === 'terms' || page === 'privacy') && (
@@ -295,6 +306,12 @@ function AppInner() {
         )}
         {page === 'merchant-register' && (
           <MerchantRegisterPage onGoHome={() => navigate('home')} />
+        )}
+        {page === 'package' && (
+          <PackagePage
+            onGoHome={() => navigate('home')}
+            onGoOrders={() => navigate('orders')}
+          />
         )}
       </main>
 

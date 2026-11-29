@@ -89,10 +89,16 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
         final p = ref.read(currentDriverProfileProvider);
         final cId = p?.id.isNotEmpty == true ? p!.id : driverId;
         final cUId = p?.userId ?? userId;
-        final m = await ref.read(driverApiProvider).getCurrentMission(cId, userId: cUId);
+        final isDriverOnline = ref.read(driverStatusProvider);
+        final m = await ref.read(driverApiProvider).getCurrentMission(
+          cId,
+          userId: cUId,
+          includePendingPackages: isDriverOnline,
+        );
         if (m != null && mounted && !_isAlertShowing && ref.read(activeMissionProvider) == null) {
           if (m.status == 'DRIVER_ASSIGNED' || m.status == 'PREPARING' ||
-              m.status == 'CONFIRMED' || m.status == 'READY_FOR_PICKUP') {
+              m.status == 'CONFIRMED' || m.status == 'READY_FOR_PICKUP' ||
+              m.status == 'PENDING') {
             _showIncomingMissionAlert(m);
           } else {
             ref.read(activeMissionProvider.notifier).setMission(m);
@@ -201,7 +207,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
       builder: (ctx) => StatefulBuilder(builder: (ctx, setSt) {
         timer ??= Timer.periodic(const Duration(seconds: 1), (t) {
           if (countdown > 1) { setSt(() => countdown--); }
-          else { t.cancel(); DriverAlertService().stopOrderAlarm(); DriverSocketService().rejectMission(mission.orderId); if (Navigator.canPop(ctx)) Navigator.pop(ctx); }
+          else { t.cancel(); DriverAlertService().stopOrderAlarm(); if (mission.isPackage) { ref.read(driverApiProvider).markPackageRejected(mission.orderId); } DriverSocketService().rejectMission(mission.orderId); if (Navigator.canPop(ctx)) Navigator.pop(ctx); }
         });
 
         return Dialog(
@@ -250,7 +256,15 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
                 Row(children: [
                   Expanded(child: OutlinedButton(
                     style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5), foregroundColor: DriverConstants.textMuted, padding: const EdgeInsets.symmetric(vertical: 15), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                    onPressed: () { timer?.cancel(); DriverAlertService().stopOrderAlarm(); DriverSocketService().rejectMission(mission.orderId); Navigator.pop(ctx); },
+                    onPressed: () {
+                      timer?.cancel();
+                      DriverAlertService().stopOrderAlarm();
+                      if (mission.isPackage) {
+                        ref.read(driverApiProvider).markPackageRejected(mission.orderId);
+                      }
+                      DriverSocketService().rejectMission(mission.orderId);
+                      Navigator.pop(ctx);
+                    },
                     child: const Text('REFIZE', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)))),
                   const SizedBox(width: 12),
                   Expanded(flex: 2, child: ElevatedButton(

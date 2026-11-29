@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { fetchOrders, clearLocalOrders } from '../lib/api'
+import { fetchOrders, clearLocalOrders, fetchMyPackages, cancelPackageDelivery, type PackageDelivery } from '../lib/api'
 import { showToast } from '../lib/toast'
 
 const formatHTG = (n: number) => `${n.toLocaleString('fr-HT')} Gdes`
@@ -561,13 +561,17 @@ export default function OrdersPage({
   initialTrackNumber = null,
   onSelectOrder,
   onGoHome,
+  onSendPackage,
 }: {
   initialTrackNumber?: string | null
   onSelectOrder?: (orderNum: string | null) => void
   onGoHome: () => void
+  onSendPackage?: () => void
 }) {
   const { token } = useAuth()
+  const [activeTab, setActiveTab] = useState<'orders' | 'packages'>('orders')
   const [orders, setOrders]       = useState<Order[]>([])
+  const [packages, setPackages]   = useState<PackageDelivery[]>([])
   const [loading, setLoading]     = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError]         = useState<string | null>(null)
@@ -581,9 +585,13 @@ export default function OrdersPage({
 
   const loadOrders = (isManual = false) => {
     if (isManual) setRefreshing(true)
-    fetchOrders(token)
-      .then(data => {
-        setOrders(Array.isArray(data) ? data : [])
+    Promise.all([
+      fetchOrders(token),
+      fetchMyPackages(token),
+    ])
+      .then(([ordData, pkgData]) => {
+        setOrders(Array.isArray(ordData) ? ordData : [])
+        setPackages(Array.isArray(pkgData) ? pkgData : [])
         setLoading(false)
         setRefreshing(false)
       })
@@ -718,6 +726,134 @@ export default function OrdersPage({
           </button>
         </div>
       </div>
+
+      {/* ── Mode Switch Tabs: Kòmand Boutik vs Pake Kourye ── */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, background: '#FFFFFF', padding: 6, borderRadius: 14, border: '1px solid var(--border)' }}>
+        <button
+          type="button"
+          onClick={() => setActiveTab('orders')}
+          style={{
+            flex: 1, padding: '10px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+            background: activeTab === 'orders' ? '#FF6000' : 'transparent',
+            color: activeTab === 'orders' ? '#FFFFFF' : '#475569',
+            fontWeight: 800, fontSize: '0.875rem',
+          }}
+        >
+          Kòmand Boutik ({orders.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('packages')}
+          style={{
+            flex: 1, padding: '10px 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
+            background: activeTab === 'packages' ? '#FF6000' : 'transparent',
+            color: activeTab === 'packages' ? '#FFFFFF' : '#475569',
+            fontWeight: 800, fontSize: '0.875rem',
+          }}
+        >
+          Pake Kourye ({packages.length})
+        </button>
+      </div>
+
+      {activeTab === 'packages' ? (
+        <div>
+          {onSendPackage && (
+            <div style={{ marginBottom: 16 }}>
+              <button
+                type="button"
+                onClick={onSendPackage}
+                className="btn-submit"
+                style={{ width: '100%', height: 46, background: '#1E3A5F', fontWeight: 800, borderRadius: 12 }}
+              >
+                + Voye yon Nouvo Pake (Livrè ap pase chèche l)
+              </button>
+            </div>
+          )}
+
+          {packages.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '50px 24px', background: 'white', borderRadius: 'var(--r-xl)', border: '1px solid var(--border)' }}>
+              <h3 style={{ fontWeight: 800, marginBottom: 8 }}>Pa gen pake voye ankò</h3>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginBottom: 18 }}>
+                Klike pou voye yon pake epi yon livrè ap pase pran l lakay ou nan Cap-Haïtien.
+              </p>
+              {onSendPackage && (
+                <button className="btn-submit" style={{ width: 'auto', padding: '0 24px', margin: '0 auto', height: 42 }} onClick={onSendPackage}>
+                  Voye yon Pake Kounye a
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="orders-list">
+              {packages.map(pkg => {
+                const st = (pkg.status || 'PENDING').toUpperCase()
+                const totalFee = Math.round(Number(pkg.delivery_fee || 475) + Number(pkg.service_fee ?? 50))
+                const stColor = st === 'DELIVERED' ? '#059669' : st === 'CANCELLED' ? '#DC2626' : st === 'PENDING' ? '#D97706' : '#2563EB'
+                const stLabel =
+                  st === 'PENDING' ? 'Ap Tann Livrè'
+                  : st === 'ASSIGNED' || st === 'DRIVER_ASSIGNED' ? 'Livrè Sou Wout'
+                  : st === 'PICKED_UP' || st === 'IN_TRANSIT' ? 'Pake An Wout'
+                  : st === 'DELIVERED' ? 'Livre!'
+                  : st === 'CANCELLED' ? 'Anile'
+                  : st
+
+                return (
+                  <div key={pkg.id} className="order-card" style={{ padding: '16px 18px' }}>
+                    <div className="order-card-header" style={{ marginBottom: 10 }}>
+                      <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#0F172A' }}>
+                        #{pkg.order_number}
+                      </span>
+                      <span style={{
+                        background: `${stColor}18`, color: stColor,
+                        padding: '4px 10px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 800,
+                      }}>
+                        {stLabel}
+                      </span>
+                    </div>
+                    <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0F172A', marginBottom: 6 }}>
+                      {pkg.package_description || pkg.package_size}
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: 3 }}>
+                      <strong>Ramasaj:</strong> {pkg.pickup_address}
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: 6 }}>
+                      <strong>Destinasyon:</strong> {pkg.dropoff_address}
+                    </div>
+                    {pkg.courier_name && (
+                      <div style={{ fontSize: '0.82rem', color: '#1D4ED8', fontWeight: 700, marginBottom: 6 }}>
+                        Livrè: {pkg.courier_name} {pkg.courier_phone ? `(${pkg.courier_phone})` : ''}
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                      <span style={{ fontWeight: 900, color: '#FF6000', fontSize: '1rem' }}>
+                        {totalFee.toLocaleString('fr-HT')} HTG
+                      </span>
+                      {st === 'PENDING' && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ok = await cancelPackageDelivery(pkg.id)
+                            if (ok) {
+                              showToast('Pake a anile.', 'info')
+                              loadOrders(true)
+                            }
+                          }}
+                          style={{
+                            background: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA',
+                            borderRadius: 8, padding: '5px 12px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer',
+                          }}
+                        >
+                          Anile Pake
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* ── Active Order Hero Tracker (UberEats style) ── */}
       {latestActive && (
@@ -1095,6 +1231,8 @@ export default function OrdersPage({
       {/* Order detail modal */}
       {selected && (
         <OrderDetail order={selected} onClose={() => { setSelected(null); onSelectOrder?.(null) }} />
+      )}
+        </>
       )}
     </div>
   )

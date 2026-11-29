@@ -333,6 +333,11 @@ final ordersProvider = FutureProvider<List<Order>>((ref) async {
   return ref.watch(supabaseServiceProvider).getMyOrders();
 });
 
+// ─── Packages (Kourye Pake) → Supabase ───────────────────────
+final myPackagesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(supabaseServiceProvider).getMyPackages();
+});
+
 // ─── Featured Products → Supabase ─────────────────────────────
 final featuredProductsProvider = FutureProvider<List<MenuItem>>((ref) async {
   return ref.watch(supabaseServiceProvider).getProducts();

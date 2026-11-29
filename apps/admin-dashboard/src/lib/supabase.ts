@@ -444,3 +444,52 @@ export async function createCustomer(customer: {
   return newUser;
 }
 
+// ─── Package Deliveries (Kourye Pake) ─────────────────────────
+export async function getPackages(limit = 100, status?: string) {
+  let q = supabase
+    .from('package_deliveries')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (status && status !== 'ALL') {
+    q = q.eq('status', status);
+  }
+
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+export async function assignPackageDriver(
+  packageId: string,
+  driverId: string,
+  courierName: string,
+  courierPhone?: string
+) {
+  const { error } = await supabase
+    .from('package_deliveries')
+    .update({
+      courier_id: driverId,
+      courier_name: courierName,
+      courier_phone: courierPhone || null,
+      status: 'DRIVER_ASSIGNED',
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', packageId);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function updatePackageStatus(packageId: string, status: string) {
+  const { error } = await supabase
+    .from('package_deliveries')
+    .update({
+      status,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', packageId);
+
+  if (error) throw new Error(error.message);
+}
+

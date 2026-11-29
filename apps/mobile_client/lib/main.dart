@@ -19,6 +19,8 @@ import 'screens/notifications_screen.dart';
 import 'screens/favorites_screen.dart';
 import 'screens/loyalty_screen.dart';
 import 'screens/splash_screen.dart';
+import 'screens/package_delivery_screen.dart';
+import 'screens/package_tracking_screen.dart';
 import 'widgets/main_navigation_shell.dart';
 
 void main() {
@@ -106,6 +108,17 @@ final _router = GoRouter(
         GoRoute(
           path: '/loyalty',
           builder: (context, state) => const LoyaltyScreen(),
+        ),
+        GoRoute(
+          path: '/send-package',
+          builder: (context, state) => const PackageDeliveryScreen(),
+        ),
+        GoRoute(
+          path: '/package-tracking/:id',
+          builder: (context, state) {
+            final id = state.pathParameters['id'] ?? '';
+            return PackageTrackingScreen(packageId: id);
+          },
         ),
       ],
     ),

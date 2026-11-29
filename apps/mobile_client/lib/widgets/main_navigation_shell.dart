@@ -38,6 +38,10 @@ class MainNavigationShell extends ConsumerWidget {
         location.startsWith('/loyalty')) {
       return 4;
     }
+    if (location.startsWith('/send-package') ||
+        location.startsWith('/package-tracking')) {
+      return 0; // Reste nan Home tab pou pake
+    }
     return 0;
   }
 

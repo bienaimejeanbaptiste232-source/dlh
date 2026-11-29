@@ -26,8 +26,6 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
   String _searchQuery = '';
   final TextEditingController _searchCtrl = TextEditingController();
 
-  Map<String, double>? _zonesMap;
-
   // Category Configuration Data
   static final Map<String, Map<String, dynamic>> _catMeta = {
     'RESTAURANT': {
@@ -171,14 +169,8 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _loadZones();
-  }
-
-  Future<void> _loadZones() async {
-    try {
-      final zones = await ref.read(deliveryZonesProvider.future);
-      if (mounted) setState(() => _zonesMap = zones);
-    } catch (_) {}
+    // Pre-fetch dynamic delivery zones into Riverpod cache
+    ref.read(deliveryZonesProvider.future).catchError((_) => <String, double>{});
   }
 
   @override

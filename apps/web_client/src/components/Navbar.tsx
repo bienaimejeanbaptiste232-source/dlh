@@ -6,7 +6,7 @@ import { getActiveDeliveryZones } from '../lib/coverage'
 import type { MerchantCategory } from '../App'
 import { showToast } from '../lib/toast'
 
-type NavPage = 'home' | 'checkout' | 'profile' | 'auth' | 'orders' | 'terms' | 'privacy' | 'merchant-register'
+type NavPage = 'home' | 'checkout' | 'profile' | 'auth' | 'orders' | 'terms' | 'privacy' | 'merchant-register' | 'package'
 
 interface NavbarProps {
   page: NavPage
@@ -824,6 +824,15 @@ export default function Navbar({ page, onNavigate, onCategoryFilter, activeCateg
 
           <button
             type="button"
+            className={`ma-subnav-link ${page === 'package' ? 'active' : ''}`}
+            onClick={() => nav('package')}
+            style={{ color: '#FF8A00', fontWeight: 900 }}
+          >
+            Voye Pake
+          </button>
+
+          <button
+            type="button"
             className="ma-subnav-link"
             onClick={() => nav('orders')}
           >
@@ -1089,7 +1098,21 @@ export default function Navbar({ page, onNavigate, onCategoryFilter, activeCateg
 
               {/* ── ASISTANS & SIPÒ ── */}
               <div className="ma-drawer-section-title">
-                ÈD & SIPÒ
+                KOURYE & SIPÒ
+              </div>
+
+              <div
+                className={`ma-drawer-row ${page === 'package' ? 'active' : ''}`}
+                onClick={() => nav('package')}
+              >
+                <div className="ma-drawer-icon-box" style={{ background: '#FFF3EB', color: '#FF6000' }}>
+                  <IconBox />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="ma-drawer-row-title">Voye yon Pake (Kourye)</div>
+                  <div className="ma-drawer-row-sub">Livrè ap pase chèche l lakay ou</div>
+                </div>
+                <span className="ma-drawer-row-arrow">›</span>
               </div>
 
               <div

@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,9 +34,12 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _tabController = TabController(length: 2, vsync: this);
-    _pollingTimer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (mounted) ref.invalidate(ordersProvider);
+    _tabController = TabController(length: 3, vsync: this);
+    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (mounted) {
+        ref.invalidate(ordersProvider);
+        ref.invalidate(myPackagesProvider);
+      }
     });
     _pulseTimer = Timer.periodic(const Duration(milliseconds: 800), (_) {
       if (mounted) setState(() => _pulseOn = !_pulseOn);
@@ -57,6 +60,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
       ref.invalidate(ordersProvider);
+      ref.invalidate(myPackagesProvider);
     }
   }
 
@@ -66,32 +70,36 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
   @override
   Widget build(BuildContext context) {
     final ordersAsync = ref.watch(ordersProvider);
-    return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
-      appBar: _buildAppBar(ordersAsync),
-      body: ordersAsync.when(
+    final packagesAsync = ref.watch(myPackagesProvider);
+
+    Widget buildOrdersTab(Widget Function(List<Order> orders) builder) {
+      return ordersAsync.when(
         skipLoadingOnReload: true,
         skipLoadingOnRefresh: true,
         loading: () => const Center(
             child: CircularProgressIndicator(color: AppConstants.primaryCrimson)),
         error: (err, stack) => _buildErrorView(),
-        data: (orders) {
-          final active = orders.where((o) => o.isActive).toList();
-          final past = orders.where((o) => !o.isActive).toList();
-          return RefreshIndicator(
-            color: AppConstants.primaryCrimson,
-            onRefresh: () async {
-              ref.invalidate(ordersProvider);
-            },
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildActiveTab(active),
-                _buildHistoryTab(past),
-              ],
-            ),
-          );
-        },
+        data: (orders) => RefreshIndicator(
+          color: AppConstants.primaryCrimson,
+          onRefresh: () async {
+            ref.invalidate(ordersProvider);
+            ref.invalidate(myPackagesProvider);
+          },
+          child: builder(orders),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF1F5F9),
+      appBar: _buildAppBar(ordersAsync, packagesAsync),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          buildOrdersTab((orders) => _buildActiveTab(orders.where((o) => o.isActive).toList())),
+          buildOrdersTab((orders) => _buildHistoryTab(orders.where((o) => !o.isActive).toList())),
+          _buildPackagesTab(packagesAsync),
+        ],
       ),
     );
   }
@@ -99,7 +107,17 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
   // ─────────────────────────────────────────────────────────────────────────
   // APP BAR
   // ─────────────────────────────────────────────────────────────────────────
-  PreferredSizeWidget _buildAppBar(AsyncValue<List<Order>> ordersAsync) {
+  PreferredSizeWidget _buildAppBar(
+    AsyncValue<List<Order>> ordersAsync,
+    AsyncValue<List<Map<String, dynamic>>> packagesAsync,
+  ) {
+    final pkgCount = packagesAsync.maybeWhen(
+      data: (pkgs) => pkgs.where((p) {
+        final s = (p['status'] ?? '').toString().toUpperCase();
+        return s != 'DELIVERED' && s != 'CANCELLED';
+      }).length,
+      orElse: () => 0,
+    );
     return PreferredSize(
       preferredSize: const Size.fromHeight(115),
       child: Container(
@@ -136,7 +154,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                           Text('Kòmand Mwen Yo',
                             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Colors.white, letterSpacing: -0.3),
                           ),
-                          Text('Suiv ak jere tout kòmand ou yo',
+                          Text('Suiv ak jere tout kòmand & pake ou yo',
                             style: TextStyle(fontSize: 11, color: Colors.white70, fontWeight: FontWeight.w500),
                           ),
                         ],
@@ -148,13 +166,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                       onPressed: () {
                         HapticFeedback.mediumImpact();
                         ref.invalidate(ordersProvider);
+                        ref.invalidate(myPackagesProvider);
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
                             content: Row(
                               children: [
                                 Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 18),
                                 SizedBox(width: 8),
-                                Text('Kòmand yo rafrechi avèk siksè!'),
+                                Text('Kòmand & pake yo rafrechi avèk siksè!'),
                               ],
                             ),
                             backgroundColor: Color(0xFF0F172A),
@@ -173,9 +192,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                   data: (orders) {
                     final activeCount = orders.where((o) => o.isActive).length;
                     final pastCount = orders.where((o) => !o.isActive).length;
-                    return _buildTabBar(activeCount, pastCount);
+                    return _buildTabBar(activeCount, pastCount, pkgCount);
                   },
-                  orElse: () => _buildTabBar(0, 0),
+                  orElse: () => _buildTabBar(0, 0, pkgCount),
                 ),
               ),
             ],
@@ -185,7 +204,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
     );
   }
 
-  Widget _buildTabBar(int activeCount, int pastCount) {
+  Widget _buildTabBar(int activeCount, int pastCount, int pkgCount) {
     return Container(
       height: 40,
       decoration: BoxDecoration(
@@ -209,8 +228,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
         dividerColor: Colors.transparent,
         labelColor: const Color(0xFFFF6600),
         unselectedLabelColor: Colors.white,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
-        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+        labelStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12.5),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
         tabs: [
           Tab(
             child: Row(
@@ -229,13 +248,13 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 4),
                 ],
                 const Text('An Kour'),
                 if (activeCount > 0) ...[
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
                       color: const Color(0xFFFF6600),
                       borderRadius: BorderRadius.circular(10),
@@ -256,15 +275,38 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
               children: [
                 const Text('Istorik'),
                 if (pastCount > 0) ...[
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 4),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.3),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
                       "$pastCount",
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Tab(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Pake Yo'),
+                if (pkgCount > 0) ...[
+                  const SizedBox(width: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0284C7),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      "$pkgCount",
                       style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -353,6 +395,237 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
         itemCount: active.length,
         separatorBuilder: (context, index) => const SizedBox(height: 16),
         itemBuilder: (context, i) => _buildActiveOrderCard(active[i]),
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // TAB 3 — PAKE KOURYE (VOYE PAKE)
+  // ═══════════════════════════════════════════════════════════════════════════
+  Widget _buildPackagesTab(AsyncValue<List<Map<String, dynamic>>> packagesAsync) {
+    return packagesAsync.when(
+      skipLoadingOnReload: true,
+      skipLoadingOnRefresh: true,
+      loading: () => const Center(
+        child: CircularProgressIndicator(color: AppConstants.primaryCrimson),
+      ),
+      error: (err, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline_rounded, color: Colors.red, size: 42),
+              const SizedBox(height: 8),
+              Text('Erè chajman pake: $err', textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: () => ref.invalidate(myPackagesProvider),
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF6000), foregroundColor: Colors.white),
+                child: const Text('Eseye ankò'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      data: (packages) {
+        if (packages.isEmpty) {
+          return Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3EB),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFFF6000).withValues(alpha: 0.3), width: 2),
+                    ),
+                    child: const Icon(Icons.local_shipping_outlined, color: Color(0xFFFF6000), size: 44),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Pa gen pake voye ankò',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Ou ka kreye yon pake pou yon livrè pase chèche l lakay ou epi al livre l tout kote nan Okap.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFF64748B), fontSize: 13, height: 1.5),
+                  ),
+                  const SizedBox(height: 22),
+                  ElevatedButton.icon(
+                    onPressed: () => context.push('/send-package'),
+                    icon: const Icon(Icons.add_box_rounded, size: 18, color: Colors.white),
+                    label: const Text(
+                      'Voye yon Pake Kounye a',
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFF6000),
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          color: const Color(0xFFFF6000),
+          onRefresh: () async => ref.refresh(myPackagesProvider),
+          child: ListView(
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+            children: [
+              SizedBox(
+                height: 46,
+                child: ElevatedButton.icon(
+                  onPressed: () => context.push('/send-package'),
+                  icon: const Icon(Icons.add_box_rounded, size: 18),
+                  label: const Text('Voye yon Nouvo Pake', style: TextStyle(fontWeight: FontWeight.w800)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1E3A5F),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              ...packages.map((pkg) => _buildPackageCard(pkg)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPackageCard(Map<String, dynamic> pkg) {
+    final id = (pkg['id'] ?? '').toString();
+    final orderNum = (pkg['order_number'] ?? 'DLH-PKG').toString();
+    final status = (pkg['status'] ?? 'PENDING').toString().toUpperCase();
+    final pickup = (pkg['pickup_address'] ?? '').toString();
+    final dropoff = (pkg['dropoff_address'] ?? '').toString();
+    final desc = (pkg['package_description'] ?? pkg['package_size'] ?? 'Pake').toString();
+    final fee = (pkg['delivery_fee'] as num?)?.toDouble() ?? 475.0;
+    final svc = (pkg['service_fee'] as num?)?.toDouble() ?? 50.0;
+    final total = fee + svc;
+    final courierName = (pkg['courier_name'] ?? '').toString();
+
+    Color badgeBg = const Color(0xFFFEF3C7);
+    Color badgeFg = const Color(0xFFB45309);
+    String badgeText = 'Ap Tann Livrè';
+    if (status == 'ASSIGNED' || status == 'DRIVER_ASSIGNED') {
+      badgeBg = const Color(0xFFDBEAFE);
+      badgeFg = const Color(0xFF1D4ED8);
+      badgeText = 'Livrè Sou Wout';
+    } else if (status == 'PICKED_UP' || status == 'IN_TRANSIT') {
+      badgeBg = const Color(0xFFFFF3EB);
+      badgeFg = const Color(0xFFFF6000);
+      badgeText = 'Pake An Wout';
+    } else if (status == 'DELIVERED') {
+      badgeBg = const Color(0xFFD1FAE5);
+      badgeFg = const Color(0xFF059669);
+      badgeText = 'Livre!';
+    } else if (status == 'CANCELLED') {
+      badgeBg = const Color(0xFFFEE2E2);
+      badgeFg = const Color(0xFFDC2626);
+      badgeText = 'Anile';
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 3)),
+        ],
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          if (id.isNotEmpty) {
+            context.push('/package-tracking/$id');
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF3EB),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(Icons.inventory_2_rounded, color: Color(0xFFFF6000), size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(desc, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF0F172A)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text('#$orderNum', style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, color: Color(0xFF64748B), fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(8)),
+                    child: Text(badgeText, style: TextStyle(color: badgeFg, fontSize: 11, fontWeight: FontWeight.w800)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Icon(Icons.location_on_rounded, size: 14, color: Color(0xFFFF6000)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text('Pran: $pickup', style: const TextStyle(fontSize: 12, color: Color(0xFF334155)), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.flag_rounded, size: 14, color: Color(0xFF059669)),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text('Livre: $dropoff', style: const TextStyle(fontSize: 12, color: Color(0xFF334155)), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+              if (courierName.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    const Icon(Icons.two_wheeler_rounded, size: 14, color: Color(0xFF2563EB)),
+                    const SizedBox(width: 6),
+                    Text('Livrè: $courierName', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
+                  ],
+                ),
+              ],
+              const Divider(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('${total.toInt()} HTG', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFFFF6000))),
+                  const Text('Swiv Pake →', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF0284C7))),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

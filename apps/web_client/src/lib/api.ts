@@ -840,3 +840,211 @@ export async function verifyMoncashPayment(transactionId: string, orderId: strin
   } catch { /* offline */ }
   return { success: true, verified: true }
 }
+
+// ── Package Delivery (Voye yon Pake / Kourye) ───────────────────
+export interface PackageDelivery {
+  id: string
+  customer_id?: string | null
+  customer_name?: string | null
+  customer_phone?: string | null
+  pickup_contact_name?: string | null
+  pickup_contact_phone?: string | null
+  pickup_address: string
+  pickup_zone?: string | null
+  dropoff_address: string
+  dropoff_zone?: string | null
+  recipient_name?: string | null
+  recipient_phone: string
+  package_description?: string | null
+  package_size: 'SMALL' | 'MEDIUM' | 'FRAGILE' | 'LARGE' | string
+  estimated_weight?: string | null
+  delivery_fee: number
+  service_fee?: number
+  status: string
+  courier_id?: string | null
+  courier_name?: string | null
+  courier_phone?: string | null
+  payment_method: string
+  notes?: string | null
+  order_number: string
+  created_at: string
+  updated_at?: string
+}
+
+const LOCAL_PACKAGES_KEY = 'dlh_local_packages_v1'
+
+function saveLocalPackage(pkg: PackageDelivery) {
+  try {
+    if (typeof window === 'undefined') return
+    const raw = localStorage.getItem(LOCAL_PACKAGES_KEY)
+    const list: PackageDelivery[] = raw ? JSON.parse(raw) : []
+    const filtered = list.filter(p => p.id !== pkg.id && p.order_number !== pkg.order_number)
+    filtered.unshift(pkg)
+    localStorage.setItem(LOCAL_PACKAGES_KEY, JSON.stringify(filtered.slice(0, 30)))
+  } catch { /* ignore */ }
+}
+
+function getLocalPackages(): PackageDelivery[] {
+  try {
+    if (typeof window === 'undefined') return []
+    const raw = localStorage.getItem(LOCAL_PACKAGES_KEY)
+    return raw ? JSON.parse(raw) : []
+  } catch {
+    return []
+  }
+}
+
+export async function createPackageDelivery(
+  input: {
+    pickup_address: string
+    pickup_zone?: string
+    pickup_contact_name?: string
+    pickup_contact_phone?: string
+    dropoff_address: string
+    dropoff_zone?: string
+    recipient_name?: string
+    recipient_phone: string
+    package_description: string
+    package_size: string
+    estimated_weight?: string
+    delivery_fee: number
+    service_fee?: number
+    payment_method: string
+    notes?: string
+  },
+  token?: string | null
+): Promise<PackageDelivery> {
+  let userId = getUserIdFromToken(token)
+  let customerName = input.pickup_contact_name || ''
+  let customerPhone = input.pickup_contact_phone || ''
+
+  try {
+    const rawUser = typeof window !== 'undefined' ? localStorage.getItem('dh_user') : null
+    if (rawUser) {
+      const u = JSON.parse(rawUser)
+      if (!userId && u?.id) userId = String(u.id)
+      if (!customerName && (u?.firstName || u?.lastName)) {
+        customerName = `${u.firstName || ''} ${u.lastName || ''}`.trim()
+      }
+      if (!customerPhone && u?.phoneNumber) customerPhone = String(u.phoneNumber)
+    }
+  } catch { /* ignore */ }
+
+  const ts = String(Date.now())
+  const orderNumber = `DLH-PKG-${ts.slice(-6)}`
+
+  const payload: Record<string, any> = {
+    ...(userId ? { customer_id: userId } : {}),
+    customer_name: customerName || 'Kliyan Web',
+    customer_phone: customerPhone || input.pickup_contact_phone || '',
+    pickup_contact_name: input.pickup_contact_name || customerName || null,
+    pickup_contact_phone: input.pickup_contact_phone || customerPhone || null,
+    pickup_address: input.pickup_address,
+    pickup_zone: input.pickup_zone || 'Sant Vil',
+    dropoff_address: input.dropoff_address,
+    dropoff_zone: input.dropoff_zone || 'Sant Vil',
+    recipient_name: input.recipient_name || null,
+    recipient_phone: input.recipient_phone,
+    package_description: input.package_description || 'Pake jeneral',
+    package_size: input.package_size || 'SMALL',
+    estimated_weight: input.estimated_weight || null,
+    delivery_fee: input.delivery_fee,
+    service_fee: input.service_fee ?? 50,
+    payment_method: input.payment_method || 'CASH_ON_DELIVERY',
+    notes: input.notes || null,
+    order_number: orderNumber,
+    status: 'PENDING',
+  }
+
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/package_deliveries`, {
+    method: 'POST',
+    headers: {
+      ...publicHeaders,
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(payload),
+  })
+
+  if (!res.ok) {
+    const errText = await res.text()
+    throw new Error(`Erè kreyasyon pake (${res.status}): ${errText}`)
+  }
+
+  const created: PackageDelivery[] = await res.json()
+  if (!created || created.length === 0) {
+    throw new Error('Pake a pa t retounen pa sèvè a')
+  }
+
+  saveLocalPackage(created[0])
+  return created[0]
+}
+
+export async function fetchMyPackages(token?: string | null): Promise<PackageDelivery[]> {
+  const local = getLocalPackages()
+  try {
+    const userId = getUserIdFromToken(token)
+    let userPhone: string | null = null
+    try {
+      const rawUser = typeof window !== 'undefined' ? localStorage.getItem('dh_user') : null
+      if (rawUser) {
+        const u = JSON.parse(rawUser)
+        userPhone = u?.phoneNumber || null
+      }
+    } catch { /* ignore */ }
+
+    const filters: string[] = []
+    if (userId) filters.push(`customer_id.eq.${userId}`)
+    if (userPhone) {
+      filters.push(`customer_phone.eq.${encodeURIComponent(userPhone)}`)
+      filters.push(`pickup_contact_phone.eq.${encodeURIComponent(userPhone)}`)
+    }
+
+    let url = ''
+    if (filters.length > 0) {
+      const q = filters.length === 1
+        ? filters[0].replace('.eq.', '=eq.')
+        : `or=(${filters.join(',')})`
+      url = `${SUPABASE_URL}/rest/v1/package_deliveries?${q}&order=created_at.desc&limit=30`
+    } else if (local.length > 0) {
+      const ids = local.map(p => p.id).filter(Boolean)
+      if (ids.length === 0) return local
+      url = `${SUPABASE_URL}/rest/v1/package_deliveries?id=in.(${ids.join(',')})&order=created_at.desc`
+    } else {
+      return []
+    }
+
+    const res = await fetch(url, { headers: publicHeaders })
+    if (res.ok) {
+      const remote: PackageDelivery[] = await res.json()
+      remote.forEach(saveLocalPackage)
+      const remoteIds = new Set(remote.map(p => p.id))
+      return [...remote, ...local.filter(lp => !remoteIds.has(lp.id))]
+    }
+  } catch (e) {
+    console.warn('fetchMyPackages error:', e)
+  }
+  return local
+}
+
+export async function cancelPackageDelivery(packageId: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/package_deliveries?id=eq.${packageId}`, {
+      method: 'PATCH',
+      headers: {
+        ...publicHeaders,
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({
+        status: 'CANCELLED',
+        cancellation_reason: 'Anile pa kliyan sou sit la',
+        updated_at: new Date().toISOString(),
+      }),
+    })
+    if (res.ok) {
+      const rows: PackageDelivery[] = await res.json()
+      if (rows?.[0]) saveLocalPackage(rows[0])
+      return true
+    }
+  } catch { /* ignore */ }
+  return false
+}

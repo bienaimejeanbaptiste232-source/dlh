@@ -220,6 +220,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                     ),
                   ),
 
+                  // 6.5 QUICK SERVICE — Voye Pake (Courier)
+                  const SliverToBoxAdapter(
+                    child: _PackageCourierBanner(),
+                  ),
+
                   // 7. SECTION HEADER "Tout Biznis yo"
                   SliverToBoxAdapter(
                     child: _buildMerchantsHeader(merchantsAsync),
@@ -2393,4 +2398,113 @@ double _haversine(double? lat1, double? lon1, double lat2, double lon2) {
           math.sin(dLon / 2) *
           math.sin(dLon / 2);
   return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+}
+
+
+// ─── PACKAGE COURIER BANNER ─────────────────────────────────────────────────
+/// Bouton "Voye yon Pake" ki parèt nan home screen kòm seksyon prominan
+class _PackageCourierBanner extends StatelessWidget {
+  const _PackageCourierBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.mediumImpact();
+          context.push('/send-package');
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1E3A5F), Color(0xFF2D5A8E)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(color: Color(0x30000000), blurRadius: 12, offset: Offset(0, 4)),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Icon seksyon
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.moped_rounded, color: Colors.white, size: 32),
+                ),
+                const SizedBox(width: 14),
+                // Tèks seksyon
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF6000),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'NOUVO SÈVIS',
+                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Voye yon Pake',
+                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+                      ),
+                      const Text(
+                        'Livrè nou ap pran pake w pou livrel — 30-60 min',
+                        style: TextStyle(color: Color(0xFFB3C9E8), fontSize: 11),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          _badge('📦 Ti & Gwo Pake'),
+                          const SizedBox(width: 6),
+                          _badge('⚡ Rapid'),
+                          const SizedBox(width: 6),
+                          _badge('📍 Tracking'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                // Flèch
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF6000),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _badge(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
+    );
+  }
 }

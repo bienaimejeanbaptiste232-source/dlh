@@ -57,7 +57,8 @@ class Mission {
   final String itemsDescription;
   final List<MissionItem> items;
   final double tipAmount;
-  final String category; // FOOD, LOGISTICS, GROCERY
+  final String category; // FOOD, LOGISTICS, GROCERY, PACKAGE
+  final bool isPackage;
 
   Mission({
     required this.orderId,
@@ -84,6 +85,7 @@ class Mission {
     this.items = const [],
     this.tipAmount = 50.0,
     this.category = 'FOOD',
+    this.isPackage = false,
   });
 
   LatLng get pickupLocation => LatLng(pickupLatitude, pickupLongitude);
@@ -241,6 +243,44 @@ class Mission {
       items: parsedItems,
       tipAmount: (json['tipAmount'] as num?)?.toDouble() ?? 50.0,
       category: json['category'] ?? 'FOOD',
+    );
+  }
+
+  /// Konvèti yon ranmasaj pake (`package_deliveries`) an Mission chofè
+  factory Mission.fromPackageSupabase(Map<String, dynamic> json) {
+    final senderName = (json['pickup_contact_name'] ?? json['customer_name'] ?? 'Kliyan').toString();
+    final senderPhone = (json['pickup_contact_phone'] ?? json['customer_phone'] ?? '').toString();
+    final delivFee = (json['delivery_fee'] as num?)?.toDouble() ?? 475.0;
+    final svcFee = (json['service_fee'] as num?)?.toDouble() ?? 50.0;
+    final rawStatus = (json['status'] ?? 'DRIVER_ASSIGNED').toString().toUpperCase();
+    final mappedStatus = rawStatus == 'ASSIGNED' ? 'DRIVER_ASSIGNED' : rawStatus;
+
+    return Mission(
+      orderId: (json['id'] ?? '').toString(),
+      orderNumber: (json['order_number'] ?? 'DLH-PKG').toString(),
+      merchantName: '📦 Pake: $senderName',
+      merchantAddress: (json['pickup_address'] ?? 'Cap-Haïtien').toString(),
+      merchantType: 'LOGISTICS',
+      pickupLatitude: (json['pickup_lat'] as num?)?.toDouble() ?? 19.7625,
+      pickupLongitude: (json['pickup_lng'] as num?)?.toDouble() ?? -72.1985,
+      customerName: (json['recipient_name']?.toString().isNotEmpty == true)
+          ? json['recipient_name'].toString()
+          : 'Destinatè Pake',
+      customerPhone: (json['recipient_phone'] ?? senderPhone).toString(),
+      customerAddress: (json['dropoff_address'] ?? 'Cap-Haïtien').toString(),
+      dropoffLatitude: (json['dropoff_lat'] as num?)?.toDouble() ?? 19.7594,
+      dropoffLongitude: (json['dropoff_lng'] as num?)?.toDouble() ?? -72.2008,
+      customerNote: json['notes']?.toString(),
+      customerLandmark: senderPhone.isNotEmpty ? 'Tel Ekspeditè: $senderPhone' : null,
+      deliveryFee: delivFee,
+      totalOrderAmount: delivFee + svcFee,
+      paymentMethod: (json['payment_method'] ?? 'CASH_ON_DELIVERY').toString(),
+      status: mappedStatus,
+      distanceKm: 2.5,
+      itemsDescription: (json['package_description'] ?? json['package_size'] ?? 'Pake Kliyan').toString(),
+      tipAmount: 0.0,
+      category: 'PACKAGE',
+      isPackage: true,
     );
   }
 }

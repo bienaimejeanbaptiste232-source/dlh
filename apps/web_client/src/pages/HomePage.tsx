@@ -560,12 +560,14 @@ export default function HomePage({
   initialFilter = 'ALL',
   initialStoreId = null,
   onSelectStore,
-  onFilterChange
+  onFilterChange,
+  onSendPackage
 }: {
   initialFilter?: string
   initialStoreId?: string | null
   onSelectStore?: (id: string | null) => void
   onFilterChange?: (f: string) => void
+  onSendPackage?: () => void
 }) {
   const { addItem, items, updateQty, zoneBaseFee } = useCart()
 
@@ -1859,6 +1861,82 @@ export default function HomePage({
                 )
               })}
             </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── 3.5 Voye yon Pake (Sèvis Kourye Rapid) ── */}
+      {onSendPackage && (
+        <section style={{ marginBottom: 32 }}>
+          <div
+            onClick={onSendPackage}
+            role="button"
+            tabIndex={0}
+            style={{
+              background: 'linear-gradient(135deg, #1E3A5F 0%, #2D5A8E 100%)',
+              borderRadius: 16,
+              padding: '18px 22px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 16,
+              flexWrap: 'wrap',
+              cursor: 'pointer',
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.16)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{
+                width: 48, height: 48, borderRadius: 12,
+                background: 'rgba(255,255,255,0.14)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                color: '#FFFFFF', flexShrink: 0,
+              }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" width={24} height={24}>
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                  <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
+                  <span style={{
+                    background: '#FF6000', color: '#FFFFFF',
+                    fontSize: '0.65rem', fontWeight: 900,
+                    padding: '2px 8px', borderRadius: 10, letterSpacing: '0.6px',
+                  }}>
+                    NOUVO SÈVIS
+                  </span>
+                  <span style={{ color: '#CBD5E1', fontSize: '0.75rem', fontWeight: 700 }}>
+                    Kourye Okap · 30-60 min
+                  </span>
+                </div>
+                <div style={{ color: '#FFFFFF', fontSize: '1.1rem', fontWeight: 900 }}>
+                  Voye yon Pake — Livrè pase chèche l lakay ou!
+                </div>
+                <div style={{ color: '#CBD5E1', fontSize: '0.8rem' }}>
+                  Dokiman, bwat, rad oswa aparèy? Voye l nenpòt kote nan Cap-Haïtien san deplase.
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); onSendPackage() }}
+              style={{
+                background: '#FF6000',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: 12,
+                padding: '11px 20px',
+                fontWeight: 900,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              Voye yon Pake →
+            </button>
           </div>
         </section>
       )}

@@ -373,14 +373,25 @@ class DriverApiService {
     });
   }
 
-  /// Rechèche SÈLMAN kòmand ki ATRIBIYE dirèkteman ba chòfè sa a (pa dèyò)
-  Future<Mission?> getCurrentMission(String driverId, {String? userId}) async {
+  final Set<String> _knownPackageIds = <String>{};
+  final Set<String> _rejectedPackageIds = <String>{};
+
+  void markPackageRejected(String packageId) {
+    _rejectedPackageIds.add(packageId);
+  }
+
+  /// Rechèche kòmand oswa pake ki ATRIBIYE ba chòfè sa a (oswa pake PENDING si chofè a AN LIG)
+  Future<Mission?> getCurrentMission(
+    String driverId, {
+    String? userId,
+    bool includePendingPackages = false,
+  }) async {
     try {
       final orFilter = (userId != null && userId.isNotEmpty && userId != driverId)
           ? '&or=(driverId.eq.$driverId,driverId.eq.$userId)'
           : '&driverId=eq.$driverId';
 
-      // Rechèche kòmand ak driverId = ID chofè sa a (avèk non machann, tip machann, kliyan, ak tout atik kòmand yo)
+      // 1. Rechèche kòmand boutik/restoran ki atribiye ba chòfè sa a
       final ordRes = await http.get(
         Uri.parse('$_supabaseUrl/rest/v1/orders'
             '?select=*,merchant:merchants(name,address,phone,latitude,longitude,type),customer:users!orders_customerId_fkey(firstName,lastName,phoneNumber),items:order_items(*)'
@@ -401,7 +412,50 @@ class DriverApiService {
         debugPrint('[DriverApi] ⚠️ getCurrentMission Supabase status ${ordRes.statusCode}: ${ordRes.body}');
       }
 
-      // Okenn kòmand atribiye — retounen null (chofè pa gen misyon aktif)
+      // 2. Rechèche pake kourye (`package_deliveries`) ki atribiye ba chòfè sa a
+      final pkgFilter = (userId != null && userId.isNotEmpty && userId != driverId)
+          ? 'or=(courier_id.eq.$driverId,courier_id.eq.$userId)'
+          : 'courier_id=eq.$driverId';
+
+      final pkgRes = await http.get(
+        Uri.parse('$_supabaseUrl/rest/v1/package_deliveries'
+            '?$pkgFilter'
+            '&status=not.in.(DELIVERED,CANCELLED)'
+            '&order=created_at.desc&limit=1'),
+        headers: _headers,
+      ).timeout(const Duration(seconds: 6));
+
+      if (pkgRes.statusCode == 200) {
+        final pkgs = jsonDecode(pkgRes.body) as List;
+        if (pkgs.isNotEmpty) {
+          final pkgMap = Map<String, dynamic>.from(pkgs.first as Map);
+          final pkgId = (pkgMap['id'] ?? '').toString();
+          if (pkgId.isNotEmpty) _knownPackageIds.add(pkgId);
+          return Mission.fromPackageSupabase(pkgMap);
+        }
+      }
+
+      // 3. Si chòfè a AN LIG, tcheke si gen yon pake PENDING ki poko gen chofè
+      if (includePendingPackages) {
+        final openPkgRes = await http.get(
+          Uri.parse('$_supabaseUrl/rest/v1/package_deliveries'
+              '?status=eq.PENDING&courier_id=is.null&order=created_at.asc&limit=5'),
+          headers: _headers,
+        ).timeout(const Duration(seconds: 6));
+
+        if (openPkgRes.statusCode == 200) {
+          final openPkgs = jsonDecode(openPkgRes.body) as List;
+          for (final raw in openPkgs) {
+            final pkgMap = Map<String, dynamic>.from(raw as Map);
+            final pkgId = (pkgMap['id'] ?? '').toString();
+            if (pkgId.isNotEmpty && !_rejectedPackageIds.contains(pkgId)) {
+              _knownPackageIds.add(pkgId);
+              return Mission.fromPackageSupabase(pkgMap);
+            }
+          }
+        }
+      }
+
       return null;
     } catch (e) {
       debugPrint('[DriverApi] getCurrentMission error: $e');
@@ -449,8 +503,12 @@ class DriverApiService {
     return [];
   }
 
-  /// Mettre à jour l'état de la commande (NestJS backend + Supabase)
+  /// Mettre à jour l'état de la commande (ou colis) (NestJS backend + Supabase)
   Future<bool> updateOrderStatus(String orderId, String newStatus) async {
+    if (_knownPackageIds.contains(orderId)) {
+      return updatePackageDeliveryStatus(orderId, newStatus);
+    }
+
     bool backendSuccess = false;
     bool supabaseSuccess = false;
 
@@ -554,6 +612,46 @@ class DriverApiService {
   Future<bool> acceptMission(String orderId) => updateOrderStatus(orderId, 'DRIVER_ARRIVING');
   Future<bool> confirmPickup(String orderId) => updateOrderStatus(orderId, 'PICKED_UP');
   Future<bool> confirmDelivery(String orderId) => updateOrderStatus(orderId, 'DELIVERED');
+
+  /// Mete a jou estati yon pake nan tab `package_deliveries`
+  Future<bool> updatePackageDeliveryStatus(String packageId, String newStatus) async {
+    try {
+      String pkgStatus = newStatus;
+      if (newStatus == 'DRIVER_ARRIVING') pkgStatus = 'DRIVER_ASSIGNED';
+
+      final body = <String, dynamic>{
+        'status': pkgStatus,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      };
+
+      // Si se akseptasyon pa chofè a, anrejistre id/non/telefòn chofè a sou pake a
+      if (pkgStatus == 'DRIVER_ASSIGNED') {
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getString('driver_profile');
+        if (raw != null) {
+          try {
+            final prof = jsonDecode(raw) as Map<String, dynamic>;
+            final driverId = (prof['id'] ?? prof['userId'])?.toString();
+            final fullName = '${prof['firstName'] ?? ''} ${prof['lastName'] ?? ''}'.trim();
+            final phone = prof['phone']?.toString() ?? '';
+            if (driverId != null && driverId.isNotEmpty) body['courier_id'] = driverId;
+            if (fullName.isNotEmpty) body['courier_name'] = fullName;
+            if (phone.isNotEmpty) body['courier_phone'] = phone;
+          } catch (_) {}
+        }
+      }
+
+      final res = await http.patch(
+        Uri.parse('$_supabaseUrl/rest/v1/package_deliveries?id=eq.$packageId'),
+        headers: { ..._headers, 'Prefer': 'return=minimal' },
+        body: jsonEncode(body),
+      ).timeout(const Duration(seconds: 8));
+      return res.statusCode == 200 || res.statusCode == 204;
+    } catch (e) {
+      debugPrint('[DriverApi] updatePackageDeliveryStatus error: $e');
+      return false;
+    }
+  }
 
   /// Mission de démonstration en direct basée sur Cap-Haïtien (Okap)
   Mission getDemoMission() {

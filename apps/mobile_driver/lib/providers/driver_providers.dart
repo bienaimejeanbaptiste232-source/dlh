@@ -69,21 +69,32 @@ class ActiveMissionNotifier extends Notifier<Mission?> {
       DriverSocketService().confirmPickup(orderId);
       // 2. Mete a jou nan Supabase & backend
       final ok = await api.confirmPickup(orderId);
-      // 3. Mete a jou eta lokal imedyatman
+      // 3. Mete a jou eta lokal imedyatman (prezève tout chan pake ak kowòdone yo)
       state = Mission(
         orderId: state!.orderId,
         orderNumber: state!.orderNumber,
         merchantName: state!.merchantName,
         merchantAddress: state!.merchantAddress,
+        merchantType: state!.merchantType,
+        pickupLatitude: state!.pickupLatitude,
+        pickupLongitude: state!.pickupLongitude,
         customerName: state!.customerName,
         customerPhone: state!.customerPhone,
         customerAddress: state!.customerAddress,
+        dropoffLatitude: state!.dropoffLatitude,
+        dropoffLongitude: state!.dropoffLongitude,
         customerNote: state!.customerNote,
+        customerLandmark: state!.customerLandmark,
         deliveryFee: state!.deliveryFee,
         totalOrderAmount: state!.totalOrderAmount,
         paymentMethod: state!.paymentMethod,
         status: 'PICKED_UP',
         distanceKm: state!.distanceKm,
+        itemsDescription: state!.itemsDescription,
+        items: state!.items,
+        tipAmount: state!.tipAmount,
+        category: state!.category,
+        isPackage: state!.isPackage,
       );
       return ok;
     } else if (state!.status == 'PICKED_UP' || state!.status == 'IN_TRANSIT') {

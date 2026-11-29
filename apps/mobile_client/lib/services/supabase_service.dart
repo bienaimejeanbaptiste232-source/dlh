@@ -1150,4 +1150,253 @@ class SupabaseService {
   List<Order> _fallbackOrders() {
     return [];
   }
+
+  // ─── PAKE LIVREZON ────────────────────────────────────────────────────────
+  static const _localPackagesKey = 'local_client_packages_v1';
+
+  Future<void> _saveLocalPackage(Map<String, dynamic> pkg) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_localPackagesKey);
+      List<dynamic> list = [];
+      if (raw != null && raw.isNotEmpty) {
+        try {
+          list = jsonDecode(raw) as List<dynamic>;
+        } catch (_) {}
+      }
+      list.removeWhere((item) =>
+          item is Map &&
+          (item['id'] == pkg['id'] || item['order_number'] == pkg['order_number']));
+      list.insert(0, pkg);
+      if (list.length > 30) list = list.sublist(0, 30);
+      await prefs.setString(_localPackagesKey, jsonEncode(list));
+    } catch (e) {
+      print('_saveLocalPackage error: $e');
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _getLocalPackages() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_localPackagesKey);
+      if (raw != null && raw.isNotEmpty) {
+        final List list = jsonDecode(raw);
+        return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (e) {
+      print('_getLocalPackages error: $e');
+    }
+    return [];
+  }
+
+  /// Kreye yon nouvèl demann pake pou livrè pase chèche l
+  Future<Map<String, dynamic>?> createPackageDelivery({
+    required String pickupAddress,
+    required String dropoffAddress,
+    required String recipientPhone,
+    String? recipientName,
+    String? pickupContactName,
+    String? pickupContactPhone,
+    String packageSize = 'SMALL',
+    String packageDescription = 'Pake jeneral',
+    String? estimatedWeight,
+    double deliveryFee = 475.0,
+    double serviceFee = 50.0,
+    String paymentMethod = 'CASH_ON_DELIVERY',
+    String? notes,
+    String pickupZone = 'Sant Vil',
+    String dropoffZone = 'Sant Vil',
+  }) async {
+    final user = await getCurrentUser();
+    final userId = user?['id']?.toString();
+    final fullName = user != null
+        ? '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim()
+        : '';
+    final userPhone = user?['phoneNumber']?.toString() ?? user?['phone']?.toString();
+
+    final ts = DateTime.now().millisecondsSinceEpoch.toString();
+    final orderNumber = 'DLH-PKG-${ts.substring(ts.length - 6)}';
+
+    final payload = <String, dynamic>{
+      if (userId != null && userId.isNotEmpty) 'customer_id': userId,
+      'customer_name': (pickupContactName != null && pickupContactName.isNotEmpty)
+          ? pickupContactName
+          : (fullName.isNotEmpty ? fullName : 'Kliyan Delivery Lakay'),
+      'customer_phone': (pickupContactPhone != null && pickupContactPhone.isNotEmpty)
+          ? pickupContactPhone
+          : (userPhone ?? ''),
+      'pickup_contact_name': (pickupContactName != null && pickupContactName.isNotEmpty)
+          ? pickupContactName
+          : (fullName.isNotEmpty ? fullName : null),
+      'pickup_contact_phone': (pickupContactPhone != null && pickupContactPhone.isNotEmpty)
+          ? pickupContactPhone
+          : userPhone,
+      'pickup_address': pickupAddress,
+      'pickup_zone': pickupZone,
+      'dropoff_address': dropoffAddress,
+      'dropoff_zone': dropoffZone,
+      'recipient_name': (recipientName != null && recipientName.isNotEmpty) ? recipientName : null,
+      'recipient_phone': recipientPhone,
+      'package_size': packageSize,
+      'package_description': packageDescription,
+      if (estimatedWeight != null && estimatedWeight.isNotEmpty) 'estimated_weight': estimatedWeight,
+      'delivery_fee': deliveryFee,
+      'service_fee': serviceFee,
+      'payment_method': paymentMethod,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+      'order_number': orderNumber,
+      'status': 'PENDING',
+    };
+
+    try {
+      final res = await http.post(
+        Uri.parse('$_url/rest/v1/package_deliveries'),
+        headers: {
+          ..._publicHeaders,
+          'Prefer': 'return=representation',
+        },
+        body: jsonEncode(payload),
+      ).timeout(const Duration(seconds: 10));
+
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        final List created = jsonDecode(res.body);
+        if (created.isNotEmpty) {
+          final pkg = Map<String, dynamic>.from(created.first as Map);
+          await _saveLocalPackage(pkg);
+          return pkg;
+        }
+      } else {
+        throw Exception('Erè sèvè (${res.statusCode}): ${res.body}');
+      }
+    } catch (e) {
+      print('createPackageDelivery error: $e');
+      rethrow;
+    }
+    return null;
+  }
+
+  /// Jwenn detay yon pake pa ID oswa order_number
+  Future<Map<String, dynamic>?> getPackageDelivery(String packageId) async {
+    try {
+      final isUuid = RegExp(
+        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+      ).hasMatch(packageId);
+      final queryParam = isUuid ? 'id=eq.$packageId' : 'order_number=eq.$packageId';
+
+      final res = await http.get(
+        Uri.parse('$_url/rest/v1/package_deliveries?$queryParam&limit=1'),
+        headers: _publicHeaders,
+      ).timeout(const Duration(seconds: 8));
+
+      if (res.statusCode == 200) {
+        final List list = jsonDecode(res.body);
+        if (list.isNotEmpty) {
+          final pkg = Map<String, dynamic>.from(list.first as Map);
+          await _saveLocalPackage(pkg);
+          return pkg;
+        }
+      }
+    } catch (e) {
+      print('getPackageDelivery error: $e');
+    }
+
+    // Fallback kach lokal si offline
+    final local = await _getLocalPackages();
+    return local.where((p) => p['id'] == packageId || p['order_number'] == packageId).firstOrNull;
+  }
+
+  /// Jwenn tout pake yon kliyan (Remote + Kach Lokal pou toujou senkronize)
+  Future<List<Map<String, dynamic>>> getMyPackages() async {
+    final local = await _getLocalPackages();
+    try {
+      final user = await getCurrentUser();
+      final userId = user?['id']?.toString();
+      final userPhone = (user?['phoneNumber'] ?? user?['phone'])?.toString();
+
+      final List<String> filters = [];
+      if (userId != null && userId.isNotEmpty) {
+        filters.add('customer_id.eq.$userId');
+      }
+      if (userPhone != null && userPhone.isNotEmpty) {
+        filters.add('customer_phone.eq.${Uri.encodeComponent(userPhone)}');
+        filters.add('pickup_contact_phone.eq.${Uri.encodeComponent(userPhone)}');
+      }
+
+      // Si kliyan pa konekte men li gen pake lokal, chèche pa ID yo tou
+      if (filters.isEmpty) {
+        if (local.isEmpty) return [];
+        final localIds = local.map((p) => p['id']?.toString()).whereType<String>().where((id) => id.isNotEmpty).toList();
+        if (localIds.isEmpty) return local;
+        final res = await http.get(
+          Uri.parse('$_url/rest/v1/package_deliveries?id=in.(${localIds.join(',')})&order=created_at.desc'),
+          headers: _publicHeaders,
+        ).timeout(const Duration(seconds: 8));
+        if (res.statusCode == 200) {
+          final List remote = jsonDecode(res.body);
+          final mapped = remote.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          for (final p in mapped) {
+            await _saveLocalPackage(p);
+          }
+          return mapped;
+        }
+        return local;
+      }
+
+      final query = filters.length == 1
+          ? filters.first.replaceFirst('.eq.', '=eq.')
+          : 'or=(${filters.join(',')})';
+
+      final res = await http.get(
+        Uri.parse('$_url/rest/v1/package_deliveries?$query&order=created_at.desc&limit=30'),
+        headers: _publicHeaders,
+      ).timeout(const Duration(seconds: 8));
+
+      if (res.statusCode == 200) {
+        final List list = jsonDecode(res.body);
+        final remote = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        for (final p in remote) {
+          await _saveLocalPackage(p);
+        }
+        // Merje si gen kèk pake lokal ki te kreye anvan login
+        final remoteIds = remote.map((p) => p['id']).toSet();
+        final combined = [
+          ...remote,
+          ...local.where((lp) => !remoteIds.contains(lp['id'])),
+        ];
+        return combined;
+      }
+    } catch (e) {
+      print('getMyPackages error: $e');
+    }
+    return local;
+  }
+
+  /// Anile yon pake ki toujou an atant (PENDING)
+  Future<bool> cancelPackageDelivery(String packageId, {String? reason}) async {
+    try {
+      final res = await http.patch(
+        Uri.parse('$_url/rest/v1/package_deliveries?id=eq.$packageId'),
+        headers: {
+          ..._publicHeaders,
+          'Prefer': 'return=representation',
+        },
+        body: jsonEncode({
+          'status': 'CANCELLED',
+          if (reason != null && reason.isNotEmpty) 'cancellation_reason': reason,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        }),
+      ).timeout(const Duration(seconds: 8));
+
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final List updated = jsonDecode(res.body);
+        if (updated.isNotEmpty) {
+          await _saveLocalPackage(Map<String, dynamic>.from(updated.first as Map));
+        }
+        return true;
+      }
+    } catch (e) {
+      print('cancelPackageDelivery error: $e');
+    }
+    return false;
+  }
 }

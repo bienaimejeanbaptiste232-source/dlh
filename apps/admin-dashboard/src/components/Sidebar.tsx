@@ -34,6 +34,7 @@ const NAV_ITEMS = [
     items: [
       { href: '/dashboard/dispatch', Icon: IconOrders, label: 'Centre Dispatch', badge: 'LIVE' },
       { href: '/dashboard/orders', Icon: IconOrders, label: 'Commandes' },
+      { href: '/dashboard/packages', Icon: IconOrders, label: 'Colis & Coursiers', badge: 'NOUVO' },
       { href: '/dashboard/drivers', Icon: IconDrivers, label: 'Livreurs' },
       { href: '/dashboard/merchants', Icon: IconMerchants, label: 'Restaurants & Boutiques' },
       { href: '/dashboard/customers', Icon: IconCustomers, label: 'Clients' },
@@ -68,6 +69,7 @@ const DISPATCHER_NAV_ITEMS = [
       { href: '/dashboard/dispatch', Icon: IconOrders, label: 'Centre Dispatch', badge: 'LIVE' },
       { href: '/dashboard/live-map', Icon: IconLiveMap, label: 'Carte en direct', badge: 'LIVE' },
       { href: '/dashboard/orders', Icon: IconOrders, label: 'Commandes' },
+      { href: '/dashboard/packages', Icon: IconOrders, label: 'Colis & Coursiers', badge: 'NOUVO' },
       { href: '/dashboard/drivers', Icon: IconDrivers, label: 'Livreurs Flotte' },
     ],
   },
