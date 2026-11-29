@@ -256,3 +256,106 @@ export async function validateCustomerLocation(locationText: string): Promise<{
   };
 }
 
+
+// ─── Package Pricing Config (admin-configurable) ─────────────────────────────
+
+export interface PackagePricingConfig {
+  service_fee_htg: number;
+  per_km_rate_htg: number;
+  pricing_mode: 'zone_flat' | 'per_km';
+  size_surcharges: Record<string, number>;
+  zone_base_fees: Record<string, number>;
+  distance_overrides: Record<string, number>;
+}
+
+export interface StreetEntry {
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+export interface ZoneStreetData {
+  display: string;
+  streets: StreetEntry[];
+}
+
+let cachedPricingConfig: PackagePricingConfig | null = null;
+let cachedZoneStreets: Record<string, ZoneStreetData> | null = null;
+let pricingConfigFetchTime = 0;
+let zoneStreetsFetchTime = 0;
+
+const DEFAULT_PRICING_CONFIG: PackagePricingConfig = {
+  service_fee_htg: 50,
+  per_km_rate_htg: 25,
+  pricing_mode: 'zone_flat',
+  size_surcharges: { SMALL: 0, MEDIUM: 75, FRAGILE: 150, LARGE: 225 },
+  zone_base_fees: {
+    'Sant Vil': 475,
+    'Carénage / Moralès': 160,
+    'Haut du Cap': 160,
+    'Vertières': 160,
+    'Vaudreuil': 200,
+    'Petite-Anse / Cité Lescot': 220,
+    'Madan Kolo': 250,
+    'Bande du Nord': 300,
+    'Labadie': 400,
+  },
+  distance_overrides: {},
+};
+
+export async function getPackagePricingConfig(): Promise<PackagePricingConfig> {
+  const now = Date.now();
+  if (cachedPricingConfig && now - pricingConfigFetchTime < CACHE_TTL_MS) {
+    return cachedPricingConfig;
+  }
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/platform_settings?key=eq.package_pricing_config&select=value`,
+      { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (rows.length > 0) {
+        const val = typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value;
+        cachedPricingConfig = val as PackagePricingConfig;
+        pricingConfigFetchTime = now;
+        return cachedPricingConfig!;
+      }
+    }
+  } catch { /* fallback below */ }
+  return DEFAULT_PRICING_CONFIG;
+}
+
+export async function getPackageZoneStreets(): Promise<Record<string, ZoneStreetData>> {
+  const now = Date.now();
+  if (cachedZoneStreets && now - zoneStreetsFetchTime < CACHE_TTL_MS) {
+    return cachedZoneStreets;
+  }
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/platform_settings?key=eq.package_zone_streets&select=value`,
+      { headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` } }
+    );
+    if (res.ok) {
+      const rows = await res.json();
+      if (rows.length > 0) {
+        const val = typeof rows[0].value === 'string' ? JSON.parse(rows[0].value) : rows[0].value;
+        cachedZoneStreets = val as Record<string, ZoneStreetData>;
+        zoneStreetsFetchTime = now;
+        return cachedZoneStreets!;
+      }
+    }
+  } catch { /* return empty */ }
+  return {};
+}
+
+/** Haversine formula: distance in km between two lat/lng points */
+export function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}

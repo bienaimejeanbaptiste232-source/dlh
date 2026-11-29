@@ -15,7 +15,7 @@ const Color _kBg = Color(0xFFF8FAFC);
 const Color _kBorder = Color(0xFFE2E8F0);
 const Color _kText = Color(0xFF1E293B);
 const Color _kSub = Color(0xFF64748B);
-const double _kServiceFee = 50.0;
+// _kServiceFee removed — dynamic via _serviceFee getter from _pricingConfig
 
 // ─── Modèl Pake ───────────────────────────────────────────────────────────────
 enum PackageSize {
@@ -62,13 +62,19 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   String _pickupZone = 'Sant Vil';
   String _dropoffZone = 'Sant Vil';
 
+  // Dynamic pricing from admin config
+  Map<String, dynamic>? _pricingConfig;
+  Map<String, dynamic>? _zoneStreets;
+  String? _pickupStreet;
+  String? _dropoffStreet;
+
   Map<String, double> _zones = {
     'Sant Vil': 475.0,
-    'Carénage': 160.0,
-    'Haut-du-Cap': 160.0,
-    'Baryè Boutèy / Vertières': 160.0,
+    'Carénage / Moralès': 160.0,
+    'Haut du Cap': 160.0,
+    'Vertières': 160.0,
     'Vaudreuil': 200.0,
-    'Petite Anse': 220.0,
+    'Petite-Anse / Cité Lescot': 220.0,
     'Madan Kolo': 250.0,
     'Bande du Nord': 300.0,
     'Labadie': 400.0,
@@ -86,7 +92,85 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     return math.max(pFee, dFee);
   }
 
-  double get _totalFee => _zoneFee + _selectedSize.surcharge + _kServiceFee;
+  String get _pricingMode =>
+      (_pricingConfig?['pricing_mode'] as String?) ?? 'zone_flat';
+
+  double get _perKmRate =>
+      (_pricingConfig?['per_km_rate_htg'] as num?)?.toDouble() ?? 25.0;
+
+  Map<String, dynamic>? _findStreetEntry(String zone, String? streetName) {
+    if (streetName == null || streetName.isEmpty) return null;
+    final zoneData = _zoneStreets?[zone] as Map<String, dynamic>?;
+    final streets = zoneData?['streets'] as List?;
+    if (streets == null) return null;
+    for (final s in streets) {
+      if (s is Map<String, dynamic> && s['name'] == streetName) return s;
+    }
+    return null;
+  }
+
+  double? get _distanceKm {
+    if (_pickupStreet == null || _dropoffStreet == null) return null;
+    final overrides = _pricingConfig?['distance_overrides'] as Map<String, dynamic>?;
+    if (overrides != null) {
+      final k1 = '$_pickupStreet|$_dropoffStreet';
+      final k2 = '$_dropoffStreet|$_pickupStreet';
+      if (overrides[k1] is num) return (overrides[k1] as num).toDouble();
+      if (overrides[k2] is num) return (overrides[k2] as num).toDouble();
+    }
+    final pEntry = _findStreetEntry(_pickupZone, _pickupStreet);
+    final dEntry = _findStreetEntry(_dropoffZone, _dropoffStreet);
+    if (pEntry == null || dEntry == null) return null;
+    final lat1 = (pEntry['lat'] as num?)?.toDouble();
+    final lng1 = (pEntry['lng'] as num?)?.toDouble();
+    final lat2 = (dEntry['lat'] as num?)?.toDouble();
+    final lng2 = (dEntry['lng'] as num?)?.toDouble();
+    if (lat1 == null || lng1 == null || lat2 == null || lng2 == null) return null;
+    const r = 6371.0;
+    final dLat = (lat2 - lat1) * math.pi / 180.0;
+    final dLng = (lng2 - lng1) * math.pi / 180.0;
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(lat1 * math.pi / 180.0) *
+            math.cos(lat2 * math.pi / 180.0) *
+            math.sin(dLng / 2) *
+            math.sin(dLng / 2);
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+  }
+
+  double? get _customRoutePrice {
+    if (_pickupStreet == null || _dropoffStreet == null) return null;
+    final custom = _pricingConfig?['custom_route_prices'] as Map<String, dynamic>?;
+    if (custom == null) return null;
+    final k1 = '$_pickupStreet|$_dropoffStreet';
+    final k2 = '$_dropoffStreet|$_pickupStreet';
+    if (custom[k1] is num) return (custom[k1] as num).toDouble();
+    if (custom[k2] is num) return (custom[k2] as num).toDouble();
+    return null;
+  }
+
+  double get _effectiveBaseFee {
+    final custom = _customRoutePrice;
+    if (custom != null) return custom;
+    final km = _distanceKm;
+    if (_pricingMode == 'per_km' && km != null) {
+      final minFee = (_pricingConfig?['min_delivery_fee_htg'] as num?)?.toDouble() ?? 100.0;
+      return math.max(minFee, (km * _perKmRate).roundToDouble());
+    }
+    if (_pricingMode == 'zone_plus_km' && km != null) {
+      return _zoneFee + (km * _perKmRate).roundToDouble();
+    }
+    return _zoneFee;
+  }
+
+  double get _serviceFee =>
+      (_pricingConfig?['service_fee_htg'] as num?)?.toDouble() ?? 50.0;
+
+  double _getSizeSurcharge(PackageSize size) {
+    final surcharges = _pricingConfig?['size_surcharges'] as Map<String, dynamic>?;
+    return (surcharges?[size.code] as num?)?.toDouble() ?? size.surcharge;
+  }
+
+  double get _totalFee => _effectiveBaseFee + _getSizeSurcharge(_selectedSize) + _serviceFee;
 
   @override
   void initState() {
@@ -101,20 +185,34 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     try {
       final zonesFuture = ref.read(deliveryZonesProvider.future);
       final userFuture = SupabaseService().getCurrentUser();
+      final pricingFuture = SupabaseService().getPackagePricingConfig();
+      final streetsFuture = SupabaseService().getPackageZoneStreets();
+
       final dynZones = await zonesFuture;
       final user = await userFuture;
+      final pricing = await pricingFuture;
+      final streets = await streetsFuture;
 
       if (!mounted) return;
       setState(() {
-        if (dynZones.isNotEmpty) {
+        // Load dynamic pricing config
+        _pricingConfig = pricing;
+        final configZoneFees = pricing['zone_base_fees'] as Map<String, dynamic>?;
+        if (configZoneFees != null && configZoneFees.isNotEmpty) {
+          _zones = configZoneFees.map((k, v) => MapEntry(k, (v as num).toDouble()));
+        } else if (dynZones.isNotEmpty) {
           final merged = Map<String, double>.from(_zones);
           for (final entry in dynZones.entries) {
             merged[entry.key] = entry.value;
           }
           _zones = merged;
-          if (!_zones.containsKey(_pickupZone)) _pickupZone = _zones.keys.first;
-          if (!_zones.containsKey(_dropoffZone)) _dropoffZone = _zones.keys.first;
         }
+        // Load zone streets
+        _zoneStreets = streets.isNotEmpty ? streets : null;
+        // Set initial zones
+        if (!_zones.containsKey(_pickupZone)) _pickupZone = _zones.keys.first;
+        if (!_zones.containsKey(_dropoffZone)) _dropoffZone = _zones.keys.first;
+        // Pre-fill user info
         if (user != null) {
           final name = '${user['firstName'] ?? ''} ${user['lastName'] ?? ''}'.trim();
           final phone = (user['phoneNumber'] ?? user['phone'] ?? '').toString();
@@ -149,14 +247,56 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     HapticFeedback.mediumImpact();
     setState(() => _isSubmitting = true);
 
+    // ─── Auth Gate: must be logged in to finalize package ───
+    final currentUser = await SupabaseService().getCurrentUser();
+    if (currentUser == null) {
+      setState(() => _isSubmitting = false);
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text('Koneksyon Obligatwa', style: TextStyle(fontWeight: FontWeight.bold)),
+          content: const Text(
+            'Ou dwe konekte oswa enskri anvan ou ka voye yon pake. Konekte kounye a ou kreye yon kont.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Anile'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _kOrange,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                context.push('/auth');
+              },
+              child: const Text('Konekte / Enskri'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     try {
       final descText = _descCtrl.text.trim().isNotEmpty
           ? '${_selectedSize.label} — ${_descCtrl.text.trim()}'
           : _selectedSize.label;
 
+      final pickupAddr = _pickupStreet != null
+          ? '$_pickupZone • $_pickupStreet${_pickupCtrl.text.trim().isNotEmpty ? ", ${_pickupCtrl.text.trim()}" : ""}'
+          : '$_pickupZone • ${_pickupCtrl.text.trim()}';
+      final dropoffAddr = _dropoffStreet != null
+          ? '$_dropoffZone • $_dropoffStreet${_dropoffCtrl.text.trim().isNotEmpty ? ", ${_dropoffCtrl.text.trim()}" : ""}'
+          : '$_dropoffZone • ${_dropoffCtrl.text.trim()}';
+
       final result = await SupabaseService().createPackageDelivery(
-        pickupAddress: '$_pickupZone • ${_pickupCtrl.text.trim()}',
-        dropoffAddress: '$_dropoffZone • ${_dropoffCtrl.text.trim()}',
+        pickupAddress: pickupAddr,
+        dropoffAddress: dropoffAddr,
         pickupContactName: _senderNameCtrl.text.trim(),
         pickupContactPhone: _senderPhoneCtrl.text.trim(),
         recipientName: _recipientNameCtrl.text.trim(),
@@ -164,8 +304,8 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
         packageSize: _selectedSize.code,
         packageDescription: descText,
         estimatedWeight: _weightCtrl.text.trim().isEmpty ? null : _weightCtrl.text.trim(),
-        deliveryFee: _zoneFee + _selectedSize.surcharge,
-        serviceFee: _kServiceFee,
+        deliveryFee: _effectiveBaseFee + _getSizeSurcharge(_selectedSize),
+        serviceFee: _serviceFee,
         paymentMethod: _selectedPayment,
         notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
         pickupZone: _pickupZone,
@@ -225,7 +365,12 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
             children: [
               _buildHeroBanner(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
+
+              // ─── Auth Banner (shown when not logged in) ───────────
+              _buildAuthBanner(),
+
+              const SizedBox(height: 12),
 
               // 1. RAMASAJ (PICKUP)
               Row(
@@ -247,15 +392,22 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
               _buildZoneSelector(
                 label: 'Zòn Ramasaj',
                 value: _pickupZone,
-                onChanged: (v) => setState(() => _pickupZone = v),
+                onChanged: (v) => setState(() { _pickupZone = v; _pickupStreet = null; }),
+              ),
+              const SizedBox(height: 8),
+              _buildStreetSelector(
+                zone: _pickupZone,
+                selectedStreet: _pickupStreet,
+                isPickup: true,
               ),
               const SizedBox(height: 10),
               _buildAddressField(
                 controller: _pickupCtrl,
-                hint: 'Egz: Rue 15 A, Devan Kay Jòj',
-                label: 'Adrès egzak pou pran pake a *',
+                hint: 'Egz: Devan Kay Jòj, Prè legliz...',
+                label: 'Detay adrès anplis (opsyonèl)',
                 icon: Icons.location_on_rounded,
                 iconColor: _kOrange,
+                required: false,
               ),
               const SizedBox(height: 10),
               Row(
@@ -291,15 +443,22 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
               _buildZoneSelector(
                 label: 'Zòn Livrezon',
                 value: _dropoffZone,
-                onChanged: (v) => setState(() => _dropoffZone = v),
+                onChanged: (v) => setState(() { _dropoffZone = v; _dropoffStreet = null; }),
+              ),
+              const SizedBox(height: 8),
+              _buildStreetSelector(
+                zone: _dropoffZone,
+                selectedStreet: _dropoffStreet,
+                isPickup: false,
               ),
               const SizedBox(height: 10),
               _buildAddressField(
                 controller: _dropoffCtrl,
-                hint: 'Egz: Rue 24 B, Prè Legliz Sant Vil',
-                label: 'Adrès destinasyon egzak *',
+                hint: 'Egz: Prè Legliz, Kay koulè ble...',
+                label: 'Detay adrès anplis (opsyonèl)',
                 icon: Icons.flag_rounded,
                 iconColor: const Color(0xFF10B981),
+                required: false,
               ),
               const SizedBox(height: 10),
               _buildTextField(
@@ -363,6 +522,118 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
               const SizedBox(height: 20),
               _buildSubmitButton(),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Auth Banner ──────────────────────────────────────────────────────────
+  Widget _buildAuthBanner() {
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: SupabaseService().getCurrentUser(),
+      builder: (ctx, snap) {
+        if (snap.connectionState != ConnectionState.done) return const SizedBox.shrink();
+        if (snap.data != null) return const SizedBox.shrink(); // already logged in
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF3EB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: _kOrange.withValues(alpha: 0.4)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.info_outline_rounded, color: _kOrange, size: 18),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Konekte pou ou ka voye pake a. Ou ka ranpli fòm nan anvan.',
+                  style: TextStyle(color: Color(0xFF92400E), fontSize: 12.5),
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.push('/auth'),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(60, 28),
+                ),
+                child: const Text(
+                  'Konekte',
+                  style: TextStyle(color: _kOrange, fontWeight: FontWeight.bold, fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ─── Street Selector (Autocomplete) ──────────────────────────────────────
+  Widget _buildStreetSelector({
+    required String zone,
+    required String? selectedStreet,
+    required bool isPickup,
+  }) {
+    final zoneData = _zoneStreets?[zone] as Map<String, dynamic>?;
+    final streetList = (zoneData?['streets'] as List?)
+        ?.map((s) => (s as Map<String, dynamic>)['name'] as String)
+        .toList() ?? [];
+
+    if (streetList.isEmpty) return const SizedBox.shrink();
+
+    return Autocomplete<String>(
+      initialValue: TextEditingValue(text: selectedStreet ?? ''),
+      optionsBuilder: (textEditingValue) {
+        if (textEditingValue.text.isEmpty) return streetList;
+        return streetList.where(
+          (s) => s.toLowerCase().contains(textEditingValue.text.toLowerCase()),
+        );
+      },
+      onSelected: (val) => setState(() {
+        if (isPickup) {
+          _pickupStreet = val;
+        } else {
+          _dropoffStreet = val;
+        }
+      }),
+      fieldViewBuilder: (ctx, ctrl, focusNode, onSubmit) => TextFormField(
+        controller: ctrl,
+        focusNode: focusNode,
+        onFieldSubmitted: (_) => onSubmit(),
+        decoration: InputDecoration(
+          labelText: isPickup ? 'Ri / Katye pou ramase (opsyonèl)' : 'Ri / Katye destinasyon (opsyonèl)',
+          hintText: 'Egz: Rue 20 A, Moralès, Jalousie...',
+          prefixIcon: const Icon(Icons.search_rounded, color: _kOrange, size: 18),
+          filled: true,
+          fillColor: _kCard,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _kBorder)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _kBorder)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: _kOrange, width: 1.5)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        ),
+      ),
+      optionsViewBuilder: (ctx, onSelected, options) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          elevation: 4,
+          borderRadius: BorderRadius.circular(10),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 200),
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: options.length,
+              itemBuilder: (ctx, i) {
+                final opt = options.elementAt(i);
+                return ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.location_on_outlined, size: 16, color: _kOrange),
+                  title: Text(opt, style: const TextStyle(fontSize: 13)),
+                  onTap: () => onSelected(opt),
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -543,11 +814,12 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     required String label,
     required IconData icon,
     required Color iconColor,
+    bool required = true,
   }) {
     return TextFormField(
       controller: controller,
       maxLines: 2,
-      validator: (v) => (v == null || v.trim().isEmpty) ? '$label obligatwa' : null,
+      validator: required ? (v) => (v == null || v.trim().isEmpty) ? '$label obligatwa' : null : null,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
@@ -639,7 +911,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
                   ),
                 ),
                 Text(
-                  size.surcharge == 0 ? 'Tarif baz' : '+${size.surcharge.toInt()} HTG',
+                  _getSizeSurcharge(size) == 0 ? 'Tarif baz' : '+${_getSizeSurcharge(size).toInt()} HTG',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -714,10 +986,19 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
             ],
           ),
           const SizedBox(height: 10),
-          _priceRow('Zòn ($_pickupZone → $_dropoffZone)', '${_zoneFee.toInt()} HTG'),
-          if (_selectedSize.surcharge > 0)
-            _priceRow('Sipleman gwosè (${_selectedSize.label})', '+${_selectedSize.surcharge.toInt()} HTG'),
-          _priceRow('Frè sèvis platfòm', '${_kServiceFee.toInt()} HTG'),
+          _priceRow(
+            _customRoutePrice != null
+                ? 'Tarif espesyal (${_pickupStreet ?? _pickupZone} → ${_dropoffStreet ?? _dropoffZone})'
+                : _distanceKm != null && (_pricingMode == 'per_km' || _pricingMode == 'zone_plus_km')
+                    ? 'Distans (${_distanceKm!.toStringAsFixed(2)} km)'
+                    : 'Zòn ($_pickupZone → $_dropoffZone)',
+            '${_effectiveBaseFee.toInt()} HTG',
+          ),
+          if (_distanceKm != null && _pricingMode == 'zone_flat' && _customRoutePrice == null)
+            _priceRow('Distans estime', '${_distanceKm!.toStringAsFixed(2)} km'),
+          if (_getSizeSurcharge(_selectedSize) > 0)
+            _priceRow('Sipleman gwosè (${_selectedSize.label})', '+${_getSizeSurcharge(_selectedSize).toInt()} HTG'),
+          _priceRow('Frè sèvis platfòm', '${_serviceFee.toInt()} HTG'),
           const Divider(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -154,10 +154,31 @@ function AppInner() {
   }, [])
 
   useEffect(() => {
-    if (user && page === 'auth') {
-      navigate('home')
+    const handleCustomNav = (e: Event) => {
+      const detail = (e as CustomEvent).detail as { page?: string; returnTo?: string }
+      if (detail?.returnTo && typeof window !== 'undefined') {
+        try {
+          sessionStorage.setItem('dlh_auth_return_to', detail.returnTo)
+        } catch {}
+      }
+      if (detail?.page) {
+        navigate(detail.page)
+      }
     }
-  }, [user])
+    window.addEventListener('dlh:navigate', handleCustomNav)
+    return () => window.removeEventListener('dlh:navigate', handleCustomNav)
+  }, [])
+
+  useEffect(() => {
+    if (user && page === 'auth') {
+      let returnTo: string | null = null
+      try {
+        returnTo = sessionStorage.getItem('dlh_auth_return_to')
+        if (returnTo) sessionStorage.removeItem('dlh_auth_return_to')
+      } catch {}
+      navigate(returnTo || 'home')
+    }
+  }, [user, page])
 
   const handleSplashFinish = () => {
     try {

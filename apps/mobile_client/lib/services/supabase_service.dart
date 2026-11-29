@@ -996,6 +996,55 @@ class SupabaseService {
   }
 
   // ─── ZONES & TARIFIKASYON DINAMIK ──────────────────────────
+
+  /// Jwenn konfigirasyon pri pake nan platform_settings
+  Future<Map<String, dynamic>> getPackagePricingConfig() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$_url/rest/v1/platform_settings?key=eq.package_pricing_config&select=value'),
+        headers: _publicHeaders,
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final rows = jsonDecode(res.body) as List;
+        if (rows.isNotEmpty) {
+          final val = rows.first['value'];
+          return val is String ? jsonDecode(val) as Map<String, dynamic> : val as Map<String, dynamic>;
+        }
+      }
+    } catch (_) {}
+    // Fallback hardcoded
+    return {
+      'service_fee_htg': 50,
+      'per_km_rate_htg': 25,
+      'pricing_mode': 'zone_flat',
+      'size_surcharges': {'SMALL': 0, 'MEDIUM': 75, 'FRAGILE': 150, 'LARGE': 225},
+      'zone_base_fees': {
+        'Sant Vil': 475, 'Carénage / Moralès': 160, 'Haut du Cap': 160,
+        'Vertières': 160, 'Vaudreuil': 200, 'Petite-Anse / Cité Lescot': 220,
+        'Madan Kolo': 250, 'Bande du Nord': 300, 'Labadie': 400,
+      },
+      'distance_overrides': {},
+    };
+  }
+
+  /// Jwenn lis ri pou chak zòn livrezon pake
+  Future<Map<String, dynamic>> getPackageZoneStreets() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$_url/rest/v1/platform_settings?key=eq.package_zone_streets&select=value'),
+        headers: _publicHeaders,
+      ).timeout(const Duration(seconds: 8));
+      if (res.statusCode == 200) {
+        final rows = jsonDecode(res.body) as List;
+        if (rows.isNotEmpty) {
+          final val = rows.first['value'];
+          return val is String ? jsonDecode(val) as Map<String, dynamic> : val as Map<String, dynamic>;
+        }
+      }
+    } catch (_) {}
+    return {}; // Empty fallback — UI will fall back to plain text address
+  }
+
   Future<Map<String, double>> getDeliveryZonesMap() async {
     final Map<String, double> zonesMap = {
       'Sant Vil': 475.0,

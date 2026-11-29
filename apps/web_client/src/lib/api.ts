@@ -318,59 +318,90 @@ export async function apiRegisterMerchant(body: {
       ? `or=(phoneNumber.eq.${encodeURIComponent(fullPhone)},email.eq.${encodeURIComponent(body.email.trim())})`
       : `phoneNumber=eq.${encodeURIComponent(fullPhone)}`
 
+    let newUserId: string | undefined
     const checkRes = await fetch(`${SUPABASE_URL}/rest/v1/users?${checkQuery}&limit=1`, {
       headers: publicHeaders,
     })
     if (checkRes.ok) {
       const existing = await checkRes.json()
       if (Array.isArray(existing) && existing.length > 0) {
-        return { ok: false, msg: 'Gen yon kont ki deja anrejistre ak nimewo telefòn oswa imèl sa a.' }
+        const existingUser = existing[0]
+        // Verifye si itilizatè sa a gen yon boutik deja
+        const existingMerchRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/merchants?ownerId=eq.${existingUser.id}&select=id&limit=1`,
+          { headers: publicHeaders }
+        )
+        const existingMerch = existingMerchRes.ok ? await existingMerchRes.json() : []
+        if ((Array.isArray(existingMerch) && existingMerch.length > 0) || existingUser.role !== 'RESTAURANT') {
+          return { ok: false, msg: 'Gen yon kont ki deja anrejistre ak nimewo telefòn oswa imèl sa a.' }
+        }
+        // Kont RESTAURANT ki poko gen boutik (ex: echèk avan) -> re-itilize l pou kreye boutik la
+        newUserId = existingUser.id
       }
     }
 
-    // 2. Kreye kont responsab la nan tab users ak wòl RESTAURANT
-    const dummyHash = '$2b$10$MkjfesiA0BLNSK6WvBAx/enRMa5nf0AtTwtrMVPuaHX9rRXnK8eC.'
-    const userPayload = {
-      firstName: body.ownerFirstName.trim(),
-      lastName: body.ownerLastName.trim(),
-      phoneNumber: fullPhone,
-      email: body.email?.trim() || null,
-      passwordHash: dummyHash,
-      role: 'RESTAURANT',
-      isActive: true,
-      isPhoneVerified: true,
-      languagePreference: 'ht',
-    }
+    // 2. Kreye kont responsab la nan tab users ak wòl RESTAURANT (si l poko egziste)
+    if (!newUserId) {
+      const dummyHash = '$2b$10$MkjfesiA0BLNSK6WvBAx/enRMa5nf0AtTwtrMVPuaHX9rRXnK8eC.'
+      const userPayload = {
+        firstName: body.ownerFirstName.trim(),
+        lastName: body.ownerLastName.trim(),
+        phoneNumber: fullPhone,
+        email: body.email?.trim() || null,
+        passwordHash: dummyHash,
+        role: 'RESTAURANT',
+        isActive: true,
+        isPhoneVerified: true,
+        languagePreference: 'ht',
+      }
 
-    const userRes = await fetch(`${SUPABASE_URL}/rest/v1/users`, {
-      method: 'POST',
-      headers: {
-        ...publicHeaders,
-        Prefer: 'return=representation',
-      },
-      body: JSON.stringify(userPayload),
-    })
-
-    if (!userRes.ok) {
-      const errText = await userRes.text()
-      console.warn('Erè kreyasyon user machann:', errText)
-      return { ok: false, msg: 'Erè pandan kreyasyon kont itilizatè machann lan.' }
-    }
-
-    const createdUsers = await userRes.json()
-    const newUserId = createdUsers[0]?.id
-
-    // 3. Jwenn yon default zoneId
-    let defaultZoneId: string | null = null
-    try {
-      const zoneRes = await fetch(`${SUPABASE_URL}/rest/v1/delivery_zones?limit=1`, {
-        headers: publicHeaders,
+      const userRes = await fetch(`${SUPABASE_URL}/rest/v1/users`, {
+        method: 'POST',
+        headers: {
+          ...publicHeaders,
+          Prefer: 'return=representation',
+        },
+        body: JSON.stringify(userPayload),
       })
-      if (zoneRes.ok) {
-        const zList = await zoneRes.json()
-        if (zList.length > 0) defaultZoneId = zList[0].id
+
+      if (!userRes.ok) {
+        const errText = await userRes.text()
+        console.warn('Erè kreyasyon user machann:', errText)
+        return { ok: false, msg: 'Erè pandan kreyasyon kont itilizatè machann lan.' }
       }
-    } catch (_) {}
+
+      const createdUsers = await userRes.json()
+      newUserId = createdUsers[0]?.id
+    }
+
+    // 3. Rezoud zoneId pou l toujou yon UUID valid nan tab delivery_zones
+    const isUuid = (val?: string | null) =>
+      !!val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val)
+
+    let resolvedZoneId: string | null = isUuid(body.zoneId) ? body.zoneId! : null
+    if (!resolvedZoneId) {
+      try {
+        const zoneRes = await fetch(`${SUPABASE_URL}/rest/v1/delivery_zones?select=id,name&limit=50`, {
+          headers: publicHeaders,
+        })
+        if (zoneRes.ok) {
+          const zList: Array<{ id: string; name: string }> = await zoneRes.json()
+          if (zList.length > 0) {
+            const hint = `${body.zoneId || ''} ${body.address || ''}`.toLowerCase()
+            const matched = zList.find(z => {
+              const zn = (z.name || '').toLowerCase()
+              return hint.includes(zn) || (zn.includes('haut') && hint.includes('haut')) ||
+                (zn.includes('verti') && hint.includes('verti')) ||
+                (zn.includes('petite') && hint.includes('petite')) ||
+                (zn.includes('car') && hint.includes('car')) ||
+                (zn.includes('vaudreuil') && hint.includes('vaudreuil')) ||
+                (zn.includes('labadie') && hint.includes('labadie'))
+            })
+            resolvedZoneId = (matched || zList[0]).id
+          }
+        }
+      } catch (_) {}
+    }
 
     // 4. Kreye pwofil Machann nan tab merchants ak isVerified: false (atann validasyon Admin)
     const merchantPayload = {
@@ -381,7 +412,7 @@ export async function apiRegisterMerchant(body: {
       address: body.address.trim(),
       latitude: body.latitude || 19.7595,
       longitude: body.longitude || -72.2008,
-      zoneId: body.zoneId || defaultZoneId,
+      zoneId: resolvedZoneId,
       commissionRate: 15.0,
       avgPrepTimeMinutes: 25,
       isOpen: false,
@@ -400,6 +431,15 @@ export async function apiRegisterMerchant(body: {
     if (!merchRes.ok) {
       const errText = await merchRes.text()
       console.warn('Erè kreyasyon merchant:', errText)
+      // Rollback user ki fèk kreye a pou nimewo a pa rete bloke si etablisman an echwe
+      if (newUserId) {
+        try {
+          await fetch(`${SUPABASE_URL}/rest/v1/users?id=eq.${newUserId}`, {
+            method: 'DELETE',
+            headers: publicHeaders,
+          })
+        } catch (_) {}
+      }
       return { ok: false, msg: 'Erè pandan anrejistreman etablisman an nan baz done a.' }
     }
 

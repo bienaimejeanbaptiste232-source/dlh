@@ -56,6 +56,7 @@ const NAV_ITEMS = [
       { href: '/dashboard/dispatchers', Icon: IconCustomers, label: 'Ekip Dispatchers', badge: 'ADMIN' },
       { href: '/dashboard/zones', Icon: IconZones, label: 'Zones de livraison (Lokal)' },
       { href: '/dashboard/pricing', Icon: IconPricing, label: 'Tarification' },
+      { href: '/dashboard/settings/packages', Icon: IconPricing, label: 'Tarifs Colis & Rues', badge: 'NOUVO' },
       { href: '/dashboard/settings', Icon: IconSettings, label: 'Paramètres & Sekirite' },
       { href: '/dashboard/settings/content', Icon: IconSettings, label: 'Kontni & Mesaj Platfòm' },
     ],

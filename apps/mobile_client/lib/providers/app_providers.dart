@@ -338,6 +338,16 @@ final myPackagesProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asyn
   return ref.watch(supabaseServiceProvider).getMyPackages();
 });
 
+// ─── Package Pricing Config ─────────────────────────────────
+final packagePricingProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  return ref.watch(supabaseServiceProvider).getPackagePricingConfig();
+});
+
+// ─── Package Zone Streets ────────────────────────────────────
+final packageZoneStreetsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+  return ref.watch(supabaseServiceProvider).getPackageZoneStreets();
+});
+
 // ─── Featured Products → Supabase ─────────────────────────────
 final featuredProductsProvider = FutureProvider<List<MenuItem>>((ref) async {
   return ref.watch(supabaseServiceProvider).getProducts();
