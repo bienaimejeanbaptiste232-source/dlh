@@ -384,6 +384,30 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
               </span>
             </div>
           </div>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
+            <button
+              type="button"
+              onClick={() => {
+                const trackUrl = typeof window !== 'undefined'
+                  ? `${window.location.origin}/track/${createdPkg.order_number}`
+                  : `/track/${createdPkg.order_number}`
+                const msg = `Bonjou! Men nimewo kòmand Delivery Lakay ou a: #${createdPkg.order_number}.\nOu ka swiv livrezon an dirèkteman (san kont) sou: ${trackUrl}`
+                navigator.clipboard.writeText(msg)
+                showToast('Mesaj ak nimewo kòmand lan kopye!', 'success')
+              }}
+              style={{ background: '#0F172A', color: '#FFFFFF', border: 'none', borderRadius: 12, padding: '11px 18px', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer' }}
+            >
+              Kopye Mesaj & Nimewo
+            </button>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`Bonjou! Men nimewo kòmand Delivery Lakay ou a: #${createdPkg.order_number}.\nOu ka swiv livrezon an dirèkteman (san kont) sou: ${typeof window !== 'undefined' ? `${window.location.origin}/track/${createdPkg.order_number}` : `/track/${createdPkg.order_number}`}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ background: '#059669', color: '#FFFFFF', borderRadius: 12, padding: '11px 18px', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+            >
+              Pataje sou WhatsApp
+            </a>
+          </div>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button onClick={onGoOrders} style={{ background: '#FF6000', color: '#FFFFFF', border: 'none', borderRadius: 12, padding: '12px 22px', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer' }}>
               Swivi Pake Mwen Yo →

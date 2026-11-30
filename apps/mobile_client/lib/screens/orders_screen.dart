@@ -8,6 +8,7 @@ import '../config/constants.dart';
 import '../config/store_type_config.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
+import '../services/supabase_service.dart';
 import '../widgets/rating_review_dialog.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -62,6 +63,95 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
       ref.invalidate(ordersProvider);
       ref.invalidate(myPackagesProvider);
     }
+  }
+
+  Future<void> _openPublicTrackDialog() async {
+    final ctrl = TextEditingController();
+    bool searching = false;
+    String? errorMsg;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlgState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: const Text(
+            'Swiv yon Kòmand oswa Pake',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Antre nimewo kòmand lan (ex: DLH-PKG-... oswa HT-...) pou w swiv li san w pa bezwen kont.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Nimewo kòmand...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                ),
+              ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 8),
+                Text(errorMsg!, style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12, fontWeight: FontWeight.w600)),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Fèmen'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppConstants.primaryCrimson,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: searching
+                  ? null
+                  : () async {
+                      final code = ctrl.text.trim();
+                      if (code.isEmpty) {
+                        setDlgState(() => errorMsg = 'Tanpri antre yon nimewo kòmand.');
+                        return;
+                      }
+                      setDlgState(() {
+                        searching = true;
+                        errorMsg = null;
+                      });
+                      final found = await SupabaseService().findPublicOrderOrPackage(code);
+                      if (!ctx.mounted) return;
+                      if (found == null) {
+                        setDlgState(() {
+                          searching = false;
+                          errorMsg = 'Pa gen okenn kòmand jwenn ak nimewo "$code".';
+                        });
+                        return;
+                      }
+                      Navigator.pop(ctx);
+                      if (!mounted) return;
+                      if (found['kind'] == 'package') {
+                        context.push('/package-tracking/${found['id']}');
+                      } else {
+                        context.push('/order-tracking/${found['id']}');
+                      }
+                    },
+              child: Text(searching ? 'Ap chèche...' : 'Swiv'),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -159,6 +249,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 22),
+                      tooltip: 'Swiv ak nimewo kòmand',
+                      onPressed: _openPublicTrackDialog,
                     ),
                     IconButton(
                       icon: const Icon(Icons.refresh_rounded, color: Colors.white, size: 24),

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { fetchOrders, clearLocalOrders, fetchMyPackages, cancelPackageDelivery, type PackageDelivery } from '../lib/api'
+import { fetchOrders, clearLocalOrders, fetchMyPackages, cancelPackageDelivery, trackPublicOrderOrPackage, type PackageDelivery, type PublicTrackResult } from '../lib/api'
 import { showToast } from '../lib/toast'
 
 const formatHTG = (n: number) => `${n.toLocaleString('fr-HT')} Gdes`
@@ -174,10 +174,12 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
   const rawMerchantPhone = order.merchantPhone || order.merchant?.phone || '50940553636'
   const cleanMerchantPhone = rawMerchantPhone.replace(/\D/g, '')
 
+  const shareMessage = `Bonjou! Men nimewo kòmand Delivery Lakay ou a: #${orderNumberStr}.\nOu ka swiv livrezon an dirèkteman (san kont) sou: ${trackShareUrl}`
+
   const handleCopyTrackLink = () => {
     try {
-      navigator.clipboard.writeText(trackShareUrl)
-      showToast('Lyen swivi kòmand lan kopye! Ou ka pataje l.', 'success')
+      navigator.clipboard.writeText(shareMessage)
+      showToast('Mesaj ak lyen swivi kòmand lan kopye! Ou ka pataje l.', 'success')
     } catch {
       showToast('Pa ka kopye lyen an otomatikman', 'error')
     }
@@ -577,6 +579,35 @@ export default function OrdersPage({
   const [error, setError]         = useState<string | null>(null)
   const [selected, setSelected]   = useState<Order | null>(null)
 
+  // Public No-Account Tracker States
+  const [publicTrackQuery, setPublicTrackQuery] = useState(initialTrackNumber || '')
+  const [publicTrackLoading, setPublicTrackLoading] = useState(false)
+  const [publicTrackResult, setPublicTrackResult] = useState<PublicTrackResult | null>(null)
+  const [publicTrackError, setPublicTrackError] = useState<string | null>(null)
+
+  const handlePublicTrack = async (codeOverride?: string) => {
+    const q = (codeOverride ?? publicTrackQuery).trim()
+    if (!q) {
+      setPublicTrackError('Tanpri antre yon nimewo kòmand oswa pake.')
+      return
+    }
+    setPublicTrackLoading(true)
+    setPublicTrackError(null)
+    try {
+      const res = await trackPublicOrderOrPackage(q)
+      if (!res) {
+        setPublicTrackResult(null)
+        setPublicTrackError(`Pa gen okenn kòmand oswa pake jwenn ak nimewo "${q}". Verifye nimewo a epi eseye ankò.`)
+      } else {
+        setPublicTrackResult(res)
+      }
+    } catch {
+      setPublicTrackError('Erè pandan rechèch la. Tanpri eseye ankò.')
+    } finally {
+      setPublicTrackLoading(false)
+    }
+  }
+
   // Status & Date Filter States
   const [filter, setFilter]         = useState<'all' | 'active' | 'done'>('all')
   const [dateRange, setDateRange]   = useState<'all' | 'today' | 'week' | 'month'>('all')
@@ -614,8 +645,9 @@ export default function OrdersPage({
       if (selected) setSelected(null)
       return
     }
+    setPublicTrackQuery(initialTrackNumber)
+    const needle = initialTrackNumber.trim().toUpperCase()
     if (orders.length > 0) {
-      const needle = initialTrackNumber.trim().toUpperCase()
       const found = orders.find(o =>
         (o.orderNumber && o.orderNumber.toUpperCase() === needle) ||
         (o.id && o.id.toUpperCase() === needle) ||
@@ -623,8 +655,11 @@ export default function OrdersPage({
       )
       if (found) {
         setSelected(found)
+        return
       }
     }
+    // Public fallback: anyone with the order/package number can track without an account
+    handlePublicTrack(initialTrackNumber)
   }, [initialTrackNumber, orders])
 
   // Filter and Sort calculation
@@ -727,6 +762,239 @@ export default function OrdersPage({
         </div>
       </div>
 
+      {/* ── Public No-Account Order / Package Tracker ── */}
+      <div style={{
+        background: '#FFFFFF',
+        border: '1px solid var(--border)',
+        borderRadius: 14,
+        padding: '16px 18px',
+        marginBottom: 18,
+      }}>
+        <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text-primary)', marginBottom: 4 }}>
+          Swiv yon Kòmand oswa Pake (San Kont)
+        </div>
+        <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: 10 }}>
+          Antre nimewo kòmand lan (egzanp: #DLH-PKG-... oswa #HT-...) pou w wè ki kote livrezon an ye kounye a.
+        </div>
+        <form
+          onSubmit={e => {
+            e.preventDefault()
+            handlePublicTrack()
+          }}
+          style={{ display: 'flex', gap: 8 }}
+        >
+          <input
+            type="text"
+            value={publicTrackQuery}
+            onChange={e => setPublicTrackQuery(e.target.value)}
+            placeholder="Antre nimewo kòmand lan..."
+            style={{
+              flex: 1,
+              height: 42,
+              padding: '0 12px',
+              borderRadius: 10,
+              border: '1px solid #CBD5E1',
+              fontSize: '0.875rem',
+              color: '#0F172A',
+              background: '#F8FAFC',
+            }}
+          />
+          <button
+            type="submit"
+            disabled={publicTrackLoading}
+            style={{
+              height: 42,
+              padding: '0 18px',
+              borderRadius: 10,
+              border: 'none',
+              background: '#0F172A',
+              color: '#FFFFFF',
+              fontWeight: 700,
+              fontSize: '0.85rem',
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {publicTrackLoading ? 'Ap chèche...' : 'Swiv'}
+          </button>
+        </form>
+
+        {publicTrackError && (
+          <div style={{
+            marginTop: 10,
+            padding: '10px 12px',
+            borderRadius: 8,
+            background: '#FEF2F2',
+            border: '1px solid #FECACA',
+            color: '#B91C1C',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+          }}>
+            {publicTrackError}
+          </div>
+        )}
+
+        {publicTrackResult && (() => {
+          const isPkg = publicTrackResult.kind === 'package'
+          const item = isPkg ? publicTrackResult.pkg : publicTrackResult.order
+          const code = isPkg ? item.order_number : (item.orderNumber || item.id?.slice(0, 8).toUpperCase())
+          const st = (item.status || 'PENDING').toUpperCase()
+          const stConf = getStatusConf(st === 'ASSIGNED' || st === 'DRIVER_ASSIGNED' ? 'READY' : st === 'PICKED_UP' ? 'IN_TRANSIT' : st)
+          const stLabel = isPkg
+            ? (st === 'PENDING' ? 'Ap Tann Livrè'
+              : st === 'ASSIGNED' || st === 'DRIVER_ASSIGNED' ? 'Livrè Asiyen'
+              : st === 'PICKED_UP' ? 'Pake Ranmase'
+              : st === 'IN_TRANSIT' ? 'An Wout'
+              : st === 'DELIVERED' ? 'Livre ak Siksè'
+              : st === 'CANCELLED' ? 'Anile'
+              : st)
+            : stConf.label
+
+          const driverName = isPkg
+            ? item.courier_name
+            : (item.driverName || (item.driver?.user?.firstName ? `${item.driver.user.firstName} ${item.driver.user.lastName || ''}`.trim() : null))
+          const driverPhone = isPkg
+            ? item.courier_phone
+            : (item.driverPhone || item.driver?.user?.phoneNumber || null)
+
+          const total = isPkg
+            ? Math.round(Number(item.delivery_fee || 0) + Number(item.service_fee ?? 50))
+            : Math.round(Number(item.total || item.totalAmount || 0))
+
+          const trackUrl = typeof window !== 'undefined' ? `${window.location.origin}/track/${code}` : `/track/${code}`
+          const msg = `Bonjou! Men nimewo kòmand Delivery Lakay ou a: #${code}.\nOu ka swiv livrezon an dirèkteman (san kont) sou: ${trackUrl}`
+
+          return (
+            <div style={{
+              marginTop: 14,
+              border: '1px solid #E2E8F0',
+              borderRadius: 12,
+              padding: '14px 16px',
+              background: '#F8FAFC',
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                <div>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 800, fontSize: '0.95rem', color: '#0F172A' }}>
+                    #{code}
+                  </span>
+                  <span style={{ marginLeft: 8, fontSize: '0.75rem', color: '#64748B', fontWeight: 600 }}>
+                    {isPkg ? 'Pake Kourye' : 'Kòmand Boutik'}
+                  </span>
+                </div>
+                <span style={{
+                  background: `${stConf.color}18`,
+                  color: stConf.color,
+                  padding: '4px 10px',
+                  borderRadius: 20,
+                  fontSize: '0.75rem',
+                  fontWeight: 800,
+                }}>
+                  {stLabel}
+                </span>
+              </div>
+
+              {stConf.step > 0 && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 12 }}>
+                  {STEPS.map(s => (
+                    <div key={s.step}>
+                      <div style={{ height: 4, borderRadius: 4, background: stConf.step >= s.step ? '#FF6000' : '#E2E8F0', marginBottom: 4 }} />
+                      <div style={{ fontSize: '0.68rem', fontWeight: stConf.step >= s.step ? 700 : 500, color: stConf.step >= s.step ? '#0F172A' : '#94A3B8' }}>
+                        {s.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {isPkg ? (
+                <div style={{ fontSize: '0.82rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div><strong>Kontni:</strong> {item.package_description || item.package_size}</div>
+                  <div><strong>Ramasaj:</strong> {item.pickup_address}</div>
+                  <div><strong>Destinasyon:</strong> {item.dropoff_address}</div>
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.82rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div><strong>Boutik:</strong> {item.merchant?.name || 'Boutik'}</div>
+                  <div><strong>Adrès livrezon:</strong> {item.deliveryAddress || '—'}</div>
+                </div>
+              )}
+
+              {driverName && (
+                <div style={{ marginTop: 8, fontSize: '0.82rem', color: '#1D4ED8', fontWeight: 700 }}>
+                  Livrè: {driverName} {driverPhone ? `(${driverPhone})` : ''}
+                </div>
+              )}
+
+              <div style={{
+                marginTop: 12,
+                paddingTop: 10,
+                borderTop: '1px solid #E2E8F0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 8,
+              }}>
+                <span style={{ fontWeight: 900, color: '#FF6000', fontSize: '0.95rem' }}>
+                  {total.toLocaleString('fr-HT')} HTG
+                </span>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(msg)
+                      showToast('Mesaj ak nimewo kòmand lan kopye!', 'success')
+                    }}
+                    style={{
+                      background: '#FFFFFF',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: 8,
+                      padding: '5px 11px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      color: '#334155',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Kopye Mesaj
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(msg)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      background: '#059669',
+                      borderRadius: 8,
+                      padding: '5px 11px',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      color: '#FFFFFF',
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Pataje WhatsApp
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setPublicTrackResult(null)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      color: '#64748B',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Fèmen
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
+      </div>
+
       {/* ── Mode Switch Tabs: Kòmand Boutik vs Pake Kourye ── */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, background: '#FFFFFF', padding: 6, borderRadius: 14, border: '1px solid var(--border)' }}>
         <button
@@ -827,24 +1095,57 @@ export default function OrdersPage({
                       <span style={{ fontWeight: 900, color: '#FF6000', fontSize: '1rem' }}>
                         {totalFee.toLocaleString('fr-HT')} HTG
                       </span>
-                      {st === 'PENDING' && (
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button
                           type="button"
-                          onClick={async () => {
-                            const ok = await cancelPackageDelivery(pkg.id)
-                            if (ok) {
-                              showToast('Pake a anile.', 'info')
-                              loadOrders(true)
-                            }
+                          onClick={() => {
+                            const trackUrl = typeof window !== 'undefined'
+                              ? `${window.location.origin}/track/${pkg.order_number}`
+                              : `/track/${pkg.order_number}`
+                            const msg = `Bonjou! Men nimewo kòmand Delivery Lakay ou a: #${pkg.order_number}.\nOu ka swiv livrezon an dirèkteman (san kont) sou: ${trackUrl}`
+                            navigator.clipboard.writeText(msg)
+                            showToast('Mesaj ak nimewo kòmand lan kopye!', 'success')
                           }}
                           style={{
-                            background: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA',
-                            borderRadius: 8, padding: '5px 12px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer',
+                            background: '#F1F5F9', color: '#334155', border: '1px solid #CBD5E1',
+                            borderRadius: 8, padding: '5px 11px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer',
                           }}
                         >
-                          Anile Pake
+                          Pataje
                         </button>
-                      )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPublicTrackQuery(pkg.order_number)
+                            handlePublicTrack(pkg.order_number)
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                          }}
+                          style={{
+                            background: '#0F172A', color: '#FFFFFF', border: 'none',
+                            borderRadius: 8, padding: '5px 11px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer',
+                          }}
+                        >
+                          Swiv
+                        </button>
+                        {st === 'PENDING' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const ok = await cancelPackageDelivery(pkg.id)
+                              if (ok) {
+                                showToast('Pake a anile.', 'info')
+                                loadOrders(true)
+                              }
+                            }}
+                            style={{
+                              background: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA',
+                              borderRadius: 8, padding: '5px 12px', fontSize: '0.75rem', fontWeight: 800, cursor: 'pointer',
+                            }}
+                          >
+                            Anile Pake
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )

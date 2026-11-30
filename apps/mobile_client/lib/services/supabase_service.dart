@@ -702,6 +702,47 @@ class SupabaseService {
     return null;
   }
 
+  /// Chèche nenpòt kòmand oswa pake pa nimewo li (san bezwen kont)
+  Future<Map<String, dynamic>?> findPublicOrderOrPackage(String rawCode) async {
+    final clean = rawCode.trim().replaceFirst(RegExp(r'^#'), '');
+    if (clean.isEmpty) return null;
+    final isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(clean);
+
+    // 1. Tcheke package_deliveries
+    try {
+      final enc = Uri.encodeComponent(clean);
+      final pkgFilter = isUuid ? 'or=(id.eq.$clean,order_number.ilike.$enc)' : 'order_number=ilike.*$enc*';
+      final pkgUrl = '$_url/rest/v1/package_deliveries?$pkgFilter&order=created_at.desc&limit=1';
+      final pkgRes = await http.get(Uri.parse(pkgUrl), headers: _publicHeaders).timeout(const Duration(seconds: 6));
+      if (pkgRes.statusCode == 200) {
+        final List rows = jsonDecode(pkgRes.body);
+        if (rows.isNotEmpty) {
+          return {'kind': 'package', 'id': rows.first['id'], 'data': rows.first};
+        }
+      }
+    } catch (e) {
+      print('findPublicOrderOrPackage pkg error: $e');
+    }
+
+    // 2. Tcheke orders
+    try {
+      final enc = Uri.encodeComponent(clean);
+      final ordFilter = isUuid ? 'or=(id.eq.$clean,orderNumber.ilike.$enc)' : 'orderNumber=ilike.*$enc*';
+      final ordUrl = '$_url/rest/v1/orders?$ordFilter&select=id,orderNumber&order=createdAt.desc&limit=1';
+      final ordRes = await http.get(Uri.parse(ordUrl), headers: _publicHeaders).timeout(const Duration(seconds: 6));
+      if (ordRes.statusCode == 200) {
+        final List rows = jsonDecode(ordRes.body);
+        if (rows.isNotEmpty) {
+          return {'kind': 'order', 'id': rows.first['id'], 'data': rows.first};
+        }
+      }
+    } catch (e) {
+      print('findPublicOrderOrPackage ord error: $e');
+    }
+
+    return null;
+  }
+
   // ─── USER PROFILE & WALLET ──────────────────────────────────
   Future<Map<String, dynamic>?> getUserProfile() async {
     try {

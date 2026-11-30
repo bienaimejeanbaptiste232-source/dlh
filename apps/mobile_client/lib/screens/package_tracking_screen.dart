@@ -282,25 +282,53 @@ class _PackageTrackingScreenState extends ConsumerState<PackageTrackingScreen> {
             ),
           ],
           const SizedBox(height: 10),
-          GestureDetector(
-            onTap: () {
-              Clipboard.setData(ClipboardData(text: orderNum));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Nimewo pake kopye!'), duration: Duration(seconds: 1)),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(20)),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(orderNum, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1)),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.copy_rounded, color: Colors.white, size: 13),
-                ],
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: orderNum));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Nimewo pake kopye!'), duration: Duration(seconds: 1)),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(20)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(orderNum, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, letterSpacing: 1)),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.copy_rounded, color: Colors.white, size: 13),
+                    ],
+                  ),
+                ),
               ),
-            ),
+              GestureDetector(
+                onTap: () {
+                  final msg = 'Bonjou! Men nimewo kòmand Delivery Lakay ou a: #$orderNum.\nOu ka swiv livrezon an dirèkteman (san kont) sou: https://dlh.ht/track/$orderNum';
+                  Clipboard.setData(ClipboardData(text: msg));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Mesaj ak nimewo kòmand lan kopye! Ou ka pataje l.'), duration: Duration(seconds: 2)),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.share_rounded, color: info['color'] as Color, size: 14),
+                      const SizedBox(width: 5),
+                      Text('Pataje Mesaj', style: TextStyle(color: info['color'] as Color, fontWeight: FontWeight.w800, fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),

@@ -1088,3 +1088,48 @@ export async function cancelPackageDelivery(packageId: string): Promise<boolean>
   } catch { /* ignore */ }
   return false
 }
+
+export type PublicTrackResult =
+  | { kind: 'package'; pkg: PackageDelivery }
+  | { kind: 'order'; order: any }
+
+export async function trackPublicOrderOrPackage(rawCode: string): Promise<PublicTrackResult | null> {
+  const clean = rawCode.trim().replace(/^#/, '')
+  if (!clean) return null
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean)
+
+  // 1. Check package_deliveries
+  try {
+    const pkgFilter = isUuid
+      ? `or=(id.eq.${clean},order_number.ilike.${encodeURIComponent(clean)})`
+      : `order_number.ilike.*${encodeURIComponent(clean)}*`
+    const pkgUrl = isUuid
+      ? `${SUPABASE_URL}/rest/v1/package_deliveries?${pkgFilter}&limit=1`
+      : `${SUPABASE_URL}/rest/v1/package_deliveries?${pkgFilter}&order=created_at.desc&limit=1`
+    const pkgRes = await fetch(pkgUrl, { headers: publicHeaders })
+    if (pkgRes.ok) {
+      const rows: PackageDelivery[] = await pkgRes.json()
+      if (Array.isArray(rows) && rows.length > 0) {
+        return { kind: 'package', pkg: rows[0] }
+      }
+    }
+  } catch { /* ignore */ }
+
+  // 2. Check regular orders
+  try {
+    const ordFilter = isUuid
+      ? `or=(id.eq.${clean},orderNumber.ilike.${encodeURIComponent(clean)})`
+      : `orderNumber=ilike.*${encodeURIComponent(clean)}*`
+    const ordUrl = `${SUPABASE_URL}/rest/v1/orders?${ordFilter}&select=*,merchant:merchants(name,type,logoUrl,phone),driver:driver_profiles(vehiclePlate,user:users(firstName,lastName,phoneNumber)),order_items(*)&order=createdAt.desc&limit=1`
+    const ordRes = await fetch(ordUrl, { headers: publicHeaders })
+    if (ordRes.ok) {
+      const rows = await ordRes.json()
+      if (Array.isArray(rows) && rows.length > 0) {
+        return { kind: 'order', order: rows[0] }
+      }
+    }
+  } catch { /* ignore */ }
+
+  return null
+}
