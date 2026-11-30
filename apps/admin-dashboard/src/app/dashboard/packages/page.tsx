@@ -11,23 +11,28 @@ import {
   IconOrders,
   IconRefresh,
   IconSearch,
-  IconCheck,
-  IconClock,
-  IconMapPin,
   IconPhone,
-  IconDrivers,
   IconX,
 } from '../../../components/Icons';
 
-const STATUS_META: Record<string, { label: string; color: string; bg: string }> = {
-  PENDING: { label: 'Ap Tann Livrè', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)' },
-  ASSIGNED: { label: 'Livrè Asiyen', color: '#3b82f6', bg: 'rgba(59,130,246,0.14)' },
-  DRIVER_ASSIGNED: { label: 'Livrè Asiyen', color: '#3b82f6', bg: 'rgba(59,130,246,0.14)' },
-  PICKED_UP: { label: 'Pake Ranmase', color: '#FF6000', bg: 'rgba(255,96,0,0.14)' },
-  IN_TRANSIT: { label: 'An Wout', color: '#a855f7', bg: 'rgba(168,85,247,0.14)' },
-  DELIVERED: { label: 'Livre ak Siksè', color: '#10b981', bg: 'rgba(16,185,129,0.14)' },
-  CANCELLED: { label: 'Anile', color: '#ef4444', bg: 'rgba(239,68,68,0.14)' },
+const STATUS_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  PENDING: { label: 'Ap Tann Livrè', color: '#B45309', bg: '#FEF3C7', border: '#FDE68A' },
+  ASSIGNED: { label: 'Livrè Asiyen', color: '#1D4ED8', bg: '#DBEAFE', border: '#BFDBFE' },
+  DRIVER_ASSIGNED: { label: 'Livrè Asiyen', color: '#1D4ED8', bg: '#DBEAFE', border: '#BFDBFE' },
+  PICKED_UP: { label: 'Pake Ranmase', color: '#C2410C', bg: '#FFEDD5', border: '#FED7AA' },
+  IN_TRANSIT: { label: 'An Wout', color: '#6D28D9', bg: '#EDE9FE', border: '#DDD6FE' },
+  DELIVERED: { label: 'Livre', color: '#047857', bg: '#D1FAE5', border: '#A7F3D0' },
+  CANCELLED: { label: 'Anile', color: '#B91C1C', bg: '#FEE2E2', border: '#FECACA' },
 };
+
+const FILTER_TABS = [
+  { key: 'ALL', label: 'Tout' },
+  { key: 'PENDING', label: 'Ap tann' },
+  { key: 'DRIVER_ASSIGNED', label: 'Asiyen' },
+  { key: 'PICKED_UP', label: 'Ranmase' },
+  { key: 'DELIVERED', label: 'Livre' },
+  { key: 'CANCELLED', label: 'Anile' },
+];
 
 export default function PackagesPage() {
   const [packages, setPackages] = useState<any[]>([]);
@@ -36,6 +41,7 @@ export default function PackagesPage() {
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [search, setSearch] = useState('');
   const [assignModalPkg, setAssignModalPkg] = useState<any | null>(null);
+  const [driverSearch, setDriverSearch] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState(new Date());
 
@@ -68,15 +74,35 @@ export default function PackagesPage() {
   }, []);
 
   const metrics = useMemo(() => {
-    const pending = packages.filter(p => p.status === 'PENDING').length;
-    const active = packages.filter(p =>
-      ['PENDING', 'ASSIGNED', 'DRIVER_ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'].includes(p.status)
+    const pending = packages.filter(p => (p.status || 'PENDING') === 'PENDING').length;
+    const inProgress = packages.filter(p =>
+      ['ASSIGNED', 'DRIVER_ASSIGNED', 'PICKED_UP', 'IN_TRANSIT'].includes(p.status)
     ).length;
     const delivered = packages.filter(p => p.status === 'DELIVERED').length;
     const revenue = packages
       .filter(p => p.status !== 'CANCELLED')
       .reduce((s, p) => s + Number(p.delivery_fee || 0) + Number(p.service_fee ?? 50), 0);
-    return { total: packages.length, pending, active, delivered, revenue };
+    return { total: packages.length, pending, inProgress, delivered, revenue };
+  }, [packages]);
+
+  const countsByTab = useMemo(() => {
+    const map: Record<string, number> = {
+      ALL: packages.length,
+      PENDING: 0,
+      DRIVER_ASSIGNED: 0,
+      PICKED_UP: 0,
+      DELIVERED: 0,
+      CANCELLED: 0,
+    };
+    for (const p of packages) {
+      const st = (p.status || 'PENDING').toUpperCase();
+      if (st === 'PENDING') map.PENDING++;
+      else if (st === 'ASSIGNED' || st === 'DRIVER_ASSIGNED') map.DRIVER_ASSIGNED++;
+      else if (st === 'PICKED_UP' || st === 'IN_TRANSIT') map.PICKED_UP++;
+      else if (st === 'DELIVERED') map.DELIVERED++;
+      else if (st === 'CANCELLED') map.CANCELLED++;
+    }
+    return map;
   }, [packages]);
 
   const filtered = useMemo(() => {
@@ -86,12 +112,14 @@ export default function PackagesPage() {
       const matchStatus =
         filterStatus === 'ALL' ||
         st === filterStatus ||
-        (filterStatus === 'DRIVER_ASSIGNED' && st === 'ASSIGNED');
+        (filterStatus === 'DRIVER_ASSIGNED' && st === 'ASSIGNED') ||
+        (filterStatus === 'PICKED_UP' && st === 'IN_TRANSIT');
       if (!matchStatus) return false;
       if (!q) return true;
       return (
         (p.order_number || '').toLowerCase().includes(q) ||
         (p.customer_name || '').toLowerCase().includes(q) ||
+        (p.pickup_contact_name || '').toLowerCase().includes(q) ||
         (p.pickup_address || '').toLowerCase().includes(q) ||
         (p.dropoff_address || '').toLowerCase().includes(q) ||
         (p.recipient_name || '').toLowerCase().includes(q) ||
@@ -100,6 +128,25 @@ export default function PackagesPage() {
       );
     });
   }, [packages, filterStatus, search]);
+
+  const sortedDrivers = useMemo(() => {
+    const q = driverSearch.trim().toLowerCase();
+    return drivers
+      .filter(d => d.isApproved)
+      .filter(d => {
+        if (!q) return true;
+        return (
+          (d.name || '').toLowerCase().includes(q) ||
+          (d.phone || '').toLowerCase().includes(q) ||
+          (d.vehiclePlate || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (a.status === 'ONLINE' && b.status !== 'ONLINE') return -1;
+        if (a.status !== 'ONLINE' && b.status === 'ONLINE') return 1;
+        return (a.name || '').localeCompare(b.name || '');
+      });
+  }, [drivers, driverSearch]);
 
   async function handleAssignDriver(driver: any) {
     if (!assignModalPkg) return;
@@ -112,6 +159,7 @@ export default function PackagesPage() {
         driver.phone
       );
       setAssignModalPkg(null);
+      setDriverSearch('');
       await loadAll();
     } catch (err: any) {
       alert('Erreur assignation: ' + (err?.message || err));
@@ -137,19 +185,11 @@ export default function PackagesPage() {
       <div className="topbar">
         <div>
           <div className="topbar-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 34, height: 34, borderRadius: 10,
-                background: 'var(--gradient-brand)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}
-            >
-              <IconOrders size={18} color="#FFFFFF" />
-            </div>
-            <span>Colis & Coursiers (Voye Pake)</span>
+            <IconOrders size={20} color="#0F172A" />
+            <span>Colis & Coursiers</span>
           </div>
           <div className="topbar-subtitle">
-            Temps réel Supabase &bull; {packages.length} colis enregistrés &bull; Synchro{' '}
+            {packages.length} koli &bull; Dènye mizajou a{' '}
             {lastRefreshed.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </div>
         </div>
@@ -157,219 +197,331 @@ export default function PackagesPage() {
           <button
             className="btn btn-sm btn-secondary"
             onClick={loadAll}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '7px 14px' }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 12,
+              fontWeight: 600,
+              padding: '7px 14px',
+              background: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: 8,
+              color: '#334155',
+            }}
           >
-            <IconRefresh size={13} color="currentColor" />
-            <span>Actualiser</span>
+            <IconRefresh size={13} color="#475569" />
+            <span>Aktyalize</span>
           </button>
         </div>
       </div>
 
       <div className="page-container">
-        {/* KPIs */}
-        <div className="stats-grid" style={{ marginBottom: 24 }}>
-          <div className="stat-card">
-            <div className="stat-card-header">
-              <span className="stat-card-label">Total Colis</span>
-              <div className="stat-card-icon pink"><IconOrders size={18} color="#FF4D26" /></div>
+        {/* Summary Strip */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+            gap: 12,
+            marginBottom: 20,
+          }}
+        >
+          <div style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '16px 18px',
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>Total Koli</div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+              {metrics.total}
             </div>
-            <div className="stat-card-value">{metrics.total}</div>
-            <div className="stat-card-sub">Demandes de ramassage client</div>
           </div>
 
-          <div className="stat-card">
-            <div className="stat-card-header">
-              <span className="stat-card-label">En Attente (À Dispatcher)</span>
-              <div className="stat-card-icon orange"><IconClock size={18} color="#f59e0b" /></div>
+          <div style={{
+            background: '#FFFFFF',
+            border: metrics.pending > 0 ? '1px solid #FDE68A' : '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '16px 18px',
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>Ap Tann Livrè</div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: metrics.pending > 0 ? '#B45309' : '#0F172A', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+              {metrics.pending}
             </div>
-            <div className="stat-card-value" style={{ color: '#f59e0b' }}>{metrics.pending}</div>
-            <div className="stat-card-sub">{metrics.active} colis actifs au total</div>
           </div>
 
-          <div className="stat-card">
-            <div className="stat-card-header">
-              <span className="stat-card-label">Livrés</span>
-              <div className="stat-card-icon green"><IconCheck size={18} color="#10b981" /></div>
+          <div style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '16px 18px',
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>An Kou / Livre</div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+              {metrics.inProgress} <span style={{ fontSize: 14, fontWeight: 500, color: '#64748B' }}>/ {metrics.delivered}</span>
             </div>
-            <div className="stat-card-value" style={{ color: '#10b981' }}>{metrics.delivered}</div>
-            <div className="stat-card-sub">Colis remis aux destinataires</div>
           </div>
 
-          <div className="stat-card">
-            <div className="stat-card-header">
-              <span className="stat-card-label">Revenus Coursier</span>
-              <div className="stat-card-icon blue"><IconDrivers size={18} color="#3b82f6" /></div>
+          <div style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '16px 18px',
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>Total Frè</div>
+            <div style={{ fontSize: 24, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+              {metrics.revenue.toLocaleString()} <span style={{ fontSize: 13, fontWeight: 600, color: '#64748B' }}>HTG</span>
             </div>
-            <div className="stat-card-value" style={{ fontSize: 22 }}>
-              {metrics.revenue.toLocaleString()} <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>HTG</span>
-            </div>
-            <div className="stat-card-sub">Frais de livraison + service</div>
           </div>
         </div>
 
-        {/* Filters */}
+        {/* Filter & Search Bar */}
         <div
-          className="card mb-4"
           style={{
-            padding: '16px 20px',
-            background: 'var(--surface-2)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--border-radius)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 12,
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 14,
           }}
         >
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {[
-                { key: 'ALL', label: 'Tous' },
-                { key: 'PENDING', label: 'En attente' },
-                { key: 'DRIVER_ASSIGNED', label: 'Livreur assigné' },
-                { key: 'PICKED_UP', label: 'Récupéré' },
-                { key: 'DELIVERED', label: 'Livré' },
-                { key: 'CANCELLED', label: 'Annulé' },
-              ].map(t => (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {FILTER_TABS.map(t => {
+              const active = filterStatus === t.key;
+              const count = countsByTab[t.key] ?? 0;
+              return (
                 <button
                   key={t.key}
                   onClick={() => setFilterStatus(t.key)}
                   style={{
-                    padding: '6px 12px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '7px 12px',
                     borderRadius: 8,
-                    border: filterStatus === t.key ? '1px solid #FF6000' : '1px solid var(--border-subtle)',
-                    background: filterStatus === t.key ? 'rgba(255,96,0,0.14)' : 'var(--surface-3)',
-                    color: filterStatus === t.key ? '#FF6000' : 'var(--text-secondary)',
-                    fontWeight: 700,
+                    border: active ? '1px solid #0F172A' : '1px solid #E2E8F0',
+                    background: active ? '#0F172A' : '#FFFFFF',
+                    color: active ? '#FFFFFF' : '#475569',
+                    fontWeight: 600,
                     fontSize: 12,
                     cursor: 'pointer',
+                    transition: 'all 0.15s ease',
                   }}
                 >
-                  {t.label}
+                  <span>{t.label}</span>
+                  <span style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    padding: '1px 6px',
+                    borderRadius: 10,
+                    background: active ? 'rgba(255,255,255,0.18)' : '#F1F5F9',
+                    color: active ? '#FFFFFF' : '#64748B',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}>
+                    {count}
+                  </span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
+          </div>
 
-            <div style={{ position: 'relative', minWidth: 240 }}>
-              <IconSearch size={14} color="var(--text-muted)" />
-              <input
-                type="text"
-                placeholder="Rechercher #DLH-PKG, adresse, tél..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                style={{
-                  marginLeft: 8,
-                  padding: '7px 12px',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-subtle)',
-                  background: 'var(--surface-1)',
-                  color: 'var(--text-primary)',
-                  fontSize: 13,
-                  width: 240,
-                }}
-              />
-            </div>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 8,
+            padding: '0 12px',
+            minWidth: 260,
+          }}>
+            <IconSearch size={14} color="#94A3B8" />
+            <input
+              type="text"
+              placeholder="Chèche #DLH-PKG, non, adrès, tel..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              style={{
+                border: 'none',
+                outline: 'none',
+                background: 'transparent',
+                color: '#0F172A',
+                fontSize: 13,
+                padding: '8px 0',
+                width: '100%',
+              }}
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', display: 'flex' }}
+              >
+                <IconX size={13} />
+              </button>
+            )}
           </div>
         </div>
 
         {/* Table */}
-        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        <div
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            overflow: 'hidden',
+          }}
+        >
           {loading ? (
-            <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
-              Chargement des colis...
+            <div style={{ padding: 48, textAlign: 'center', color: '#64748B', fontSize: 13 }}>
+              Ap chaje koli yo...
             </div>
           ) : filtered.length === 0 ? (
-            <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
-              Aucun colis trouvé pour ce filtre.
+            <div style={{ padding: 48, textAlign: 'center', color: '#64748B', fontSize: 13 }}>
+              Okenn koli pa jwenn pou filt sa a.
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
-                  <tr>
-                    <th style={{ textAlign: 'left', padding: '12px 16px' }}>N° Colis</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px' }}>Expéditeur / Ramassage</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px' }}>Destinataire / Livraison</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px' }}>Description</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px' }}>Livreur</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px' }}>Frais</th>
-                    <th style={{ textAlign: 'left', padding: '12px 16px' }}>Statut</th>
-                    <th style={{ textAlign: 'right', padding: '12px 16px' }}>Actions</th>
+                  <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Koli</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Trajè (Ramase &rarr; Livre)</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Kontni</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Livrè</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Frè</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Estati</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'right' }}>Aksyon</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filtered.map(pkg => {
                     const st = (pkg.status || 'PENDING').toUpperCase();
-                    const meta = STATUS_META[st] || { label: st, color: '#64748b', bg: 'rgba(100,116,139,0.12)' };
+                    const meta = STATUS_META[st] || { label: st, color: '#475569', bg: '#F1F5F9', border: '#E2E8F0' };
                     const total = Number(pkg.delivery_fee || 0) + Number(pkg.service_fee ?? 50);
                     return (
-                      <tr key={pkg.id} style={{ borderTop: '1px solid var(--border-subtle)' }}>
-                        <td style={{ padding: '12px 16px', fontFamily: 'monospace', fontWeight: 800 }}>
-                          {pkg.order_number}
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>
-                            {pkg.created_at ? new Date(pkg.created_at).toLocaleString('fr-FR') : ''}
+                      <tr key={pkg.id} style={{ borderBottom: '1px solid #F1F5F9', verticalAlign: 'top' }}>
+                        <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
+                          <div style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 13, color: '#0F172A' }}>
+                            {pkg.order_number}
+                          </div>
+                          <div style={{ fontSize: 11, color: '#64748B', marginTop: 3 }}>
+                            {pkg.created_at
+                              ? new Date(pkg.created_at).toLocaleString('fr-FR', {
+                                  day: '2-digit',
+                                  month: '2-digit',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                })
+                              : ''}
                           </div>
                         </td>
-                        <td style={{ padding: '12px 16px', fontSize: 13 }}>
-                          <div style={{ fontWeight: 700 }}>{pkg.pickup_contact_name || pkg.customer_name || 'Client'}</div>
-                          <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{pkg.pickup_contact_phone || pkg.customer_phone || ''}</div>
-                          <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: 2 }}>
-                            <IconMapPin size={12} color="#FF6000" /> {pkg.pickup_address}
+
+                        <td style={{ padding: '14px 16px', minWidth: 260, maxWidth: 340 }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#EA580C', marginTop: 5, flexShrink: 0 }} />
+                              <div style={{ fontSize: 12, lineHeight: 1.4 }}>
+                                <span style={{ fontWeight: 600, color: '#0F172A' }}>
+                                  {pkg.pickup_contact_name || pkg.customer_name || 'Kliyan'}
+                                </span>
+                                {(pkg.pickup_contact_phone || pkg.customer_phone) && (
+                                  <span style={{ color: '#64748B' }}> &bull; {pkg.pickup_contact_phone || pkg.customer_phone}</span>
+                                )}
+                                <div style={{ color: '#475569' }}>{pkg.pickup_address}</div>
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#059669', marginTop: 5, flexShrink: 0 }} />
+                              <div style={{ fontSize: 12, lineHeight: 1.4 }}>
+                                <span style={{ fontWeight: 600, color: '#0F172A' }}>
+                                  {pkg.recipient_name || 'Destinatè'}
+                                </span>
+                                {pkg.recipient_phone && (
+                                  <span style={{ color: '#64748B' }}> &bull; {pkg.recipient_phone}</span>
+                                )}
+                                <div style={{ color: '#475569' }}>{pkg.dropoff_address}</div>
+                              </div>
+                            </div>
                           </div>
                         </td>
-                        <td style={{ padding: '12px 16px', fontSize: 13 }}>
-                          <div style={{ fontWeight: 700 }}>{pkg.recipient_name || 'Destinataire'}</div>
-                          <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>
-                            <IconPhone size={11} /> {pkg.recipient_phone}
+
+                        <td style={{ padding: '14px 16px', fontSize: 12, maxWidth: 200 }}>
+                          <div style={{ fontWeight: 600, color: '#0F172A' }}>
+                            {pkg.package_description || pkg.package_size || 'Koli'}
                           </div>
-                          <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: 2 }}>
-                            <IconMapPin size={12} color="#10b981" /> {pkg.dropoff_address}
-                          </div>
-                        </td>
-                        <td style={{ padding: '12px 16px', fontSize: 12 }}>
-                          <div style={{ fontWeight: 700 }}>{pkg.package_description || pkg.package_size}</div>
-                          <div style={{ color: 'var(--text-muted)' }}>
-                            {pkg.package_size} {pkg.estimated_weight ? `• ${pkg.estimated_weight}` : ''}
+                          <div style={{ color: '#64748B', marginTop: 2 }}>
+                            {pkg.package_size}{pkg.estimated_weight ? ` • ${pkg.estimated_weight}` : ''}
                           </div>
                           {pkg.notes && (
-                            <div style={{ color: '#f59e0b', marginTop: 2 }}>Note: {pkg.notes}</div>
+                            <div style={{ color: '#B45309', marginTop: 4, fontSize: 11 }}>
+                              Nòt: {pkg.notes}
+                            </div>
                           )}
                         </td>
-                        <td style={{ padding: '12px 16px', fontSize: 12 }}>
+
+                        <td style={{ padding: '14px 16px', fontSize: 12, whiteSpace: 'nowrap' }}>
                           {pkg.courier_name ? (
                             <div>
-                              <div style={{ fontWeight: 700, color: '#3b82f6' }}>{pkg.courier_name}</div>
-                              <div style={{ color: 'var(--text-muted)' }}>{pkg.courier_phone}</div>
+                              <div style={{ fontWeight: 600, color: '#0F172A' }}>{pkg.courier_name}</div>
+                              <div style={{ color: '#64748B', marginTop: 2, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                <IconPhone size={11} color="#94A3B8" />
+                                <span>{pkg.courier_phone}</span>
+                              </div>
                             </div>
                           ) : (
-                            <span style={{ color: '#f59e0b', fontWeight: 700 }}>Non assigné</span>
+                            <span style={{ color: '#94A3B8', fontStyle: 'italic' }}>Poko asiyen</span>
                           )}
                         </td>
-                        <td style={{ padding: '12px 16px', fontWeight: 800, color: '#FF6000' }}>
-                          {total.toLocaleString()} HTG
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>{pkg.payment_method}</div>
+
+                        <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
+                          <div style={{ fontWeight: 700, fontSize: 13, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+                            {total.toLocaleString()} HTG
+                          </div>
+                          <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                            {pkg.payment_method === 'CASH_ON_DELIVERY' ? 'Kach' : pkg.payment_method || 'Kach'}
+                          </div>
                         </td>
-                        <td style={{ padding: '12px 16px' }}>
-                          <span style={{
-                            background: meta.bg,
-                            color: meta.color,
-                            padding: '4px 10px',
-                            borderRadius: 20,
-                            fontSize: 11,
-                            fontWeight: 800,
-                            whiteSpace: 'nowrap',
-                          }}>
+
+                        <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              background: meta.bg,
+                              color: meta.color,
+                              border: `1px solid ${meta.border}`,
+                              padding: '3px 9px',
+                              borderRadius: 6,
+                              fontSize: 11,
+                              fontWeight: 600,
+                            }}
+                          >
                             {meta.label}
                           </span>
                         </td>
-                        <td style={{ padding: '12px 16px', textAlign: 'right' }}>
-                          <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+
+                        <td style={{ padding: '14px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <div style={{ display: 'inline-flex', gap: 6, justifyContent: 'flex-end' }}>
                             {st !== 'DELIVERED' && st !== 'CANCELLED' && (
                               <button
                                 disabled={actionLoading}
-                                onClick={() => setAssignModalPkg(pkg)}
+                                onClick={() => {
+                                  setDriverSearch('');
+                                  setAssignModalPkg(pkg);
+                                }}
                                 style={{
-                                  padding: '5px 10px', borderRadius: 7, border: 'none', cursor: 'pointer',
-                                  background: '#2563eb', color: '#fff', fontSize: 11, fontWeight: 700,
+                                  padding: '6px 11px',
+                                  borderRadius: 7,
+                                  border: pkg.courier_name ? '1px solid #CBD5E1' : '1px solid #0F172A',
+                                  cursor: 'pointer',
+                                  background: pkg.courier_name ? '#FFFFFF' : '#0F172A',
+                                  color: pkg.courier_name ? '#334155' : '#FFFFFF',
+                                  fontSize: 12,
+                                  fontWeight: 600,
                                 }}
                               >
-                                {pkg.courier_name ? 'Réassigner' : 'Assigner Livreur'}
+                                {pkg.courier_name ? 'Chanje Livrè' : 'Asiyen Livrè'}
                               </button>
                             )}
                             {(st === 'ASSIGNED' || st === 'DRIVER_ASSIGNED') && (
@@ -377,11 +529,17 @@ export default function PackagesPage() {
                                 disabled={actionLoading}
                                 onClick={() => handleStatus(pkg.id, 'PICKED_UP')}
                                 style={{
-                                  padding: '5px 10px', borderRadius: 7, border: 'none', cursor: 'pointer',
-                                  background: '#FF6000', color: '#fff', fontSize: 11, fontWeight: 700,
+                                  padding: '6px 11px',
+                                  borderRadius: 7,
+                                  border: '1px solid #EA580C',
+                                  cursor: 'pointer',
+                                  background: '#EA580C',
+                                  color: '#FFFFFF',
+                                  fontSize: 12,
+                                  fontWeight: 600,
                                 }}
                               >
-                                Marquer Récupéré
+                                Ranmase
                               </button>
                             )}
                             {(st === 'PICKED_UP' || st === 'IN_TRANSIT') && (
@@ -389,11 +547,17 @@ export default function PackagesPage() {
                                 disabled={actionLoading}
                                 onClick={() => handleStatus(pkg.id, 'DELIVERED')}
                                 style={{
-                                  padding: '5px 10px', borderRadius: 7, border: 'none', cursor: 'pointer',
-                                  background: '#10b981', color: '#fff', fontSize: 11, fontWeight: 700,
+                                  padding: '6px 11px',
+                                  borderRadius: 7,
+                                  border: '1px solid #059669',
+                                  cursor: 'pointer',
+                                  background: '#059669',
+                                  color: '#FFFFFF',
+                                  fontSize: 12,
+                                  fontWeight: 600,
                                 }}
                               >
-                                Marquer Livré
+                                Livre
                               </button>
                             )}
                             {st === 'PENDING' && (
@@ -401,11 +565,17 @@ export default function PackagesPage() {
                                 disabled={actionLoading}
                                 onClick={() => handleStatus(pkg.id, 'CANCELLED')}
                                 style={{
-                                  padding: '5px 10px', borderRadius: 7, border: '1px solid #ef4444', cursor: 'pointer',
-                                  background: 'transparent', color: '#ef4444', fontSize: 11, fontWeight: 700,
+                                  padding: '6px 10px',
+                                  borderRadius: 7,
+                                  border: '1px solid #E2E8F0',
+                                  cursor: 'pointer',
+                                  background: '#FFFFFF',
+                                  color: '#B91C1C',
+                                  fontSize: 12,
+                                  fontWeight: 600,
                                 }}
                               >
-                                Annuler
+                                Anile
                               </button>
                             )}
                           </div>
@@ -425,66 +595,156 @@ export default function PackagesPage() {
         <div
           onClick={() => setAssignModalPkg(null)}
           style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 16,
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: 16,
           }}
         >
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: 'var(--surface-1)', borderRadius: 16, padding: 24,
-              maxWidth: 480, width: '100%', maxHeight: '80vh', overflowY: 'auto',
-              border: '1px solid var(--border-subtle)',
+              background: '#FFFFFF',
+              borderRadius: 14,
+              width: '100%',
+              maxWidth: 480,
+              maxHeight: '82vh',
+              display: 'flex',
+              flexDirection: 'column',
+              border: '1px solid #E2E8F0',
+              boxShadow: '0 20px 40px rgba(15, 23, 42, 0.16)',
+              overflow: 'hidden',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>
-                Assigner un Livreur — {assignModalPkg.order_number}
-              </h3>
+            <div style={{
+              padding: '18px 20px',
+              borderBottom: '1px solid #E2E8F0',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0F172A' }}>
+                  Chwazi yon Livrè
+                </h3>
+                <div style={{ fontSize: 12, color: '#64748B', marginTop: 2, fontFamily: 'monospace' }}>
+                  {assignModalPkg.order_number}
+                </div>
+              </div>
               <button
                 onClick={() => setAssignModalPkg(null)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+                style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 8,
+                  width: 32,
+                  height: 32,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  color: '#475569',
+                }}
               >
-                <IconX size={18} />
+                <IconX size={16} />
               </button>
             </div>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 14 }}>
-              Ramassage: <strong>{assignModalPkg.pickup_address}</strong><br />
-              Livraison: <strong>{assignModalPkg.dropoff_address}</strong>
-            </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {drivers.filter(d => d.isApproved).map(d => (
-                <button
-                  key={d.driverId}
-                  disabled={actionLoading}
-                  onClick={() => handleAssignDriver(d)}
+            <div style={{ padding: '12px 20px', background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', fontSize: 12 }}>
+              <div style={{ color: '#475569', marginBottom: 4 }}>
+                <strong style={{ color: '#0F172A' }}>Ramase:</strong> {assignModalPkg.pickup_address}
+              </div>
+              <div style={{ color: '#475569' }}>
+                <strong style={{ color: '#0F172A' }}>Livre:</strong> {assignModalPkg.dropoff_address}
+              </div>
+            </div>
+
+            <div style={{ padding: '12px 20px 8px' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                border: '1px solid #E2E8F0',
+                borderRadius: 8,
+                padding: '0 10px',
+                background: '#FFFFFF',
+              }}>
+                <IconSearch size={14} color="#94A3B8" />
+                <input
+                  type="text"
+                  placeholder="Chèche livrè pa non, telefòn oswa plak..."
+                  value={driverSearch}
+                  onChange={e => setDriverSearch(e.target.value)}
                   style={{
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    padding: '12px 14px', borderRadius: 10,
-                    border: '1px solid var(--border-subtle)',
-                    background: 'var(--surface-2)', color: 'var(--text-primary)',
-                    cursor: 'pointer', textAlign: 'left',
+                    border: 'none',
+                    outline: 'none',
+                    width: '100%',
+                    padding: '8px 0',
+                    fontSize: 13,
+                    color: '#0F172A',
                   }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: 14 }}>{d.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {d.phone} • {d.vehicleType} ({d.vehiclePlate || '—'})
+                />
+              </div>
+            </div>
+
+            <div style={{ padding: '8px 20px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {sortedDrivers.map(d => {
+                const isOnline = d.status === 'ONLINE';
+                return (
+                  <button
+                    key={d.driverId}
+                    disabled={actionLoading}
+                    onClick={() => handleAssignDriver(d)}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '11px 14px',
+                      borderRadius: 10,
+                      border: '1px solid #E2E8F0',
+                      background: '#FFFFFF',
+                      color: '#0F172A',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 600, fontSize: 13 }}>{d.name}</div>
+                      <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                        {d.phone} &bull; {d.vehicleType} ({d.vehiclePlate || '—'})
+                      </div>
                     </div>
-                  </div>
-                  <span style={{
-                    fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 12,
-                    background: d.status === 'ONLINE' ? 'rgba(16,185,129,0.16)' : 'rgba(148,163,184,0.16)',
-                    color: d.status === 'ONLINE' ? '#10b981' : '#94a3b8',
-                  }}>
-                    {d.status || 'OFFLINE'}
-                  </span>
-                </button>
-              ))}
-              {drivers.filter(d => d.isApproved).length === 0 && (
-                <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-muted)' }}>
-                  Aucun livreur approuvé disponible.
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        padding: '3px 9px',
+                        borderRadius: 6,
+                        background: isOnline ? '#D1FAE5' : '#F1F5F9',
+                        color: isOnline ? '#047857' : '#64748B',
+                      }}
+                    >
+                      <span style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        background: isOnline ? '#10B981' : '#94A3B8',
+                      }} />
+                      {isOnline ? 'An liy' : 'Hò liy'}
+                    </span>
+                  </button>
+                );
+              })}
+              {sortedDrivers.length === 0 && (
+                <div style={{ textAlign: 'center', padding: 24, color: '#64748B', fontSize: 13 }}>
+                  Okenn livrè apwouve pa disponib.
                 </div>
               )}
             </div>

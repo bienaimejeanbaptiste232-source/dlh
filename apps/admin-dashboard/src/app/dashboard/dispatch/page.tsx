@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { useAuth } from '../../../contexts/AuthContext';
 import { io, Socket } from 'socket.io-client';
-import { IconOrders, IconDrivers, IconRefresh, IconCheck, IconClock } from '../../../components/Icons';
+import { IconOrders, IconRefresh, IconCheck, IconClock, IconX } from '../../../components/Icons';
 
 interface PendingAssignment {
   orderId: string;
@@ -59,7 +59,15 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
   return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 10) / 10;
 }
 
-function scoreDriver(driverLat: number, driverLng: number, ratingAvg: number, totalRatings: number, activeCount: number, merchantLat: number, merchantLng: number): number {
+function scoreDriver(
+  driverLat: number,
+  driverLng: number,
+  ratingAvg: number,
+  totalRatings: number,
+  activeCount: number,
+  merchantLat: number,
+  merchantLng: number
+): number {
   const dist = haversineKm(driverLat, driverLng, merchantLat, merchantLng);
   const distScore = Math.max(0, 30 - dist * 4);
   const ratingScore = (ratingAvg / 5.0) * 20;
@@ -68,11 +76,11 @@ function scoreDriver(driverLat: number, driverLng: number, ratingAvg: number, to
   return Math.round(distScore + ratingScore + loadScore + expScore);
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  CONFIRMED: '#f59e0b',
-  PREPARING: '#8b5cf6',
-  READY_FOR_PICKUP: '#3b82f6',
-  RESTAURANT_ACCEPTED: '#06b6d4',
+const STATUS_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  CONFIRMED: { label: 'Konfime', color: '#B45309', bg: '#FEF3C7', border: '#FDE68A' },
+  PREPARING: { label: 'Ap Prepare', color: '#6D28D9', bg: '#EDE9FE', border: '#DDD6FE' },
+  READY_FOR_PICKUP: { label: 'Prè pou Ranmase', color: '#1D4ED8', bg: '#DBEAFE', border: '#BFDBFE' },
+  RESTAURANT_ACCEPTED: { label: 'Aksepte', color: '#0E7490', bg: '#CFFAFE', border: '#A5F3FC' },
 };
 
 export default function DispatchPage() {
@@ -164,7 +172,6 @@ export default function DispatchPage() {
       })
     );
     const filtered = scored.filter(d => d.distanceKm <= 7 && d.activeOrdersCount < 3).sort((a, b) => b.score - a.score);
-    // Si pa gen chofè nan 7 km, montre tout lòt chofè an lig yo pou admin ka toujou dispatche
     setAvailableDrivers(filtered.length > 0 ? filtered : scored.sort((a, b) => a.distanceKm - b.distanceKm));
   }, []);
 
@@ -173,19 +180,17 @@ export default function DispatchPage() {
     setErrorMsg('');
     const orderNumber = selectedOrder?.orderNumber || orderId.slice(0, 8);
 
-    // Mete eta ap tann repons chofè a
     setPendingAssignment({
       orderId,
       orderNumber,
       driverId,
       driverName,
       status: 'WAITING',
-      message: `Kòmand voye ba ${driverName}. Ap tann li aksepte sou telefòn li (25 segonn kont-a-rebou)...`,
+      message: `Kòmand #${orderNumber} voye ba ${driverName}. Ap tann repons sou telefòn li (25s)...`,
       assignedAt: Date.now(),
     });
 
     try {
-      // Rele NestJS backend API — li asinye chofè EPI voye WebSocket alèt ba chofè a
       const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
       const token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
 
@@ -203,12 +208,11 @@ export default function DispatchPage() {
         throw new Error(errBody.message || `Erè serveur ${res.status}`);
       }
 
-      // Emèt tou nan WebSocket pou chofè a resevwa alèt la dirèkteman san okenn delè
       if (socketRef.current?.connected) {
         socketRef.current.emit('admin:assign_driver', { orderId, driverId });
       }
 
-      setSuccessMsg(`⚡ Alèt voye ba ${driverName}! N ap tann konfimasyon li...`);
+      setSuccessMsg(`Alèt voye ba ${driverName}. Ap tann konfimasyon li.`);
       setSelectedOrder(null);
       await loadUnassigned();
     } catch (err: any) {
@@ -219,7 +223,6 @@ export default function DispatchPage() {
           .eq('id', orderId);
         if (error) throw new Error(error.message);
 
-        // Emèt tou nan WebSocket pou chofè a resevwa alèt la dirèkteman
         if (socketRef.current?.connected) {
           socketRef.current.emit('admin:assign_driver', { orderId, driverId });
         }
@@ -229,7 +232,7 @@ export default function DispatchPage() {
           driverId,
           driverName,
           status: 'ACCEPTED',
-          message: `⚡ Alèt voye ba ${driverName} pou kòmand #${orderNumber}.`,
+          message: `${driverName} asiyen sou kòmand #${orderNumber}.`,
           assignedAt: Date.now(),
         });
         setSelectedOrder(null);
@@ -253,7 +256,6 @@ export default function DispatchPage() {
   useEffect(() => {
     refresh();
 
-    // 1. WebSocket dirèk ak NestJS backend pou resevwa repons chofè a an tan reyèl
     const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
     const socket: Socket = io(BACKEND_URL, {
       transports: ['websocket', 'polling'],
@@ -263,40 +265,35 @@ export default function DispatchPage() {
     socketRef.current = socket;
 
     socket.on('connect', () => {
-      console.log('✅ Admin Dispatch konekte ak WebSocket');
       socket.emit('admin:join');
       socket.emit('admin:join_dispatch');
     });
 
-    // Lè chofè klike "AKSEPTE KOUS LA"
     socket.on('admin:mission_accepted', (data: any) => {
-      console.log('🎉 Chofè aksepte misyon:', data);
       setPendingAssignment(prev => ({
         orderId: data.orderId,
         orderNumber: (prev && prev.orderId === data.orderId) ? prev.orderNumber : (data.orderNumber || data.orderId?.slice(0, 8)),
         driverId: data.driverId,
-        driverName: (prev && prev.driverId === data.driverId) ? prev.driverName : 'Chofè a',
+        driverName: (prev && prev.driverId === data.driverId) ? prev.driverName : 'Livrè a',
         status: 'ACCEPTED',
-        message: `🎉 CHOFÈ A AKSEPTE! ${(prev && prev.driverName) || 'Chofè a'} aksepte kòmand lan avèk siksè. Kous la kòmanse!`,
+        message: `${(prev && prev.driverName) || 'Livrè a'} aksepte kòmand lan.`,
         assignedAt: Date.now(),
       }));
-      setSuccessMsg(`🎉 Chofè a aksepte kòmand lan avèk siksè!`);
+      setSuccessMsg('Livrè a aksepte kòmand lan.');
       loadUnassigned();
     });
 
-    // Lè chofè klike "Refize" oswa kont-a-rebou 25s fini
     socket.on('admin:mission_rejected', (data: any) => {
-      console.log('⚠️ Chofè refize misyon:', data);
       setPendingAssignment(prev => ({
         orderId: data.orderId,
         orderNumber: (prev && prev.orderId === data.orderId) ? prev.orderNumber : (data.orderNumber || data.orderId?.slice(0, 8)),
         driverId: data.driverId,
-        driverName: (prev && prev.driverId === data.driverId) ? prev.driverName : 'Chofè a',
+        driverName: (prev && prev.driverId === data.driverId) ? prev.driverName : 'Livrè a',
         status: 'REJECTED',
-        message: `⚠️ Chofè a pa aksepte kòmand lan (refize oswa 25s pase). Kòmand lan retounen pou dispatch!`,
+        message: 'Livrè a refize oswa delè 25s la pase. Kòmand lan retounen nan lis la.',
         assignedAt: Date.now(),
       }));
-      setErrorMsg(`⚠️ Chofè a pa aksepte kòmand lan. Ou ka chwazi yon lòt chofè kounye a.`);
+      setErrorMsg('Livrè a pa aksepte kòmand lan. Chwazi yon lòt livrè.');
       loadUnassigned();
     });
 
@@ -304,7 +301,6 @@ export default function DispatchPage() {
       loadUnassigned();
     });
 
-    // 2. Supabase Realtime channel
     const channel = supabase.channel('dispatch-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, (payload: any) => {
         loadUnassigned();
@@ -312,7 +308,7 @@ export default function DispatchPage() {
           setPendingAssignment(prev => prev && prev.orderId === payload.new.id ? {
             ...prev,
             status: 'ACCEPTED',
-            message: `🎉 CHOFÈ A AKSEPTE! Kòmand #${payload.new.orderNumber || prev.orderNumber} konfime.`,
+            message: `Kòmand #${payload.new.orderNumber || prev.orderNumber} konfime.`,
             assignedAt: Date.now(),
           } : null);
         }
@@ -327,7 +323,6 @@ export default function DispatchPage() {
     };
   }, []); // eslint-disable-line
 
-  // Otomatikman chwazi kòmand si gen ?orderId= nan URL la
   useEffect(() => {
     if (unassigned.length > 0 && !selectedOrder) {
       const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -346,230 +341,209 @@ export default function DispatchPage() {
 
   return (
     <>
-      {/* ── TOPBAR ─────────────────────────────────── */}
       <div className="topbar">
         <div>
           <div className="topbar-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              background: 'var(--gradient-brand)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: 'var(--shadow-glow)',
-            }}>
-              <IconOrders size={18} color="#FFFFFF" />
-            </div>
-            <span>Centre Dispatch Temps Réel</span>
+            <IconOrders size={20} color="#0F172A" />
+            <span>Centre Dispatch</span>
           </div>
           <div className="topbar-subtitle">
-            Cap-Haïtien &bull; Santvil &bull; Boulevard &bull; Carénage &bull; Vertières
+            Cap-Haïtien &bull; Dènye mizajou a {lastRefresh.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </div>
         </div>
 
         <div className="topbar-actions">
-          {/* Indicateur de statut live */}
           <div style={{
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: 7,
-            background: 'var(--success-bg)',
-            border: '1px solid rgba(16,185,129,0.3)',
-            borderRadius: 20,
-            padding: '5px 12px',
+            gap: 6,
+            background: '#ECFDF5',
+            border: '1px solid #A7F3D0',
+            borderRadius: 8,
+            padding: '6px 11px',
           }}>
-            <span className="live-dot" style={{ width: 7, height: 7 }} />
-            <span style={{ fontSize: 12, color: 'var(--success)', fontWeight: 700 }}>
-              Dispatch Actif
+            <span className="live-dot" style={{ width: 6, height: 6 }} />
+            <span style={{ fontSize: 12, color: '#047857', fontWeight: 600 }}>
+              An dirèk
             </span>
           </div>
 
-          {/* Bouton rafraîchissement */}
           <button
             className="btn btn-sm btn-secondary"
             onClick={refresh}
             disabled={loading}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 12,
+              fontWeight: 600,
+              padding: '7px 14px',
+              background: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: 8,
+              color: '#334155',
+            }}
           >
-            <IconRefresh size={13} color="currentColor" className={loading ? 'spin-icon' : ''} />
-            <span>{loading ? 'Chargement...' : 'Actualiser'}</span>
+            <IconRefresh size={13} color="#475569" className={loading ? 'spin-icon' : ''} />
+            <span>{loading ? 'Ap chaje...' : 'Aktyalize'}</span>
           </button>
         </div>
       </div>
 
-      {/* ── PAGE CONTAINER ─────────────────────────── */}
       <div className="page-container">
-        {/* DISPATCHER HERO BANNER (Pou operatè dispatch sèlman) */}
         {user?.role === 'DISPATCHER' && (
           <div style={{
-            background: 'linear-gradient(135deg, rgba(255, 96, 0, 0.12) 0%, rgba(225, 29, 72, 0.08) 100%)',
-            border: '1.5px solid rgba(255, 96, 0, 0.3)',
-            borderRadius: 16,
-            padding: '16px 20px',
-            marginBottom: 20,
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '14px 18px',
+            marginBottom: 18,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: 12,
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                background: '#FF6000',
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.25rem',
-                fontWeight: 800,
-                boxShadow: '0 4px 14px rgba(255, 96, 0, 0.3)',
-              }}>
-                🎧
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: '#0F172A' }}>
+                Bonjou, {user.firstName || 'Operatè Dispatch'}
               </div>
-              <div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                  Bonjou, {user.firstName || 'Operatè Dispatch'} !
-                </div>
-                <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
-                  Estasyon Dispatch Cap-Haïtien &bull; Asiyen kòmand ak livreur an dirèk sou teren an
-                </div>
+              <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                Pòs Dispatch Cap-Haïtien &bull; Asiyen kòmand ak livrè ki disponib yo
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <span style={{
-                background: 'rgba(22, 163, 74, 0.15)',
-                color: '#16A34A',
-                border: '1px solid rgba(22, 163, 74, 0.3)',
-                borderRadius: 20,
-                padding: '5px 12px',
-                fontSize: '0.75rem',
-                fontWeight: 800,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-              }}>
-                <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#16A34A' }} />
-                <span>Pòs Dispatch Aktif</span>
-              </span>
-            </div>
+            <span style={{
+              background: '#ECFDF5',
+              color: '#047857',
+              border: '1px solid #A7F3D0',
+              borderRadius: 6,
+              padding: '4px 10px',
+              fontSize: 12,
+              fontWeight: 600,
+            }}>
+              Pòs Aktif
+            </span>
           </div>
         )}
 
-        {/* STATS RAPIDES EN-TÊTE */}
+        {/* Summary Strip */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: 16,
-          marginBottom: 24,
+          gap: 12,
+          marginBottom: 20,
         }}>
-          <div className="stat-card" style={{ padding: '16px 20px' }}>
-            <div className="stat-card-header">
-              <span className="stat-card-label">À Dispatcher</span>
-              <div className="stat-card-icon" style={{ background: unassigned.length > 0 ? 'rgba(239,68,68,0.15)' : 'var(--success-bg)', color: unassigned.length > 0 ? '#EF4444' : '#10B981' }}>
-                📦
-              </div>
-            </div>
-            <div className="stat-card-value" style={{ color: unassigned.length > 0 ? '#EF4444' : 'var(--text-primary)' }}>
+          <div style={{
+            background: '#FFFFFF',
+            border: unassigned.length > 0 ? '1px solid #FECACA' : '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '16px 18px',
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>Pou Dispatche</div>
+            <div style={{
+              fontSize: 26,
+              fontWeight: 700,
+              color: unassigned.length > 0 ? '#B91C1C' : '#0F172A',
+              fontVariantNumeric: 'tabular-nums',
+              lineHeight: 1.1,
+            }}>
               {unassigned.length}
             </div>
-            <div className="stat-card-sub">
-              {unassigned.length === 0 ? 'Aucune commande en attente' : 'Commandes nécessitant un coursier'}
+            <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+              {unassigned.length === 0 ? 'Okenn kòmand an atant' : 'Kòmand san livrè'}
             </div>
           </div>
 
-          <div className="stat-card" style={{ padding: '16px 20px' }}>
-            <div className="stat-card-header">
-              <span className="stat-card-label">Coursiers Disponibles</span>
-              <div className="stat-card-icon" style={{ background: 'rgba(16,185,129,0.15)', color: '#10B981' }}>
-                🏍️
-              </div>
+          <div style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '16px 18px',
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>Livrè Disponib</div>
+            <div style={{ fontSize: 26, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+              {availableDrivers.length}
             </div>
-            <div className="stat-card-value">{availableDrivers.length}</div>
-            <div className="stat-card-sub">Prêts pour prise en charge immédiate</div>
+            <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+              An liy ak apwouve kounye a
+            </div>
           </div>
 
-          <div className="stat-card" style={{ padding: '16px 20px' }}>
-            <div className="stat-card-header">
-              <span className="stat-card-label">Dernière Synchro</span>
-              <div className="stat-card-icon" style={{ background: 'rgba(255,107,0,0.15)', color: '#FF6B00' }}>
-                ⏱️
-              </div>
-            </div>
-            <div className="stat-card-value" style={{ fontSize: 20, marginTop: 4 }}>
+          <div style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '16px 18px',
+          }}>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>Dènye Senkro</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
               {lastRefresh.toLocaleTimeString('fr-FR')}
             </div>
-            <div className="stat-card-sub">Polling auto toutes les 10 secondes</div>
+            <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
+              Mizajou otomatik chak 20s
+            </div>
           </div>
         </div>
 
-        {/* NOTIFICATION DIRECTE RÉPONSE CHAUFFEUR */}
+        {/* Assignment Status Banner */}
         {pendingAssignment && (
           <div style={{
-            padding: '16px 20px',
-            borderRadius: '16px',
-            marginBottom: '24px',
+            padding: '14px 18px',
+            borderRadius: 10,
+            marginBottom: 18,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '16px',
+            gap: 14,
             background: pendingAssignment.status === 'ACCEPTED'
-              ? 'linear-gradient(135deg, rgba(16,185,129,0.18) 0%, rgba(6,78,59,0.3) 100%)'
+              ? '#ECFDF5'
               : pendingAssignment.status === 'REJECTED'
-              ? 'linear-gradient(135deg, rgba(239,68,68,0.18) 0%, rgba(127,29,29,0.3) 100%)'
-              : 'linear-gradient(135deg, rgba(255,107,0,0.18) 0%, rgba(154,52,18,0.3) 100%)',
-            border: `1.5px solid ${
+              ? '#FEF2F2'
+              : '#FFFBEB',
+            border: `1px solid ${
               pendingAssignment.status === 'ACCEPTED'
-                ? '#10B981'
+                ? '#A7F3D0'
                 : pendingAssignment.status === 'REJECTED'
-                ? '#EF4444'
-                : '#FF6B00'
+                ? '#FECACA'
+                : '#FDE68A'
             }`,
-            boxShadow: 'var(--shadow-md)',
-            animation: 'fadeInUp 0.3s ease-out',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <div style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '50%',
+                width: 32,
+                height: 32,
+                borderRadius: 8,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: '20px',
                 background: pendingAssignment.status === 'ACCEPTED'
                   ? '#10B981'
                   : pendingAssignment.status === 'REJECTED'
                   ? '#EF4444'
-                  : '#FF6B00',
+                  : '#F59E0B',
                 color: '#FFFFFF',
-                fontWeight: 'bold',
-                boxShadow: '0 0 16px rgba(0,0,0,0.3)',
+                flexShrink: 0,
               }}>
-                {pendingAssignment.status === 'ACCEPTED' ? '✓' : pendingAssignment.status === 'REJECTED' ? '✕' : '⏳'}
+                {pendingAssignment.status === 'ACCEPTED' ? <IconCheck size={16} color="#FFFFFF" /> :
+                  pendingAssignment.status === 'REJECTED' ? <IconX size={16} color="#FFFFFF" /> :
+                  <IconClock size={16} color="#FFFFFF" />}
               </div>
               <div>
                 <div style={{
-                  fontSize: '15px',
-                  fontWeight: 800,
+                  fontSize: 13,
+                  fontWeight: 700,
                   color: pendingAssignment.status === 'ACCEPTED'
-                    ? '#10B981'
+                    ? '#065F46'
                     : pendingAssignment.status === 'REJECTED'
-                    ? '#EF4444'
-                    : '#FF6B00',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
+                    ? '#991B1B'
+                    : '#92400E',
                 }}>
-                  {pendingAssignment.status === 'ACCEPTED' && '🎉 CHAUFFEUR ASSIGNÉ AVEC SUCCÈS !'}
-                  {pendingAssignment.status === 'REJECTED' && '⚠️ MISSION REFUSÉE PAR LE CHAUFFEUR'}
-                  {pendingAssignment.status === 'WAITING' && '📡 ALERTE TRANSMIS AU COURSIER — EN ATTENTE DE CONFIRMATION (25s)...'}
+                  {pendingAssignment.status === 'ACCEPTED' && 'Livrè asiyen ak siksè'}
+                  {pendingAssignment.status === 'REJECTED' && 'Livrè pa aksepte kous la'}
+                  {pendingAssignment.status === 'WAITING' && 'Ap tann repons livrè a (25s)...'}
                 </div>
-                <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '3px' }}>
+                <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
                   {pendingAssignment.message}
                 </div>
               </div>
@@ -577,214 +551,203 @@ export default function DispatchPage() {
             <button
               onClick={() => setPendingAssignment(null)}
               style={{
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid var(--border-subtle)',
-                color: 'var(--text-muted)',
-                fontSize: '16px',
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                color: '#64748B',
                 cursor: 'pointer',
-                padding: '6px 10px',
-                borderRadius: '8px',
+                width: 28,
+                height: 28,
+                borderRadius: 6,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
               }}
             >
-              ✕
+              <IconX size={14} />
             </button>
           </div>
         )}
 
         {successMsg && !pendingAssignment && (
-          <div style={{ background: 'var(--success-bg)', border: '1px solid var(--success)', borderRadius: '12px', padding: '12px 18px', marginBottom: '20px', color: 'var(--success)', fontWeight: 600 }}>
+          <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: 10, padding: '11px 16px', marginBottom: 18, color: '#065F46', fontSize: 13, fontWeight: 600 }}>
             {successMsg}
           </div>
         )}
         {errorMsg && !pendingAssignment && (
-          <div style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger)', borderRadius: '12px', padding: '12px 18px', marginBottom: '20px', color: 'var(--danger)', fontWeight: 600 }}>
+          <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, padding: '11px 16px', marginBottom: 18, color: '#991B1B', fontSize: 13, fontWeight: 600 }}>
             {errorMsg}
           </div>
         )}
 
-        {/* ── CORPS PRINCIPAL DE DISPATCH ──────────────── */}
-        <div className="dispatch-main-grid" style={{ display: 'grid', gridTemplateColumns: selectedOrder ? '1fr 440px' : '1fr', gap: '24px', alignItems: 'start' }}>
-
-          {/* LISTE DES COMMANDES À DISPATCHER */}
-          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+        {/* Main Split Workspace */}
+        <div
+          className="dispatch-main-grid"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: selectedOrder ? '1fr 400px' : '1fr',
+            gap: 20,
+            alignItems: 'start',
+          }}
+        >
+          {/* Unassigned Orders Queue */}
+          <div style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            overflow: 'hidden',
+          }}>
             <div style={{
-              padding: '16px 22px',
-              borderBottom: '1px solid var(--border-subtle)',
+              padding: '14px 18px',
+              borderBottom: '1px solid #E2E8F0',
+              background: '#F8FAFC',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              background: 'rgba(255,255,255,0.02)',
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <h3 style={{ margin: 0, fontWeight: 800, fontSize: '15px', color: 'var(--text-primary)' }}>
-                  Commandes en Attente de Dispatch
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <h3 style={{ margin: 0, fontWeight: 700, fontSize: 14, color: '#0F172A' }}>
+                  Kòmand an Atant
                 </h3>
                 {unassigned.length > 0 && (
                   <span style={{
-                    background: 'var(--gradient-brand)',
-                    color: '#fff',
-                    borderRadius: '12px',
-                    padding: '2px 10px',
-                    fontSize: '12px',
-                    fontWeight: 800,
+                    background: '#0F172A',
+                    color: '#FFFFFF',
+                    borderRadius: 10,
+                    padding: '1px 8px',
+                    fontSize: 11,
+                    fontWeight: 600,
+                    fontVariantNumeric: 'tabular-nums',
                   }}>
                     {unassigned.length}
                   </span>
                 )}
               </div>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Triées par ancienneté</span>
+              <span style={{ fontSize: 12, color: '#64748B' }}>Pi ansyen an premye</span>
             </div>
 
             {loading ? (
-              <div style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                <div className="spinner" style={{ margin: '0 auto 16px', width: 32, height: 32 }} />
-                <p>Recherche des commandes en cours...</p>
+              <div style={{ padding: 48, textAlign: 'center', color: '#64748B', fontSize: 13 }}>
+                Ap chaje kòmand yo...
               </div>
             ) : unassigned.length === 0 ? (
-              <div style={{
-                padding: '64px 32px',
-                textAlign: 'center',
-                color: 'var(--text-secondary)',
-                background: 'linear-gradient(180deg, rgba(255,255,255,0.01) 0%, rgba(255,255,255,0.03) 100%)',
-              }}>
+              <div style={{ padding: '56px 24px', textAlign: 'center' }}>
                 <div style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: 20,
-                  background: 'rgba(16,185,129,0.12)',
-                  border: '1.5px solid rgba(16,185,129,0.3)',
+                  width: 44,
+                  height: 44,
+                  borderRadius: 10,
+                  background: '#ECFDF5',
+                  border: '1px solid #A7F3D0',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  fontSize: '28px',
-                  margin: '0 auto 16px',
-                  boxShadow: 'var(--shadow-glow-emerald)',
+                  margin: '0 auto 14px',
                 }}>
-                  ✨
+                  <IconCheck size={20} color="#059669" />
                 </div>
-                <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 6 }}>
-                  Toutes les commandes sont assignées !
-                </h3>
-                <p style={{ fontSize: '13px', color: 'var(--text-muted)', maxWidth: 420, margin: '0 auto 18px' }}>
-                  Aucune course n'est en attente de chauffeur pour le moment. Les nouvelles commandes apparaîtront automatiquement dès leur validation par le restaurant.
-                </p>
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '6px 14px',
-                  borderRadius: 20,
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid var(--border-subtle)',
-                  fontSize: 12,
-                  color: 'var(--text-secondary)',
-                }}>
-                  <span className="live-dot" style={{ width: 6, height: 6 }} />
-                  <span>Surveillance active &bull; Cap-Haïtien</span>
+                <div style={{ fontSize: 15, fontWeight: 700, color: '#0F172A', marginBottom: 4 }}>
+                  Tout kòmand yo gen livrè
+                </div>
+                <div style={{ fontSize: 13, color: '#64748B', maxWidth: 380, margin: '0 auto' }}>
+                  Okenn kòmand pa an atant kounye a. Nouvo kòmand yo ap parèt otomatikman isit la.
                 </div>
               </div>
             ) : unassigned.map(order => {
               const isSelected = selectedOrder?.id === order.id;
               const isUrgent = order.waitingMinutes >= 10;
               const delivDist = haversineKm(order.merchantLat, order.merchantLng, order.customerLat, order.customerLng);
-              const sc = STATUS_COLORS[order.status] || '#FF6B00';
+              const meta = STATUS_META[order.status] || { label: order.status.replace(/_/g, ' '), color: '#475569', bg: '#F1F5F9', border: '#E2E8F0' };
 
               return (
                 <div
                   key={order.id}
                   onClick={() => setSelectedOrder(isSelected ? null : order)}
                   style={{
-                    padding: '18px 22px',
-                    borderBottom: '1px solid var(--border-subtle)',
+                    padding: '16px 18px',
+                    borderBottom: '1px solid #F1F5F9',
                     cursor: 'pointer',
-                    background: isSelected
-                      ? 'rgba(255, 48, 8, 0.08)'
-                      : isUrgent
-                      ? 'rgba(239, 68, 68, 0.04)'
-                      : 'transparent',
+                    background: isSelected ? '#F8FAFC' : '#FFFFFF',
                     borderLeft: isSelected
-                      ? '4px solid var(--primary-500)'
+                      ? '3px solid #0F172A'
                       : isUrgent
-                      ? '4px solid var(--danger)'
-                      : '4px solid transparent',
-                    transition: 'all var(--transition)',
+                      ? '3px solid #DC2626'
+                      : '3px solid transparent',
+                    transition: 'background 0.15s ease',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
-                        <span style={{ fontWeight: 800, color: 'var(--primary-500)', fontSize: '15px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F172A', fontSize: 14 }}>
                           #{order.orderNumber}
                         </span>
                         <span style={{
-                          background: sc + '22',
-                          color: sc,
-                          padding: '3px 9px',
-                          borderRadius: '8px',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                          border: `1px solid ${sc}44`,
+                          background: meta.bg,
+                          color: meta.color,
+                          border: `1px solid ${meta.border}`,
+                          padding: '2px 8px',
+                          borderRadius: 6,
+                          fontSize: 11,
+                          fontWeight: 600,
                         }}>
-                          {order.status.replace(/_/g, ' ')}
+                          {meta.label}
                         </span>
                         {isUrgent && (
                           <span style={{
-                            background: 'rgba(239,68,68,0.2)',
-                            color: '#EF4444',
-                            padding: '3px 9px',
-                            borderRadius: '8px',
-                            fontSize: '11px',
-                            fontWeight: 800,
-                            border: '1px solid rgba(239,68,68,0.3)',
+                            background: '#FEF2F2',
+                            color: '#B91C1C',
+                            border: '1px solid #FECACA',
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 600,
                           }}>
-                            URGENT ({order.waitingMinutes} min)
+                            Ijan ({order.waitingMinutes} min)
                           </span>
                         )}
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 20px', fontSize: '13px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 20px', fontSize: 12 }}>
                         <div>
-                          <div style={{ color: 'var(--text-muted)', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase' }}>
-                            🏪 RESTAURANT
+                          <div style={{ color: '#64748B', fontSize: 11, fontWeight: 600, marginBottom: 2 }}>
+                            Ramase (Machann)
                           </div>
-                          <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{order.merchantName}</div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{order.merchantAddress}</div>
+                          <div style={{ fontWeight: 600, color: '#0F172A' }}>{order.merchantName}</div>
+                          <div style={{ color: '#64748B' }}>{order.merchantAddress}</div>
                         </div>
                         <div>
-                          <div style={{ color: 'var(--text-muted)', fontSize: '10px', fontWeight: 700, textTransform: 'uppercase' }}>
-                            🎯 CLIENT
+                          <div style={{ color: '#64748B', fontSize: 11, fontWeight: 600, marginBottom: 2 }}>
+                            Livre (Kliyan)
                           </div>
-                          <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{order.customerName}</div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{order.customerAddress}</div>
+                          <div style={{ fontWeight: 600, color: '#0F172A' }}>{order.customerName}</div>
+                          <div style={{ color: '#64748B' }}>{order.customerAddress}</div>
                         </div>
                       </div>
 
-                      <div style={{ marginTop: '10px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                        Distance estimée: <strong style={{ color: 'var(--text-primary)' }}>{delivDist} km</strong> &bull;{' '}
-                        Paiement: <strong style={{ color: 'var(--text-primary)' }}>{order.paymentMethod === 'CASH_ON_DELIVERY' ? 'En Espèces (Cash)' : order.paymentMethod}</strong>
+                      <div style={{ marginTop: 10, fontSize: 12, color: '#64748B' }}>
+                        Distans: <strong style={{ color: '#0F172A' }}>{delivDist} km</strong> &bull;{' '}
+                        Peman: <strong style={{ color: '#0F172A' }}>{order.paymentMethod === 'CASH_ON_DELIVERY' ? 'Kach' : order.paymentMethod}</strong>
                       </div>
                     </div>
 
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontSize: '20px', fontWeight: 900, color: '#10B981' }}>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
                         {order.deliveryFee.toLocaleString()} HTG
                       </div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Frais livreur</div>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                        Attente: <strong>{order.waitingMinutes} min</strong>
+                      <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
+                        Atant: {order.waitingMinutes} min
                       </div>
                       <div style={{
-                        marginTop: '10px',
+                        marginTop: 10,
                         display: 'inline-block',
-                        padding: '4px 10px',
-                        borderRadius: '8px',
-                        background: isSelected ? 'var(--gradient-brand)' : 'var(--surface-3)',
-                        color: '#FFFFFF',
-                        fontWeight: 700,
-                        fontSize: '11px',
-                        boxShadow: isSelected ? 'var(--shadow-glow)' : 'none',
+                        padding: '5px 11px',
+                        borderRadius: 7,
+                        border: isSelected ? '1px solid #0F172A' : '1px solid #CBD5E1',
+                        background: isSelected ? '#0F172A' : '#FFFFFF',
+                        color: isSelected ? '#FFFFFF' : '#334155',
+                        fontWeight: 600,
+                        fontSize: 12,
                       }}>
-                        {isSelected ? '✓ Sélectionnée' : 'Choisir Livreur'}
+                        {isSelected ? 'Chwazi' : 'Chwazi Livrè'}
                       </div>
                     </div>
                   </div>
@@ -793,133 +756,129 @@ export default function DispatchPage() {
             })}
           </div>
 
-          {/* PANNEAU LATÉRAL DES CHAUFFEURS DISPONIBLES */}
+          {/* Right Panel: Available Drivers */}
           {selectedOrder && (
-            <div>
-              <div className="card" style={{ padding: 0, overflow: 'hidden', position: 'sticky', top: '80px', boxShadow: 'var(--shadow-lg)' }}>
-                <div style={{
-                  padding: '16px 20px',
-                  borderBottom: '1px solid var(--border-subtle)',
-                  background: 'var(--gradient-brand-subtle)',
-                }}>
-                  <div style={{ fontSize: '11px', color: 'var(--primary-500)', fontWeight: 800, letterSpacing: 0.5, marginBottom: '4px' }}>
-                    ASSIGNATION INTELLIGENTE
+            <div style={{
+              background: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: 12,
+              overflow: 'hidden',
+              position: 'sticky',
+              top: 80,
+            }}>
+              <div style={{
+                padding: '14px 18px',
+                borderBottom: '1px solid #E2E8F0',
+                background: '#F8FAFC',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: '#0F172A' }}>
+                    Kòmand #{selectedOrder.orderNumber}
                   </div>
-                  <div style={{ fontWeight: 900, fontSize: '17px', color: 'var(--text-primary)' }}>
-                    Commande #{selectedOrder.orderNumber}
-                  </div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '2px' }}>
+                  <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
                     {selectedOrder.merchantName} &rarr; {selectedOrder.customerName}
                   </div>
                 </div>
+                <button
+                  onClick={() => setSelectedOrder(null)}
+                  style={{
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: 7,
+                    width: 28,
+                    height: 28,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    color: '#64748B',
+                  }}
+                >
+                  <IconX size={14} />
+                </button>
+              </div>
 
-                <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-subtle)', background: 'rgba(0,0,0,0.2)' }}>
-                  <div style={{ fontSize: '12px', color: 'var(--text-primary)', fontWeight: 700 }}>
-                    {availableDrivers.length} COURSIER(S) DISPONIBLE(S) DANS LE PÉRIMÈTRE
+              <div style={{ padding: '10px 18px', borderBottom: '1px solid #F1F5F9', fontSize: 12, color: '#475569', fontWeight: 600 }}>
+                {availableDrivers.length} livrè disponib &bull; Klase pa pwoksimite
+              </div>
+
+              <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+                {availableDrivers.length === 0 ? (
+                  <div style={{ padding: '36px 18px', textAlign: 'center', color: '#64748B', fontSize: 13 }}>
+                    Okenn livrè pa an liy kounye a. Livrè yo dwe aktive estati &laquo; An liy &raquo; ak GPS yo.
                   </div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                    Algorithme de proximité : Distance + Note + Disponibilité
-                  </div>
-                </div>
-
-                <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
-                  {availableDrivers.length === 0 ? (
-                    <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                      <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🛵</div>
-                      <p style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Aucun coursier en ligne à proximité immédiate.</p>
-                      <p style={{ fontSize: '12px', marginTop: 4 }}>Les coursiers doivent être en ligne et avec GPS actif.</p>
-                    </div>
-                  ) : availableDrivers.map((driver, idx) => (
-                    <div
-                      key={driver.id}
-                      style={{
-                        padding: '16px 20px',
-                        borderBottom: '1px solid var(--border-subtle)',
-                        background: idx === 0 ? 'rgba(16,185,129,0.06)' : 'transparent',
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '4px', flexWrap: 'wrap' }}>
-                            {idx === 0 && (
-                              <span style={{
-                                background: '#10B981',
-                                color: '#FFFFFF',
-                                padding: '1px 7px',
-                                borderRadius: '6px',
-                                fontSize: '10px',
-                                fontWeight: 800,
-                              }}>
-                                OPTIMAL
-                              </span>
-                            )}
-                            <span style={{ fontWeight: 800, fontSize: '14px', color: 'var(--text-primary)' }}>
-                              {driver.name}
-                            </span>
-                          </div>
-
-                          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' }}>
-                            🏍️ {driver.vehiclePlate} &bull; {driver.phone}
-                          </div>
-
-                          <div style={{ fontSize: '12px', display: 'flex', gap: '12px', flexWrap: 'wrap', color: 'var(--text-secondary)' }}>
-                            <span>📍 <strong>{driver.distanceKm} km</strong> du resto</span>
-                            <span>⭐ <strong>{driver.rating.toFixed(1)}/5</strong></span>
-                            <span>📦 <strong>{driver.activeOrdersCount}</strong> active(s)</span>
-                          </div>
-
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                            Dernier signal GPS: {driver.lastLocationUpdate}
-                          </div>
-                        </div>
-
-                        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                          <div style={{
-                            width: '46px',
-                            height: '46px',
-                            borderRadius: '50%',
-                            background: driver.score >= 70 ? 'rgba(16,185,129,0.18)' : driver.score >= 50 ? 'rgba(245,158,11,0.18)' : 'rgba(239,68,68,0.18)',
-                            border: `2px solid ${driver.score >= 70 ? '#10B981' : driver.score >= 50 ? '#F59E0B' : '#EF4444'}`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 900,
-                            fontSize: '14px',
-                            color: driver.score >= 70 ? '#10B981' : driver.score >= 50 ? '#F59E0B' : '#EF4444',
-                            marginBottom: '8px',
-                            marginLeft: 'auto',
+                ) : availableDrivers.map((driver, idx) => (
+                  <div
+                    key={driver.id}
+                    style={{
+                      padding: '14px 18px',
+                      borderBottom: '1px solid #F1F5F9',
+                      background: idx === 0 ? '#F8FAFC' : '#FFFFFF',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+                        <span style={{ fontWeight: 600, fontSize: 13, color: '#0F172A' }}>
+                          {driver.name}
+                        </span>
+                        {idx === 0 && (
+                          <span style={{
+                            background: '#ECFDF5',
+                            color: '#047857',
+                            border: '1px solid #A7F3D0',
+                            padding: '1px 6px',
+                            borderRadius: 5,
+                            fontSize: 10,
+                            fontWeight: 600,
                           }}>
-                            {driver.score}
-                          </div>
+                            Pi pre
+                          </span>
+                        )}
+                      </div>
 
-                          <button
-                            className="btn btn-sm btn-primary"
-                            disabled={assigning === driver.id}
-                            onClick={() => assignDriver(selectedOrder.id, driver.id, driver.name)}
-                            style={{
-                              width: '100%',
-                              fontWeight: 800,
-                              fontSize: '11px',
-                              padding: '6px 12px',
-                            }}
-                          >
-                            {assigning === driver.id ? 'Attribution...' : 'Assigner'}
-                          </button>
-                        </div>
+                      <div style={{ fontSize: 12, color: '#64748B', marginBottom: 4 }}>
+                        {driver.vehiclePlate} &bull; {driver.phone}
+                      </div>
+
+                      <div style={{ fontSize: 12, display: 'flex', gap: 10, flexWrap: 'wrap', color: '#475569' }}>
+                        <span><strong>{driver.distanceKm} km</strong></span>
+                        <span>&bull;</span>
+                        <span>Nòt {driver.rating.toFixed(1)}</span>
+                        <span>&bull;</span>
+                        <span>{driver.activeOrdersCount} kous aktif</span>
+                      </div>
+
+                      <div style={{ fontSize: 11, color: '#94A3B8', marginTop: 3 }}>
+                        GPS: {driver.lastLocationUpdate}
                       </div>
                     </div>
-                  ))}
-                </div>
 
-                <div style={{ padding: '14px 20px', borderTop: '1px solid var(--border-subtle)', background: 'rgba(0,0,0,0.1)' }}>
-                  <button
-                    className="btn btn-sm btn-secondary"
-                    style={{ width: '100%', justifyContent: 'center' }}
-                    onClick={() => setSelectedOrder(null)}
-                  >
-                    Fermer la sélection
-                  </button>
-                </div>
+                    <button
+                      disabled={assigning === driver.id}
+                      onClick={() => assignDriver(selectedOrder.id, driver.id, driver.name)}
+                      style={{
+                        padding: '7px 12px',
+                        borderRadius: 7,
+                        border: '1px solid #0F172A',
+                        background: '#0F172A',
+                        color: '#FFFFFF',
+                        fontWeight: 600,
+                        fontSize: 12,
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {assigning === driver.id ? 'Ap voye...' : 'Asiyen'}
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
           )}
