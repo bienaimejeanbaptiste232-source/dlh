@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { fetchOrders, clearLocalOrders, fetchMyPackages, cancelPackageDelivery, trackPublicOrderOrPackage, type PackageDelivery, type PublicTrackResult } from '../lib/api'
+import { parsePackageNotes } from '../lib/packageMeta'
 import { showToast } from '../lib/toast'
 
 const formatHTG = (n: number) => `${n.toLocaleString('fr-HT')} Gdes`
@@ -906,13 +907,27 @@ export default function OrdersPage({
                 </div>
               )}
 
-              {isPkg ? (
-                <div style={{ fontSize: '0.82rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <div><strong>Kontni:</strong> {item.package_description || item.package_size}</div>
-                  <div><strong>Ramasaj:</strong> {item.pickup_address}</div>
-                  <div><strong>Destinasyon:</strong> {item.dropoff_address}</div>
-                </div>
-              ) : (
+              {isPkg ? (() => {
+                const pMeta = parsePackageNotes(item.notes)
+                return (
+                  <div style={{ fontSize: '0.82rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div><strong>Kontni:</strong> {item.package_description || item.package_size}</div>
+                    <div><strong>Ramasaj:</strong> {item.pickup_address}</div>
+                    <div><strong>Destinasyon:</strong> {item.dropoff_address}</div>
+                    <div>
+                      <strong>Peman:</strong>{' '}
+                      {pMeta.payer === 'RECEIVER' ? 'Destinatè a ap peye lè l rive' : 'Ekspeditè a ap peye lè livrè a pran l'}
+                    </div>
+                    {pMeta.pin && (
+                      <div>
+                        <strong>Kòd PIN Sekirite:</strong>{' '}
+                        <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#0F172A' }}>{pMeta.pin}</span>
+                      </div>
+                    )}
+                    {pMeta.clientNotes && <div><strong>Nòt:</strong> {pMeta.clientNotes}</div>}
+                  </div>
+                )
+              })() : (
                 <div style={{ fontSize: '0.82rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <div><strong>Boutik:</strong> {item.merchant?.name || 'Boutik'}</div>
                   <div><strong>Adrès livrezon:</strong> {item.deliveryAddress || '—'}</div>
@@ -1086,6 +1101,21 @@ export default function OrdersPage({
                     <div style={{ fontSize: '0.82rem', color: '#475569', marginBottom: 6 }}>
                       <strong>Destinasyon:</strong> {pkg.dropoff_address}
                     </div>
+                    {(() => {
+                      const pMeta = parsePackageNotes(pkg.notes)
+                      return (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                          <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: '#F1F5F9', color: '#334155' }}>
+                            {pMeta.payer === 'RECEIVER' ? 'Destinatè ap peye' : 'Ekspeditè ap peye'}
+                          </span>
+                          {pMeta.pin && (
+                            <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: '#FFF7ED', color: '#C2410C', fontFamily: 'monospace' }}>
+                              PIN: {pMeta.pin}
+                            </span>
+                          )}
+                        </div>
+                      )
+                    })()}
                     {pkg.courier_name && (
                       <div style={{ fontSize: '0.82rem', color: '#1D4ED8', fontWeight: 700, marginBottom: 6 }}>
                         Livrè: {pkg.courier_name} {pkg.courier_phone ? `(${pkg.courier_phone})` : ''}

@@ -5,8 +5,11 @@ import {
   getDrivers,
   assignPackageDriver,
   updatePackageStatus,
+  updatePackageAdminNote,
+  createAdminPackage,
   supabase,
 } from '../../../lib/supabase';
+import { parsePackageNotes, type PackagePayer } from '../../../lib/packageMeta';
 import {
   IconOrders,
   IconRefresh,
@@ -85,7 +88,94 @@ function buildPackageShareMessage(pkg: any): string {
   const webBase = process.env.NEXT_PUBLIC_WEB_URL || 'https://dlh.ht';
   const trackUrl = `${webBase}/track/${encodeURIComponent(code)}`;
   const recipient = pkg.recipient_name ? ` pou ${pkg.recipient_name}` : '';
-  return `Bonjou! Men nimewo kòmand Delivery Lakay ou a${recipient}: #${code}.\nOu ka swiv tout etap livrezon an dirèkteman (san bezwen kont) sou: ${trackUrl}`;
+  const meta = parsePackageNotes(pkg.notes);
+  const pinLine = meta.pin ? `\nKòd PIN sekirite pou resevwa pake a: ${meta.pin}` : '';
+  return `Bonjou! Men nimewo kòmand Delivery Lakay ou a${recipient}: #${code}.${pinLine}\nOu ka swiv tout etap livrezon an dirèkteman (san bezwen kont) sou: ${trackUrl}`;
+}
+
+function escapeHtml(str: string): string {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function openPrintableTicket(pkg: any) {
+  const code = pkg.order_number || pkg.id;
+  const meta = parsePackageNotes(pkg.notes);
+  const webBase = process.env.NEXT_PUBLIC_WEB_URL || 'https://dlh.ht';
+  const trackUrl = `${webBase}/track/${encodeURIComponent(code)}`;
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(trackUrl)}`;
+  const total = Number(pkg.delivery_fee || 0) + Number(pkg.service_fee ?? 50);
+  const payerText = meta.payer === 'RECEIVER' ? 'Destinatè ap peye (a livrezon)' : 'Ekspeditè ap peye (nan ramasaj)';
+
+  const w = window.open('', '_blank', 'width=460,height=680');
+  if (!w) {
+    alert('Tanpri otorize fenèt pop-up pou enprime tikè a.');
+    return;
+  }
+  w.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Tikè Koli #${escapeHtml(code)}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 20px; color: #0F172A; }
+    .ticket { max-width: 360px; margin: 0 auto; border: 1px solid #CBD5E1; border-radius: 10px; padding: 18px; }
+    .head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #CBD5E1; padding-bottom: 12px; margin-bottom: 12px; }
+    .brand { font-weight: 800; font-size: 16px; }
+    .code { font-family: monospace; font-weight: 800; font-size: 15px; }
+    .section { margin-bottom: 10px; font-size: 12px; line-height: 1.45; }
+    .label { font-size: 10px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: 0.04em; }
+    .box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+    .row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .qr { text-align: center; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #CBD5E1; }
+    @media print { body { padding: 0; } .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="ticket">
+    <div class="head">
+      <div>
+        <div class="brand">Delivery Lakay</div>
+        <div style="font-size:11px;color:#64748B;">Tikè Kourye Pake</div>
+      </div>
+      <div class="code">#${escapeHtml(code)}</div>
+    </div>
+
+    <div class="section">
+      <div class="label">Ramasaj (Ekspeditè)</div>
+      <strong>${escapeHtml(pkg.pickup_contact_name || pkg.customer_name || 'Kliyan')}</strong> &bull; ${escapeHtml(pkg.pickup_contact_phone || pkg.customer_phone || '')}<br/>
+      ${escapeHtml(pkg.pickup_address || '')}
+    </div>
+
+    <div class="section">
+      <div class="label">Livrezon (Destinatè)</div>
+      <strong>${escapeHtml(pkg.recipient_name || 'Destinatè')}</strong> &bull; ${escapeHtml(pkg.recipient_phone || '')}<br/>
+      ${escapeHtml(pkg.dropoff_address || '')}
+    </div>
+
+    <div class="box">
+      <div class="label">Kontni</div>
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;">${escapeHtml(pkg.package_description || pkg.package_size || 'Koli')}</div>
+      <div class="row"><span>Peman:</span><strong>${escapeHtml(payerText)}</strong></div>
+      <div class="row"><span>Total Frè:</span><strong>${total.toLocaleString()} HTG</strong></div>
+      ${meta.pin ? `<div class="row"><span>Kòd PIN Sekirite:</span><strong style="font-family:monospace;font-size:15px;">${escapeHtml(meta.pin)}</strong></div>` : ''}
+    </div>
+
+    <div class="qr">
+      <img src="${qrUrl}" width="120" height="120" alt="QR Swivi" />
+      <div style="font-size:10px;color:#64748B;margin-top:4px;">Eskane pou swiv koli a an dirèk</div>
+    </div>
+  </div>
+  <div class="no-print" style="text-align:center;margin-top:14px;">
+    <button onclick="window.print()" style="padding:8px 16px;border-radius:6px;border:1px solid #0F172A;background:#0F172A;color:#fff;font-weight:600;cursor:pointer;">Enprime Tikè a</button>
+  </div>
+  <script>setTimeout(() => window.print(), 400);</script>
+</body>
+</html>`);
+  w.document.close();
 }
 
 const FILTER_TABS = [
@@ -107,14 +197,108 @@ export default function PackagesPage() {
   const [detailPkg, setDetailPkg] = useState<any | null>(null);
   const [shareText, setShareText] = useState('');
   const [copiedFlag, setCopiedFlag] = useState(false);
+  const [adminNoteInput, setAdminNoteInput] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteSavedMsg, setNoteSavedMsg] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    pickup_contact_name: '',
+    pickup_contact_phone: '',
+    pickup_address: '',
+    recipient_name: '',
+    recipient_phone: '',
+    dropoff_address: '',
+    package_size: 'SMALL',
+    package_description: '',
+    delivery_fee: '475',
+    service_fee: '50',
+    payment_method: 'CASH_ON_DELIVERY',
+    payer: 'SENDER' as PackagePayer,
+    client_notes: '',
+    admin_note: '',
+    driverId: '',
+  });
   const [driverSearch, setDriverSearch] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState(new Date());
 
   function openDetail(pkg: any) {
+    const parsed = parsePackageNotes(pkg.notes);
     setDetailPkg(pkg);
     setShareText(buildPackageShareMessage(pkg));
+    setAdminNoteInput(parsed.adminNote || '');
+    setNoteSavedMsg(false);
     setCopiedFlag(false);
+  }
+
+  async function handleSaveAdminNote() {
+    if (!detailPkg) return;
+    setSavingNote(true);
+    try {
+      await updatePackageAdminNote(detailPkg.id, adminNoteInput);
+      setNoteSavedMsg(true);
+      setTimeout(() => setNoteSavedMsg(false), 2500);
+      await loadAll();
+    } catch (err: any) {
+      alert('Erè anrejistreman nòt: ' + (err?.message || err));
+    } finally {
+      setSavingNote(false);
+    }
+  }
+
+  async function handleCreatePackage(e: React.FormEvent) {
+    e.preventDefault();
+    if (!createForm.pickup_contact_phone.trim() || !createForm.pickup_address.trim() || !createForm.recipient_phone.trim() || !createForm.dropoff_address.trim()) {
+      alert('Tanpri ranpli telefòn ak adrès ramasaj ak livrezon yo.');
+      return;
+    }
+    setActionLoading(true);
+    try {
+      const chosenDriver = drivers.find(d => (d.driverId || d.userId) === createForm.driverId);
+      const created = await createAdminPackage({
+        pickup_contact_name: createForm.pickup_contact_name.trim() || 'Kliyan',
+        pickup_contact_phone: createForm.pickup_contact_phone.trim(),
+        pickup_address: createForm.pickup_address.trim(),
+        recipient_name: createForm.recipient_name.trim() || 'Destinatè',
+        recipient_phone: createForm.recipient_phone.trim(),
+        dropoff_address: createForm.dropoff_address.trim(),
+        package_size: createForm.package_size,
+        package_description: createForm.package_description.trim() || createForm.package_size,
+        delivery_fee: Number(createForm.delivery_fee || 475),
+        service_fee: Number(createForm.service_fee || 50),
+        payment_method: createForm.payment_method,
+        payer: createForm.payer,
+        client_notes: createForm.client_notes.trim(),
+        admin_note: createForm.admin_note.trim(),
+        driver: chosenDriver
+          ? { id: chosenDriver.driverId || chosenDriver.userId, name: chosenDriver.name, phone: chosenDriver.phone }
+          : null,
+      });
+      setShowCreateModal(false);
+      setCreateForm({
+        pickup_contact_name: '',
+        pickup_contact_phone: '',
+        pickup_address: '',
+        recipient_name: '',
+        recipient_phone: '',
+        dropoff_address: '',
+        package_size: 'SMALL',
+        package_description: '',
+        delivery_fee: '475',
+        service_fee: '50',
+        payment_method: 'CASH_ON_DELIVERY',
+        payer: 'SENDER',
+        client_notes: '',
+        admin_note: '',
+        driverId: '',
+      });
+      await loadAll();
+      if (created) openDetail(created);
+    } catch (err: any) {
+      alert('Erè kreyasyon koli: ' + (err?.message || err));
+    } finally {
+      setActionLoading(false);
+    }
   }
 
   function handleCopyShare(text: string) {
@@ -275,7 +459,25 @@ export default function PackagesPage() {
             {lastRefreshed.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </div>
         </div>
-        <div className="topbar-actions">
+        <div className="topbar-actions" style={{ display: 'flex', gap: 8 }}>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: 12,
+              fontWeight: 600,
+              padding: '7px 14px',
+              background: '#0F172A',
+              border: '1px solid #0F172A',
+              borderRadius: 8,
+              color: '#FFFFFF',
+              cursor: 'pointer',
+            }}
+          >
+            <span>+ Nouvo Koli</span>
+          </button>
           <button
             className="btn btn-sm btn-secondary"
             onClick={loadAll}
@@ -533,18 +735,35 @@ export default function PackagesPage() {
                           </div>
                         </td>
 
-                        <td style={{ padding: '14px 16px', fontSize: 12, maxWidth: 200 }}>
-                          <div style={{ fontWeight: 600, color: '#0F172A' }}>
-                            {pkg.package_description || pkg.package_size || 'Koli'}
-                          </div>
-                          <div style={{ color: '#64748B', marginTop: 2 }}>
-                            {pkg.package_size}{pkg.estimated_weight ? ` • ${pkg.estimated_weight}` : ''}
-                          </div>
-                          {pkg.notes && (
-                            <div style={{ color: '#B45309', marginTop: 4, fontSize: 11 }}>
-                              Nòt: {pkg.notes}
-                            </div>
-                          )}
+                        <td style={{ padding: '14px 16px', fontSize: 12, maxWidth: 220 }}>
+                          {(() => {
+                            const pMeta = parsePackageNotes(pkg.notes);
+                            return (
+                              <>
+                                <div style={{ fontWeight: 600, color: '#0F172A' }}>
+                                  {pkg.package_description || pkg.package_size || 'Koli'}
+                                </div>
+                                <div style={{ color: '#64748B', marginTop: 2 }}>
+                                  {pkg.package_size}{pkg.estimated_weight ? ` • ${pkg.estimated_weight}` : ''}
+                                </div>
+                                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 4 }}>
+                                  <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 6px', borderRadius: 4, background: '#F1F5F9', color: '#334155' }}>
+                                    {pMeta.payer === 'RECEIVER' ? 'Destinatè ap peye' : 'Ekspeditè ap peye'}
+                                  </span>
+                                  {pMeta.pin && (
+                                    <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: '#FFF7ED', color: '#C2410C', fontFamily: 'monospace' }}>
+                                      PIN: {pMeta.pin}
+                                    </span>
+                                  )}
+                                </div>
+                                {pMeta.clientNotes && (
+                                  <div style={{ color: '#B45309', marginTop: 4, fontSize: 11 }}>
+                                    Nòt: {pMeta.clientNotes}
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
                         </td>
 
                         <td style={{ padding: '14px 16px', fontSize: 12, whiteSpace: 'nowrap' }}>
@@ -1047,19 +1266,36 @@ export default function PackagesPage() {
                         Pwa estime: <strong>{detailPkg.estimated_weight}</strong>
                       </div>
                     )}
-                    {detailPkg.notes && (
-                      <div style={{
-                        marginTop: 8,
-                        padding: '8px 10px',
-                        borderRadius: 7,
-                        background: '#FFFBEB',
-                        border: '1px solid #FDE68A',
-                        fontSize: 12,
-                        color: '#92400E',
-                      }}>
-                        <strong>Nòt kliyan:</strong> {detailPkg.notes}
-                      </div>
-                    )}
+                    {(() => {
+                      const pMeta = parsePackageNotes(detailPkg.notes);
+                      return (
+                        <>
+                          <div style={{ fontSize: 12, color: '#475569', marginTop: 4 }}>
+                            Ki moun k ap peye:{' '}
+                            <strong>{pMeta.payer === 'RECEIVER' ? 'Destinatè a (lè l rive)' : 'Ekspeditè a (nan ramasaj)'}</strong>
+                          </div>
+                          {pMeta.pin && (
+                            <div style={{ fontSize: 12, color: '#475569', marginTop: 3 }}>
+                              Kòd PIN Sekirite:{' '}
+                              <strong style={{ fontFamily: 'monospace', color: '#C2410C', fontSize: 13 }}>{pMeta.pin}</strong>
+                            </div>
+                          )}
+                          {pMeta.clientNotes && (
+                            <div style={{
+                              marginTop: 8,
+                              padding: '8px 10px',
+                              borderRadius: 7,
+                              background: '#FFFBEB',
+                              border: '1px solid #FDE68A',
+                              fontSize: 12,
+                              color: '#92400E',
+                            }}>
+                              <strong>Nòt kliyan:</strong> {pMeta.clientNotes}
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
                   </div>
 
                   <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: '14px 16px' }}>
@@ -1096,6 +1332,75 @@ export default function PackagesPage() {
                     </div>
                   </div>
                 </div>
+
+                {/* Status History & Internal Dispatcher Note */}
+                {(() => {
+                  const pMeta = parsePackageNotes(detailPkg.notes);
+                  const historyList = pMeta.history.length > 0
+                    ? pMeta.history
+                    : [{ status: detailPkg.status || 'PENDING', at: detailPkg.updated_at || detailPkg.created_at }];
+                  return (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 12 }}>
+                      <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: '14px 16px' }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: 8 }}>
+                          Istorik Etap yo
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {historyList.map((h, i) => {
+                            const hMeta = STATUS_META[(h.status || '').toUpperCase()];
+                            return (
+                              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, gap: 8 }}>
+                                <span style={{ fontWeight: 600, color: '#0F172A' }}>{hMeta?.label || h.status}</span>
+                                <span style={{ color: '#64748B', fontVariantNumeric: 'tabular-nums' }}>
+                                  {h.at ? new Date(h.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: '14px 16px' }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: 6 }}>
+                          Nòt Entèn Ekip Dispatch
+                        </div>
+                        <textarea
+                          rows={2}
+                          placeholder="Ekri yon nòt entèn pou dispatch la (kliyan pa wè l)..."
+                          value={adminNoteInput}
+                          onChange={e => setAdminNoteInput(e.target.value)}
+                          style={{
+                            width: '100%',
+                            borderRadius: 7,
+                            border: '1px solid #CBD5E1',
+                            padding: '7px 9px',
+                            fontSize: 12,
+                            color: '#0F172A',
+                            fontFamily: 'inherit',
+                            marginBottom: 8,
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={savingNote}
+                          onClick={handleSaveAdminNote}
+                          style={{
+                            padding: '5px 11px',
+                            borderRadius: 6,
+                            border: '1px solid #CBD5E1',
+                            background: '#FFFFFF',
+                            color: '#0F172A',
+                            fontSize: 11,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {savingNote ? 'Ap anrejistre...' : noteSavedMsg ? 'Nòt Anrejistre!' : 'Anrejistre Nòt'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Share Order Number & Message */}
                 <div style={{ border: '1px solid #E2E8F0', borderRadius: 10, padding: '14px 16px', background: '#F8FAFC' }}>
@@ -1189,7 +1494,23 @@ export default function PackagesPage() {
                 gap: 8,
                 flexWrap: 'wrap',
               }}>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => openPrintableTicket(detailPkg)}
+                    style={{
+                      padding: '7px 13px',
+                      borderRadius: 7,
+                      border: '1px solid #CBD5E1',
+                      background: '#FFFFFF',
+                      color: '#0F172A',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Enprime Tikè (QR)
+                  </button>
                   {st !== 'DELIVERED' && st !== 'CANCELLED' && (
                     <button
                       onClick={() => {
@@ -1233,6 +1554,257 @@ export default function PackagesPage() {
           </div>
         );
       })()}
+
+      {/* Create Package Modal (Admin / WhatsApp / Phone) */}
+      {showCreateModal && (
+        <div
+          onClick={() => setShowCreateModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+            padding: 16,
+          }}
+        >
+          <form
+            onClick={e => e.stopPropagation()}
+            onSubmit={handleCreatePackage}
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 14,
+              width: '100%',
+              maxWidth: 560,
+              maxHeight: '88vh',
+              display: 'flex',
+              flexDirection: 'column',
+              border: '1px solid #E2E8F0',
+              boxShadow: '0 20px 44px rgba(15, 23, 42, 0.18)',
+              overflow: 'hidden',
+            }}
+          >
+            <div style={{
+              padding: '16px 20px',
+              borderBottom: '1px solid #E2E8F0',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+            }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0F172A' }}>
+                  Nouvo Koli (Telefòn / WhatsApp)
+                </h3>
+                <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
+                  Kòd PIN sekirite 4 chif ap jenere otomatikman.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                style={{
+                  background: '#F8FAFC',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 8,
+                  width: 30,
+                  height: 30,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  color: '#475569',
+                }}
+              >
+                <IconX size={15} />
+              </button>
+            </div>
+
+            <div style={{ padding: '16px 20px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Non Ekspeditè</label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Jean Marc"
+                    value={createForm.pickup_contact_name}
+                    onChange={e => setCreateForm(f => ({ ...f, pickup_contact_name: e.target.value }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Tel Ekspeditè *</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+509..."
+                    value={createForm.pickup_contact_phone}
+                    onChange={e => setCreateForm(f => ({ ...f, pickup_contact_phone: e.target.value }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Adrès Ramasaj *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ex: Sant Vil, Rue 20 A"
+                  value={createForm.pickup_address}
+                  onChange={e => setCreateForm(f => ({ ...f, pickup_address: e.target.value }))}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Non Destinatè</label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Nadège Pierre"
+                    value={createForm.recipient_name}
+                    onChange={e => setCreateForm(f => ({ ...f, recipient_name: e.target.value }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Tel Destinatè *</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+509..."
+                    value={createForm.recipient_phone}
+                    onChange={e => setCreateForm(f => ({ ...f, recipient_phone: e.target.value }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Adrès Livrezon *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Ex: Haut-du-Cap, Près Barrière"
+                  value={createForm.dropoff_address}
+                  onChange={e => setCreateForm(f => ({ ...f, dropoff_address: e.target.value }))}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Gwosè</label>
+                  <select
+                    value={createForm.package_size}
+                    onChange={e => setCreateForm(f => ({ ...f, package_size: e.target.value }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13, background: '#FFFFFF' }}
+                  >
+                    <option value="SMALL">Ti Pake</option>
+                    <option value="MEDIUM">Mwayen</option>
+                    <option value="LARGE">Gwo Pake</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Deskripsyon Kontni</label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Anvlòp dokiman, telefòn..."
+                    value={createForm.package_description}
+                    onChange={e => setCreateForm(f => ({ ...f, package_description: e.target.value }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Frè Livrezon (HTG)</label>
+                  <input
+                    type="number"
+                    value={createForm.delivery_fee}
+                    onChange={e => setCreateForm(f => ({ ...f, delivery_fee: e.target.value }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Frè Sèvis (HTG)</label>
+                  <input
+                    type="number"
+                    value={createForm.service_fee}
+                    onChange={e => setCreateForm(f => ({ ...f, service_fee: e.target.value }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Ki Moun k ap Peye</label>
+                  <select
+                    value={createForm.payer}
+                    onChange={e => setCreateForm(f => ({ ...f, payer: e.target.value as PackagePayer }))}
+                    style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13, background: '#FFFFFF' }}
+                  >
+                    <option value="SENDER">Ekspeditè</option>
+                    <option value="RECEIVER">Destinatè</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Asiyen Livrè Touswit (Opsyonèl)</label>
+                <select
+                  value={createForm.driverId}
+                  onChange={e => setCreateForm(f => ({ ...f, driverId: e.target.value }))}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13, background: '#FFFFFF' }}
+                >
+                  <option value="">-- Kite an atant (Ap Tann Livrè) --</option>
+                  {drivers.filter(d => d.isApproved).map(d => (
+                    <option key={d.driverId} value={d.driverId || d.userId}>
+                      {d.name} ({d.status === 'ONLINE' ? 'An liy' : 'Hò liy'}) — {d.phone}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Nòt Entèn Dispatch (Opsyonèl)</label>
+                <input
+                  type="text"
+                  placeholder="Ex: Kliyan rele sou WhatsApp..."
+                  value={createForm.admin_note}
+                  onChange={e => setCreateForm(f => ({ ...f, admin_note: e.target.value }))}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                />
+              </div>
+            </div>
+
+            <div style={{
+              padding: '12px 20px',
+              borderTop: '1px solid #E2E8F0',
+              display: 'flex',
+              justifyContent: 'flex-end',
+              gap: 8,
+              background: '#F8FAFC',
+            }}>
+              <button
+                type="button"
+                onClick={() => setShowCreateModal(false)}
+                style={{ padding: '7px 14px', borderRadius: 7, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Anile
+              </button>
+              <button
+                type="submit"
+                disabled={actionLoading}
+                style={{ padding: '7px 16px', borderRadius: 7, border: '1px solid #0F172A', background: '#0F172A', color: '#FFFFFF', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                {actionLoading ? 'Ap anrejistre...' : 'Kreye Koli a'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </>
   );
 }

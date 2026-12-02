@@ -55,6 +55,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
 
   PackageSize _selectedSize = PackageSize.small;
   String _selectedPayment = 'CASH_ON_DELIVERY';
+  String _payerRole = 'SENDER'; // SENDER | RECEIVER
   bool _isSubmitting = false;
   late AnimationController _fadeCtrl;
   late Animation<double> _fadeAnim;
@@ -294,6 +295,17 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
           ? '$_dropoffZone • $_dropoffStreet${_dropoffCtrl.text.trim().isNotEmpty ? ", ${_dropoffCtrl.text.trim()}" : ""}'
           : '$_dropoffZone • ${_dropoffCtrl.text.trim()}';
 
+      final pin = (1000 + math.Random().nextInt(9000)).toString();
+      final rawNote = _notesCtrl.text.trim();
+      final payerTag = _payerRole == 'RECEIVER' ? '[PEYE:DESTINATE]' : '[PEYE:EKSPEDITE]';
+      final histTag = '[HIST:PENDING@${DateTime.now().toUtc().toIso8601String()}]';
+      final fullNotes = [
+        if (rawNote.isNotEmpty) rawNote,
+        '[PIN:$pin]',
+        payerTag,
+        histTag,
+      ].join('\n');
+
       final result = await SupabaseService().createPackageDelivery(
         pickupAddress: pickupAddr,
         dropoffAddress: dropoffAddr,
@@ -307,7 +319,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
         deliveryFee: _effectiveBaseFee + _getSizeSurcharge(_selectedSize),
         serviceFee: _serviceFee,
         paymentMethod: _selectedPayment,
-        notes: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
+        notes: fullNotes,
         pickupZone: _pickupZone,
         dropoffZone: _dropoffZone,
       );
@@ -932,7 +944,60 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
 
   Widget _buildPaymentSelector() {
     return Column(
-      children: _paymentMethods.map((pm) {
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Ki moun k ap peye livrezon an?',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _kText),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _payerRole = 'SENDER'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: _payerRole == 'SENDER' ? const Color(0xFF0F172A) : _kCard,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _payerRole == 'SENDER' ? const Color(0xFF0F172A) : _kBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Ekspeditè (Mwen)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _payerRole == 'SENDER' ? Colors.white : _kText)),
+                      Text('Lè livrè a pran l', style: TextStyle(fontSize: 10, color: _payerRole == 'SENDER' ? Colors.white70 : _kSub)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _payerRole = 'RECEIVER'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: _payerRole == 'RECEIVER' ? const Color(0xFF0F172A) : _kCard,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _payerRole == 'RECEIVER' ? const Color(0xFF0F172A) : _kBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Destinatè a', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _payerRole == 'RECEIVER' ? Colors.white : _kText)),
+                      Text('Lè pake a rive', style: TextStyle(fontSize: 10, color: _payerRole == 'RECEIVER' ? Colors.white70 : _kSub)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ..._paymentMethods.map((pm) {
         final isSelected = _selectedPayment == pm['id'];
         return GestureDetector(
           onTap: () {
@@ -963,7 +1028,8 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
             ),
           ),
         );
-      }).toList(),
+      }),
+      ],
     );
   }
 

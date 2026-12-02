@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { generatePackagePin, parsePackageNotes, serializePackageNotes, type PackagePayer } from './packageMeta';
 
 // Hardcoded fallback in case NEXT_PUBLIC_ env vars aren't picked up by Turbopack at runtime
 const SUPABASE_URL =
@@ -461,12 +462,31 @@ export async function getPackages(limit = 100, status?: string) {
   return data || [];
 }
 
+async function appendPackageHistoryNote(packageId: string, nextStatus: string) {
+  const { data } = await supabase
+    .from('package_deliveries')
+    .select('notes')
+    .eq('id', packageId)
+    .maybeSingle();
+  const parsed = parsePackageNotes(data?.notes);
+  const now = new Date().toISOString();
+  const nextHistory = [...parsed.history, { status: nextStatus, at: now }];
+  return serializePackageNotes({
+    clientNotes: parsed.clientNotes,
+    pin: parsed.pin,
+    payer: parsed.payer,
+    adminNote: parsed.adminNote,
+    history: nextHistory,
+  });
+}
+
 export async function assignPackageDriver(
   packageId: string,
   driverId: string,
   courierName: string,
   courierPhone?: string
 ) {
+  const nextNotes = await appendPackageHistoryNote(packageId, 'DRIVER_ASSIGNED');
   const { error } = await supabase
     .from('package_deliveries')
     .update({
@@ -474,6 +494,7 @@ export async function assignPackageDriver(
       courier_name: courierName,
       courier_phone: courierPhone || null,
       status: 'DRIVER_ASSIGNED',
+      notes: nextNotes ?? null,
       updated_at: new Date().toISOString(),
     })
     .eq('id', packageId);
@@ -482,14 +503,111 @@ export async function assignPackageDriver(
 }
 
 export async function updatePackageStatus(packageId: string, status: string) {
+  const nextNotes = await appendPackageHistoryNote(packageId, status);
   const { error } = await supabase
     .from('package_deliveries')
     .update({
       status,
+      notes: nextNotes ?? null,
       updated_at: new Date().toISOString(),
     })
     .eq('id', packageId);
 
   if (error) throw new Error(error.message);
+}
+
+export async function updatePackageAdminNote(packageId: string, adminNote: string) {
+  const { data, error: fetchErr } = await supabase
+    .from('package_deliveries')
+    .select('notes')
+    .eq('id', packageId)
+    .maybeSingle();
+  if (fetchErr) throw new Error(fetchErr.message);
+
+  const parsed = parsePackageNotes(data?.notes);
+  const nextNotes = serializePackageNotes({
+    clientNotes: parsed.clientNotes,
+    pin: parsed.pin,
+    payer: parsed.payer,
+    adminNote,
+    history: parsed.history,
+  });
+
+  const { error } = await supabase
+    .from('package_deliveries')
+    .update({
+      notes: nextNotes ?? null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', packageId);
+
+  if (error) throw new Error(error.message);
+}
+
+export async function createAdminPackage(input: {
+  pickup_contact_name: string;
+  pickup_contact_phone: string;
+  pickup_address: string;
+  pickup_zone?: string;
+  recipient_name: string;
+  recipient_phone: string;
+  dropoff_address: string;
+  dropoff_zone?: string;
+  package_size: string;
+  package_description: string;
+  delivery_fee: number;
+  service_fee: number;
+  payment_method: string;
+  payer: PackagePayer;
+  client_notes?: string;
+  admin_note?: string;
+  driver?: { id: string; name: string; phone?: string } | null;
+}) {
+  const pin = generatePackagePin();
+  const now = new Date().toISOString();
+  const orderNumber = `DLH-PKG-${Date.now().toString().slice(-6)}`;
+  const initialStatus = input.driver ? 'DRIVER_ASSIGNED' : 'PENDING';
+  const history = input.driver
+    ? [{ status: 'PENDING', at: now }, { status: 'DRIVER_ASSIGNED', at: now }]
+    : [{ status: 'PENDING', at: now }];
+
+  const notes = serializePackageNotes({
+    clientNotes: input.client_notes,
+    pin,
+    payer: input.payer,
+    adminNote: input.admin_note,
+    history,
+  });
+
+  const { data, error } = await supabase
+    .from('package_deliveries')
+    .insert({
+      order_number: orderNumber,
+      customer_name: input.pickup_contact_name,
+      customer_phone: input.pickup_contact_phone,
+      pickup_contact_name: input.pickup_contact_name,
+      pickup_contact_phone: input.pickup_contact_phone,
+      pickup_address: input.pickup_address,
+      pickup_zone: input.pickup_zone || 'Cap-Haïtien',
+      recipient_name: input.recipient_name,
+      recipient_phone: input.recipient_phone,
+      dropoff_address: input.dropoff_address,
+      dropoff_zone: input.dropoff_zone || 'Cap-Haïtien',
+      package_size: input.package_size,
+      package_description: input.package_description,
+      delivery_fee: input.delivery_fee,
+      service_fee: input.service_fee,
+      payment_method: input.payment_method,
+      status: initialStatus,
+      courier_id: input.driver?.id || null,
+      courier_name: input.driver?.name || null,
+      courier_phone: input.driver?.phone || null,
+      notes: notes ?? null,
+    })
+    .select('*')
+    .single();
+
+  if (error) throw new Error(error.message);
+  return data;
 }
 

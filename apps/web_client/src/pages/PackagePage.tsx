@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { createPackageDelivery, type PackageDelivery } from '../lib/api'
+import { generatePackagePin, parsePackageNotes, serializePackageNotes, type PackagePayer } from '../lib/packageMeta'
 import {
   getActiveDeliveryZones,
   validateCustomerLocation,
@@ -70,6 +71,7 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
   const [description, setDescription] = useState('')
   const [weight, setWeight] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('CASH_ON_DELIVERY')
+  const [payerRole, setPayerRole] = useState<PackagePayer>('SENDER')
   const [notes, setNotes] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
@@ -251,6 +253,14 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
 
     setSubmitting(true)
     try {
+      const pin = generatePackagePin()
+      const serializedNotes = serializePackageNotes({
+        clientNotes: notes.trim(),
+        pin,
+        payer: payerRole,
+        history: [{ status: 'PENDING', at: new Date().toISOString() }],
+      })
+
       const pkg = await createPackageDelivery(
         {
           pickup_address: pickupFull,
@@ -267,7 +277,7 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
           delivery_fee: deliveryFee,
           service_fee: serviceFee,
           payment_method: paymentMethod,
-          notes: notes.trim() || undefined,
+          notes: serializedNotes,
         },
         token
       )
@@ -377,6 +387,38 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
               <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Destinasyon</span>
               <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.82rem' }}>{createdPkg.dropoff_address}</span>
             </div>
+            {(() => {
+              const meta = parsePackageNotes(createdPkg.notes)
+              return (
+                <>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Ki Moun k ap Peye</span>
+                    <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.82rem' }}>
+                      {meta.payer === 'RECEIVER' ? 'Destinatè a (lè pake a rive)' : 'Ekspeditè a (lè livrè a pran l)'}
+                    </span>
+                  </div>
+                  {meta.pin && (
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      background: '#FFFFFF',
+                      border: '1px dashed #FF6000',
+                      borderRadius: 10,
+                      padding: '8px 12px',
+                      marginBottom: 8,
+                    }}>
+                      <span style={{ color: '#0F172A', fontSize: '0.82rem', fontWeight: 700 }}>
+                        Kòd PIN Sekirite (ba destinatè a)
+                      </span>
+                      <span style={{ fontFamily: 'monospace', fontWeight: 900, fontSize: '1.1rem', color: '#FF6000', letterSpacing: 3 }}>
+                        {meta.pin}
+                      </span>
+                    </div>
+                  )}
+                </>
+              )
+            })()}
             <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid rgba(255,96,0,0.15)' }}>
               <span style={{ fontWeight: 800, color: '#0F172A', fontSize: '0.88rem' }}>Total Frè Kourye</span>
               <span style={{ fontWeight: 900, color: '#FF6000', fontSize: '1rem' }}>
@@ -628,6 +670,41 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 16 }}>
           <div style={{ background: '#FFFFFF', borderRadius: 16, padding: 18, border: '1px solid #E2E8F0' }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 900, margin: '0 0 12px', color: '#0F172A' }}>4. Metòd Peman & Nòt</h2>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+              Ki moun k ap peye livrezon an?
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+              <button
+                type="button"
+                onClick={() => setPayerRole('SENDER')}
+                style={{
+                  textAlign: 'left',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  border: payerRole === 'SENDER' ? '2px solid #0F172A' : '1px solid #E2E8F0',
+                  background: payerRole === 'SENDER' ? '#F8FAFC' : '#FFFFFF',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ fontWeight: 800, fontSize: '0.82rem', color: '#0F172A' }}>Ekspeditè (Mwen)</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Peye lè livrè a pran l</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPayerRole('RECEIVER')}
+                style={{
+                  textAlign: 'left',
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  border: payerRole === 'RECEIVER' ? '2px solid #0F172A' : '1px solid #E2E8F0',
+                  background: payerRole === 'RECEIVER' ? '#F8FAFC' : '#FFFFFF',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ fontWeight: 800, fontSize: '0.82rem', color: '#0F172A' }}>Destinatè a</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Peye lè pake a rive</div>
+              </button>
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
               {PAYMENT_METHODS.map(pm => {
                 const active = paymentMethod === pm.id

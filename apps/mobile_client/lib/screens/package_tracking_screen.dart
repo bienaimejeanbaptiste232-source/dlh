@@ -181,7 +181,17 @@ class _PackageTrackingScreenState extends ConsumerState<PackageTrackingScreen> {
     final recipientPhone = (pkg['recipient_phone'] ?? '').toString();
     final desc = (pkg['package_description'] ?? pkg['package_size'] ?? 'SMALL').toString();
     final payment = (pkg['payment_method'] ?? 'CASH_ON_DELIVERY').toString();
-    final notes = (pkg['notes'] ?? '').toString();
+    final rawNotes = (pkg['notes'] ?? '').toString();
+    final pinMatch = RegExp(r'\[PIN:(\d{4})\]').firstMatch(rawNotes);
+    final pinCode = pinMatch?.group(1);
+    final isReceiverPay = rawNotes.contains('[PEYE:DESTINATE]');
+    final cleanNotes = rawNotes
+        .split('\n')
+        .where((l) => !RegExp(r'^\[(PIN|PEYE|ADMIN|HIST):').hasMatch(l.trim()))
+        .join('\n')
+        .trim();
+    final payerLabel = isReceiverPay ? 'Destinatè a ap peye lè l rive' : 'Ekspeditè a ap peye lè livrè a pran l';
+    final notes = [if (pinCode != null) 'Kòd PIN Sekirite: $pinCode', 'Peman: $payerLabel', if (cleanNotes.isNotEmpty) cleanNotes].join('\n');
     final courierName = (pkg['courier_name'] ?? '').toString();
     final courierPhone = (pkg['courier_phone'] ?? '').toString();
     final createdAt = pkg['created_at'] != null ? DateTime.tryParse(pkg['created_at'].toString()) : null;
