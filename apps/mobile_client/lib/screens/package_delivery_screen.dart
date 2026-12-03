@@ -954,6 +954,61 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     );
   }
 
+  Widget _buildPaymentLogo(String id) {
+    if (id == 'MONCASH') {
+      return Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: const Color(0xFFE30613),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        alignment: Alignment.center,
+        child: const Text(
+          'MC',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: 12,
+            letterSpacing: -0.3,
+          ),
+        ),
+      );
+    }
+    if (id == 'NATCASH') {
+      return Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0056B3),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFFF7A00), width: 1.5),
+        ),
+        alignment: Alignment.center,
+        child: const Text(
+          'NC',
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: 12,
+            letterSpacing: -0.2,
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: const Color(0xFFECFDF5),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFA7F3D0)),
+      ),
+      alignment: Alignment.center,
+      child: const Icon(Icons.payments_rounded, color: Color(0xFF059669), size: 18),
+    );
+  }
+
   Widget _buildPaymentSelector() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1027,7 +1082,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
             ),
             child: Row(
               children: [
-                Icon(pm['icon'] as IconData, color: pm['color'] as Color, size: 24),
+                _buildPaymentLogo(pm['id'] as String),
                 const SizedBox(width: 12),
                 Text(pm['name'] as String, style: TextStyle(
                   fontSize: 14,

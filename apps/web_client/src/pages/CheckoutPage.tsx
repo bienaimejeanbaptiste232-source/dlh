@@ -4,6 +4,7 @@ import { useCart, DELIVERY_FEE } from '../contexts/CartContext'
 import { createOrder, initMoncashPayment, verifyMoncashPayment } from '../lib/api'
 import { validateCustomerLocation, getActiveDeliveryZones, type ServiceArea } from '../lib/coverage'
 import { showToast } from '../lib/toast'
+import { PaymentLogo } from '../components/PaymentLogo'
 
 // Icons
 const IconMapPin = () => (
@@ -620,11 +621,7 @@ export default function CheckoutPage({
                 id="pay-moncash"
                 className={`payment-opt ${payMethod === 'moncash' ? 'selected' : ''}`}
                 onClick={() => setPayMethod('moncash')}>
-                <div className="payment-opt-icon" style={{ background: '#FFF3EB', color: '#FF6000' }}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={18} height={18}>
-        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
-      </svg>
-    </div>
+                <PaymentLogo method="MONCASH" size={36} />
                 <div className="payment-opt-info">
                   <div className="payment-opt-name">MonCash</div>
                   <div className="payment-opt-desc">Peman mobil Digicel — rapid & sekirize</div>
@@ -638,13 +635,7 @@ export default function CheckoutPage({
                 id="pay-cash"
                 className={`payment-opt ${payMethod === 'cash' ? 'selected' : ''}`}
                 onClick={() => setPayMethod('cash')}>
-                <div className="payment-opt-icon" style={{ background: '#F0FDF4', color: '#16A34A' }}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={18} height={18}>
-        <rect x="2" y="6" width="20" height="12" rx="2"/>
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M6 12h.01M18 12h.01"/>
-      </svg>
-    </div>
+                <PaymentLogo method="CASH_ON_DELIVERY" size={36} />
                 <div className="payment-opt-info">
                   <div className="payment-opt-name">Cash à la Livrezon</div>
                   <div className="payment-opt-desc">Peye lè livrezon an rive lakay ou</div>

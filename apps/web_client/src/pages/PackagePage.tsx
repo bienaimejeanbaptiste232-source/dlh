@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { createPackageDelivery, type PackageDelivery } from '../lib/api'
 import { generatePackagePin, parsePackageNotes, serializePackageNotes, type PackagePayer } from '../lib/packageMeta'
+import { PaymentLogo } from '../components/PaymentLogo'
 import {
   getActiveDeliveryZones,
   validateCustomerLocation,
@@ -751,6 +752,9 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
                     type="button"
                     onClick={() => setPaymentMethod(pm.id)}
                     style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
                       textAlign: 'left',
                       padding: '10px 12px',
                       borderRadius: 8,
@@ -759,8 +763,11 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
                       cursor: 'pointer',
                     }}
                   >
-                    <div style={{ fontWeight: 600, fontSize: '0.84rem', color: '#0F172A' }}>{pm.label}</div>
-                    <div style={{ fontSize: '0.71rem', color: '#64748B', marginTop: 1 }}>{pm.sub}</div>
+                    <PaymentLogo method={pm.id} size={32} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.84rem', color: '#0F172A' }}>{pm.label}</div>
+                      <div style={{ fontSize: '0.71rem', color: '#64748B', marginTop: 1 }}>{pm.sub}</div>
+                    </div>
                   </button>
                 )
               })}
