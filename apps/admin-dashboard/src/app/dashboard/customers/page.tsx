@@ -44,6 +44,7 @@ export default function CustomersPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [orderFilter, setOrderFilter] = useState<'ALL' | 'WITH_ORDERS' | 'NO_ORDERS'>('ALL');
+  const [sortBy, setSortBy] = useState<'recent' | 'orders_desc' | 'spent_desc' | 'name'>('recent');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   // Selected customer for modal / drawer
@@ -177,26 +178,33 @@ export default function CustomersPage() {
   const totalWalletBalances = customers.reduce((sum, c) => sum + (parseFloat(c.wallet?.balance as any) || 0), 0);
   const avgBasket = totalCustomerOrders > 0 ? (totalSpentAll / totalCustomerOrders).toFixed(0) : '0';
 
-  // Filtering
-  const filtered = customers.filter(c => {
-    const matchSearch =
-      !search ||
-      c.name.toLowerCase().includes(search.toLowerCase()) ||
-      c.phoneNumber.includes(search) ||
-      (c.email && c.email.toLowerCase().includes(search.toLowerCase()));
+  // Filtering & Sorting
+  const filtered = customers
+    .filter(c => {
+      const matchSearch =
+        !search ||
+        c.name.toLowerCase().includes(search.toLowerCase()) ||
+        c.phoneNumber.includes(search) ||
+        (c.email && c.email.toLowerCase().includes(search.toLowerCase()));
 
-    const matchStatus =
-      statusFilter === 'ALL' ||
-      (statusFilter === 'ACTIVE' && c.isActive) ||
-      (statusFilter === 'INACTIVE' && !c.isActive);
+      const matchStatus =
+        statusFilter === 'ALL' ||
+        (statusFilter === 'ACTIVE' && c.isActive) ||
+        (statusFilter === 'INACTIVE' && !c.isActive);
 
-    const matchOrder =
-      orderFilter === 'ALL' ||
-      (orderFilter === 'WITH_ORDERS' && c.ordersCount > 0) ||
-      (orderFilter === 'NO_ORDERS' && c.ordersCount === 0);
+      const matchOrder =
+        orderFilter === 'ALL' ||
+        (orderFilter === 'WITH_ORDERS' && c.ordersCount > 0) ||
+        (orderFilter === 'NO_ORDERS' && c.ordersCount === 0);
 
-    return matchSearch && matchStatus && matchOrder;
-  });
+      return matchSearch && matchStatus && matchOrder;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'orders_desc') return Number(b.ordersCount || 0) - Number(a.ordersCount || 0);
+      if (sortBy === 'spent_desc') return Number(b.totalSpent || 0) - Number(a.totalSpent || 0);
+      if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
 
   return (
     <div style={{ paddingBottom: 60 }}>
@@ -358,21 +366,22 @@ export default function CustomersPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {/* Statut filter */}
           <select
             value={statusFilter}
             onChange={(e: any) => setStatusFilter(e.target.value)}
             style={{
               background: 'var(--surface-2)',
-              color: '#fff',
+              color: 'var(--text-primary)',
               border: '1px solid var(--border-default)',
-              padding: '10px 14px',
+              padding: '9px 12px',
               borderRadius: 10,
+              fontSize: 13,
               cursor: 'pointer',
             }}
           >
-            <option value="ALL">Statut: Tout</option>
+            <option value="ALL">Estati: Tout</option>
             <option value="ACTIVE">Kliyan Aktif Sèlman</option>
             <option value="INACTIVE">Kliyan Bloke / Enaktif</option>
           </select>
@@ -383,10 +392,11 @@ export default function CustomersPage() {
             onChange={(e: any) => setOrderFilter(e.target.value)}
             style={{
               background: 'var(--surface-2)',
-              color: '#fff',
+              color: 'var(--text-primary)',
               border: '1px solid var(--border-default)',
-              padding: '10px 14px',
+              padding: '9px 12px',
               borderRadius: 10,
+              fontSize: 13,
               cursor: 'pointer',
             }}
           >
@@ -394,6 +404,30 @@ export default function CustomersPage() {
             <option value="WITH_ORDERS">Gen Kòmand Pase</option>
             <option value="NO_ORDERS">San Okenn Kòmand</option>
           </select>
+
+          {/* Sort */}
+          <select
+            value={sortBy}
+            onChange={(e: any) => setSortBy(e.target.value)}
+            style={{
+              background: 'var(--surface-2)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-default)',
+              padding: '9px 12px',
+              borderRadius: 10,
+              fontSize: 13,
+              cursor: 'pointer',
+            }}
+          >
+            <option value="recent">Pi resan an premye</option>
+            <option value="orders_desc">Plis kòmand an premye</option>
+            <option value="spent_desc">Plis depanse an premye</option>
+            <option value="name">Non A–Z</option>
+          </select>
+
+          <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+            {filtered.length} / {customers.length} kliyan
+          </span>
         </div>
       </div>
 

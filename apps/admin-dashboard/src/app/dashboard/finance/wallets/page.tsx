@@ -7,6 +7,8 @@ export default function WalletsPage() {
   const [wallets, setWallets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'FROZEN'>('ALL');
+  const [sortBy, setSortBy] = useState<'balance_desc' | 'balance_asc' | 'name'>('balance_desc');
 
   useEffect(() => {
     fetchWallets();
@@ -33,12 +35,25 @@ export default function WalletsPage() {
     }
   }
 
-  const filtered = wallets.filter(w => {
-    const q = searchTerm.toLowerCase();
-    const uName = `${w.user?.firstName || ''} ${w.user?.lastName || ''}`.toLowerCase();
-    const phone = (w.user?.phoneNumber || '').toLowerCase();
-    return uName.includes(q) || phone.includes(q) || w.id.includes(q);
-  });
+  const filtered = wallets
+    .filter(w => {
+      if (statusFilter === 'ACTIVE' && w.isFrozen) return false;
+      if (statusFilter === 'FROZEN' && !w.isFrozen) return false;
+      const q = searchTerm.toLowerCase();
+      if (!q) return true;
+      const uName = `${w.user?.firstName || ''} ${w.user?.lastName || ''}`.toLowerCase();
+      const phone = (w.user?.phoneNumber || '').toLowerCase();
+      return uName.includes(q) || phone.includes(q) || w.id.includes(q);
+    })
+    .sort((a, b) => {
+      if (sortBy === 'balance_asc') return Number(a.balance || 0) - Number(b.balance || 0);
+      if (sortBy === 'name') {
+        const na = `${a.user?.firstName || ''} ${a.user?.lastName || ''}`.trim();
+        const nb = `${b.user?.firstName || ''} ${b.user?.lastName || ''}`.trim();
+        return na.localeCompare(nb);
+      }
+      return Number(b.balance || 0) - Number(a.balance || 0);
+    });
 
   const totalBalance = wallets.reduce((s, w) => s + Number(w.balance || 0), 0);
   const frozenCount = wallets.filter(w => w.isFrozen).length;
@@ -115,8 +130,8 @@ export default function WalletsPage() {
           </div>
         </div>
 
-        {/* Search */}
-        <div style={{ marginBottom: 16 }}>
+        {/* Search, Filter & Sort */}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
           <input
             type="text"
             placeholder="Rechercher par nom d'utilisateur, téléphone ou ID..."
@@ -124,14 +139,36 @@ export default function WalletsPage() {
             onChange={e => setSearchTerm(e.target.value)}
             className="form-input"
             style={{
-              maxWidth: 400,
-              width: '100%',
-              padding: '10px 14px',
+              maxWidth: 360,
+              flex: '1 1 240px',
+              padding: '9px 14px',
               borderRadius: 8,
               border: '1px solid var(--border-subtle)',
               background: '#FFFFFF',
             }}
           />
+
+          <select
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'FROZEN')}
+            className="form-input"
+            style={{ fontSize: 12, padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-subtle)', background: '#FFFFFF' }}
+          >
+            <option value="ALL">Estati: Tout</option>
+            <option value="ACTIVE">Aktif Sèlman</option>
+            <option value="FROZEN">Glase (Frozen)</option>
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value as 'balance_desc' | 'balance_asc' | 'name')}
+            className="form-input"
+            style={{ fontSize: 12, padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-subtle)', background: '#FFFFFF' }}
+          >
+            <option value="balance_desc">Balans pi wo an premye</option>
+            <option value="balance_asc">Balans pi ba an premye</option>
+            <option value="name">Non A–Z</option>
+          </select>
         </div>
 
         {/* Wallets Table */}

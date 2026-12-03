@@ -21,6 +21,7 @@ export default function DriversPage() {
   const [loading, setLoading] = useState(true);
   const [filterTab, setFilterTab] = useState<'ALL' | 'ONLINE' | 'BUSY' | 'APPROVED' | 'PENDING'>('ALL');
   const [filterVehicle, setFilterVehicle] = useState('ALL');
+  const [sortBy, setSortBy] = useState<'online' | 'rating' | 'deliveries' | 'name'>('online');
   const [search, setSearch] = useState('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedDriver, setSelectedDriver] = useState<any | null>(null);
@@ -122,7 +123,7 @@ export default function DriversPage() {
 
   // Filtered drivers list
   const filtered = useMemo(() => {
-    return drivers.filter(d => {
+    const list = drivers.filter(d => {
       // Tab filter
       let matchTab = true;
       if (filterTab === 'ONLINE') {
@@ -155,7 +156,19 @@ export default function DriversPage() {
 
       return matchTab && matchVehicle && matchSearch;
     });
-  }, [drivers, filterTab, filterVehicle, search]);
+
+    list.sort((a, b) => {
+      if (sortBy === 'rating') return Number(b.rating || 0) - Number(a.rating || 0);
+      if (sortBy === 'deliveries') return Number(b.totalDeliveries || 0) - Number(a.totalDeliveries || 0);
+      if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+      const aOn = a.status === 'ONLINE' || a.status === 'AVAILABLE' ? 1 : 0;
+      const bOn = b.status === 'ONLINE' || b.status === 'AVAILABLE' ? 1 : 0;
+      if (aOn !== bOn) return bOn - aOn;
+      return Number(b.totalDeliveries || 0) - Number(a.totalDeliveries || 0);
+    });
+
+    return list;
+  }, [drivers, filterTab, filterVehicle, sortBy, search]);
 
   return (
     <>
@@ -310,11 +323,11 @@ export default function DriversPage() {
               }}
             >
               {[
-                { key: 'ALL', label: 'Tous', count: tabCounts.ALL },
-                { key: 'ONLINE', label: '🟢 En Ligne', count: tabCounts.ONLINE },
-                { key: 'BUSY', label: '🛵 En Course', count: tabCounts.BUSY },
-                { key: 'APPROVED', label: '✓ Approuvés', count: tabCounts.APPROVED },
-                { key: 'PENDING', label: '⏳ En Attente', count: tabCounts.PENDING },
+                { key: 'ALL', label: 'Tout', count: tabCounts.ALL },
+                { key: 'ONLINE', label: 'An Liy', count: tabCounts.ONLINE },
+                { key: 'BUSY', label: 'Nan Kous', count: tabCounts.BUSY },
+                { key: 'APPROVED', label: 'Apwouve', count: tabCounts.APPROVED },
+                { key: 'PENDING', label: 'An Atant', count: tabCounts.PENDING },
               ].map(tab => {
                 const isActive = filterTab === tab.key;
                 return (
@@ -371,14 +384,34 @@ export default function DriversPage() {
                   borderRadius: 8,
                   color: 'var(--text-primary)',
                   height: 36,
-                  flex: '1 1 140px',
+                  minWidth: 120,
+                }}
+              >
+                <option value="ALL">Tout veyikil</option>
+                <option value="MOTO">Moto</option>
+                <option value="VOITURE">Machin</option>
+                <option value="VELO">Bisiklèt</option>
+              </select>
+
+              <select
+                className="form-input"
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value as 'online' | 'rating' | 'deliveries' | 'name')}
+                style={{
+                  fontSize: 12,
+                  padding: '7px 10px',
+                  background: 'var(--surface-3)',
+                  borderColor: 'var(--border-subtle)',
+                  borderRadius: 8,
+                  color: 'var(--text-primary)',
+                  height: 36,
                   minWidth: 130,
                 }}
               >
-                <option value="ALL">🛵 Tous véhicules</option>
-                <option value="MOTO">🏍️ Moto</option>
-                <option value="VOITURE">🚗 Voiture</option>
-                <option value="VELO">🚲 Vélo</option>
+                <option value="online">An liy an premye</option>
+                <option value="rating">Pi bon nòt</option>
+                <option value="deliveries">Plis livrezon</option>
+                <option value="name">Non A–Z</option>
               </select>
 
               {/* Search input */}

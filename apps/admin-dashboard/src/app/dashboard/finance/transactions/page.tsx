@@ -7,6 +7,8 @@ export default function TransactionsPage() {
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>('ALL');
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'amount_desc'>('newest');
 
   useEffect(() => {
     fetchTx();
@@ -26,10 +28,24 @@ export default function TransactionsPage() {
     }
   }
 
-  const filtered = transactions.filter(t => {
-    if (filterType === 'ALL') return true;
-    return t.type === filterType;
-  });
+  const filtered = transactions
+    .filter(t => {
+      if (filterType !== 'ALL' && t.type !== filterType) return false;
+      const q = search.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        (t.reference || '').toLowerCase().includes(q) ||
+        (t.description || '').toLowerCase().includes(q) ||
+        (t.id || '').toLowerCase().includes(q) ||
+        (t.wallet?.user?.firstName || '').toLowerCase().includes(q) ||
+        (t.wallet?.user?.lastName || '').toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === 'oldest') return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+      if (sortBy === 'amount_desc') return Number(b.amount || 0) - Number(a.amount || 0);
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
 
   const totalCredits = transactions
     .filter(t => t.type === 'CREDIT')
@@ -110,28 +126,52 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        {/* Filter bar */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          {[
-            { id: 'ALL', label: 'Toutes les opérations' },
-            { id: 'CREDIT', label: '🟢 Crédits uniquement' },
-            { id: 'DEBIT', label: '🔴 Débits uniquement' },
-          ].map(f => (
-            <button
-              key={f.id}
-              onClick={() => setFilterType(f.id)}
-              className="btn btn-sm"
-              style={{
-                background: filterType === f.id ? 'var(--primary)' : 'var(--surface-2)',
-                color: filterType === f.id ? '#FFFFFF' : 'var(--text-secondary)',
-                border: '1px solid var(--border-subtle)',
-                fontWeight: 700,
-                fontSize: 12,
-              }}
+        {/* Filter, Sort & Search bar */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {[
+              { id: 'ALL', label: 'Tout operasyon' },
+              { id: 'CREDIT', label: 'Kredi (Antre)' },
+              { id: 'DEBIT', label: 'Debi (Sòti)' },
+            ].map(f => (
+              <button
+                key={f.id}
+                onClick={() => setFilterType(f.id)}
+                className="btn btn-sm"
+                style={{
+                  background: filterType === f.id ? 'var(--primary)' : 'var(--surface-2)',
+                  color: filterType === f.id ? '#FFFFFF' : 'var(--text-secondary)',
+                  border: '1px solid var(--border-subtle)',
+                  fontWeight: 700,
+                  fontSize: 12,
+                }}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <select
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value as 'newest' | 'oldest' | 'amount_desc')}
+              className="form-input"
+              style={{ fontSize: 12, padding: '7px 10px', borderRadius: 8, background: '#FFFFFF', border: '1px solid var(--border-subtle)' }}
             >
-              {f.label}
-            </button>
-          ))}
+              <option value="newest">Pi resan an premye</option>
+              <option value="oldest">Pi ansyen an premye</option>
+              <option value="amount_desc">Montan pi wo</option>
+            </select>
+
+            <input
+              type="text"
+              placeholder="Chèche referans, deskripsyon, non..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              className="form-input"
+              style={{ minWidth: 220, padding: '7px 12px', borderRadius: 8, background: '#FFFFFF', border: '1px solid var(--border-subtle)', fontSize: 12 }}
+            />
+          </div>
         </div>
 
         {/* Transactions Table */}

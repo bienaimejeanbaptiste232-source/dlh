@@ -90,6 +90,7 @@ export default function MerchantsPage() {
   const [search, setSearch] = useState('');
   const [selectedType, setSelectedType] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'VERIFIED'>('ALL');
+  const [sortBy, setSortBy] = useState<'pending_first' | 'name' | 'open_first' | 'newest'>('pending_first');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -131,22 +132,33 @@ export default function MerchantsPage() {
   const pendingMerchants = merchants.filter(m => !m.isVerified);
   const verifiedMerchants = merchants.filter(m => m.isVerified);
 
-  const filtered = merchants.filter(m => {
-    const matchType = selectedType === 'ALL' || m.type === selectedType;
-    const matchStatus =
-      statusFilter === 'ALL' ||
-      (statusFilter === 'PENDING' && !m.isVerified) ||
-      (statusFilter === 'VERIFIED' && m.isVerified);
-    const q = search.toLowerCase();
-    const matchSearch =
-      !q ||
-      m.name?.toLowerCase().includes(q) ||
-      m.address?.toLowerCase().includes(q) ||
-      m.phone?.includes(q) ||
-      m.owner?.firstName?.toLowerCase().includes(q) ||
-      m.owner?.lastName?.toLowerCase().includes(q);
-    return matchType && matchStatus && matchSearch;
-  });
+  const filtered = merchants
+    .filter(m => {
+      const matchType = selectedType === 'ALL' || m.type === selectedType;
+      const matchStatus =
+        statusFilter === 'ALL' ||
+        (statusFilter === 'PENDING' && !m.isVerified) ||
+        (statusFilter === 'VERIFIED' && m.isVerified);
+      const q = search.toLowerCase();
+      const matchSearch =
+        !q ||
+        m.name?.toLowerCase().includes(q) ||
+        m.address?.toLowerCase().includes(q) ||
+        m.phone?.includes(q) ||
+        m.owner?.firstName?.toLowerCase().includes(q) ||
+        m.owner?.lastName?.toLowerCase().includes(q);
+      return matchType && matchStatus && matchSearch;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'name') return (a.name || '').localeCompare(b.name || '');
+      if (sortBy === 'open_first') return (b.isOpen ? 1 : 0) - (a.isOpen ? 1 : 0);
+      if (sortBy === 'newest') return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+      // pending_first
+      const ap = a.isVerified ? 0 : 1;
+      const bp = b.isVerified ? 0 : 1;
+      if (ap !== bp) return bp - ap;
+      return (a.name || '').localeCompare(b.name || '');
+    });
 
   return (
     <>
@@ -329,19 +341,37 @@ export default function MerchantsPage() {
               ))}
             </div>
 
-            {/* Search */}
-            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <span style={{ position: 'absolute', left: 12, color: 'var(--text-muted)', pointerEvents: 'none' }}>
-                <IcSearch />
-              </span>
-              <input
-                type="text"
-                placeholder="Non, adrès, responsab, telefòn..."
+            {/* Sort & Search */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <select
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value as 'pending_first' | 'name' | 'open_first' | 'newest')}
                 className="form-input"
-                style={{ paddingLeft: 34, minWidth: 280, maxWidth: 340 }}
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-              />
+                style={{ fontSize: 12, padding: '7px 10px', minWidth: 150 }}
+              >
+                <option value="pending_first">An atant an premye</option>
+                <option value="newest">Pi resan an premye</option>
+                <option value="open_first">Ouvri an premye</option>
+                <option value="name">Non A–Z</option>
+              </select>
+
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <span style={{ position: 'absolute', left: 12, color: 'var(--text-muted)', pointerEvents: 'none' }}>
+                  <IcSearch />
+                </span>
+                <input
+                  type="text"
+                  placeholder="Non, adrès, responsab, telefòn..."
+                  className="form-input"
+                  style={{ paddingLeft: 34, minWidth: 240, maxWidth: 320 }}
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                />
+              </div>
+
+              <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+                {filtered.length} / {merchants.length}
+              </span>
             </div>
           </div>
 

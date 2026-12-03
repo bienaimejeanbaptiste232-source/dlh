@@ -32,6 +32,8 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [filterPayment, setFilterPayment] = useState('ALL');
+  const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'WEEK'>('ALL');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'total_desc' | 'total_asc'>('newest');
   const [search, setSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -128,7 +130,11 @@ export default function OrdersPage() {
 
   // Filtered orders list
   const filtered = useMemo(() => {
-    return orders.filter(o => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+
+    const list = orders.filter(o => {
       // Status filter
       let matchStatus = true;
       if (filterStatus === 'PENDING') {
@@ -141,6 +147,13 @@ export default function OrdersPage() {
         matchStatus = o.status === 'DELIVERED';
       } else if (filterStatus === 'CANCELLED') {
         matchStatus = o.status === 'CANCELLED';
+      }
+
+      // Date filter
+      if (dateFilter !== 'ALL' && o.createdAt) {
+        const ts = new Date(o.createdAt).getTime();
+        if (dateFilter === 'TODAY' && ts < startOfToday) return false;
+        if (dateFilter === 'WEEK' && ts < sevenDaysAgo) return false;
       }
 
       // Payment filter
@@ -162,7 +175,22 @@ export default function OrdersPage() {
 
       return matchStatus && matchPayment && matchSearch;
     });
-  }, [orders, filterStatus, filterPayment, search]);
+
+    list.sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+      }
+      if (sortBy === 'total_desc') {
+        return Number(b.totalAmount || 0) - Number(a.totalAmount || 0);
+      }
+      if (sortBy === 'total_asc') {
+        return Number(a.totalAmount || 0) - Number(b.totalAmount || 0);
+      }
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
+
+    return list;
+  }, [orders, filterStatus, filterPayment, dateFilter, sortBy, search]);
 
   return (
     <>
@@ -357,8 +385,47 @@ export default function OrdersPage() {
               })}
             </div>
 
-            {/* Right: Search & Payment filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', flex: '1 1 280px', justifyContent: 'flex-end' }}>
+            {/* Right: Date, Sort, Payment & Search */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', flex: '1 1 320px', justifyContent: 'flex-end' }}>
+              <select
+                className="form-input"
+                value={dateFilter}
+                onChange={e => setDateFilter(e.target.value as 'ALL' | 'TODAY' | 'WEEK')}
+                style={{
+                  fontSize: 12,
+                  padding: '6px 10px',
+                  background: 'var(--surface-3)',
+                  borderColor: 'var(--border-subtle)',
+                  borderRadius: 8,
+                  color: 'var(--text-primary)',
+                  height: 36,
+                }}
+              >
+                <option value="ALL">Tout Dat</option>
+                <option value="TODAY">Jodi a</option>
+                <option value="WEEK">7 Dènye Jou</option>
+              </select>
+
+              <select
+                className="form-input"
+                value={sortBy}
+                onChange={e => setSortBy(e.target.value as 'newest' | 'oldest' | 'total_desc' | 'total_asc')}
+                style={{
+                  fontSize: 12,
+                  padding: '6px 10px',
+                  background: 'var(--surface-3)',
+                  borderColor: 'var(--border-subtle)',
+                  borderRadius: 8,
+                  color: 'var(--text-primary)',
+                  height: 36,
+                }}
+              >
+                <option value="newest">Pi resan an premye</option>
+                <option value="oldest">Pi ansyen an premye</option>
+                <option value="total_desc">Montan pi wo</option>
+                <option value="total_asc">Montan pi ba</option>
+              </select>
+
               {/* Payment filter dropdown */}
               <select
                 className="form-input"
@@ -372,14 +439,13 @@ export default function OrdersPage() {
                   borderRadius: 8,
                   color: 'var(--text-primary)',
                   height: 36,
-                  flex: '1 1 140px',
                   minWidth: 130,
                 }}
               >
-                <option value="ALL">💳 Tous paiements</option>
-                <option value="MONCASH">🔴 MonCash</option>
-                <option value="NATCASH">🔵 Natcash</option>
-                <option value="CASH">🟡 Cash à livraison</option>
+                <option value="ALL">Tout peman</option>
+                <option value="MONCASH">MonCash</option>
+                <option value="NATCASH">Natcash</option>
+                <option value="CASH">Kach a livrezon</option>
               </select>
 
               {/* Search bar */}
