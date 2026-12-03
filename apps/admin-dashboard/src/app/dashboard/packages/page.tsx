@@ -196,6 +196,8 @@ export default function PackagesPage() {
   const [drivers, setDrivers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('ALL');
+  const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'WEEK'>('ALL');
+  const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'fee_desc' | 'fee_asc'>('newest');
   const [search, setSearch] = useState('');
   const [assignModalPkg, setAssignModalPkg] = useState<any | null>(null);
   const [detailPkg, setDetailPkg] = useState<any | null>(null);
@@ -380,7 +382,11 @@ export default function PackagesPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return packages.filter(p => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const sevenDaysAgo = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+
+    const list = packages.filter(p => {
       const st = (p.status || 'PENDING').toUpperCase();
       const matchStatus =
         filterStatus === 'ALL' ||
@@ -388,19 +394,50 @@ export default function PackagesPage() {
         (filterStatus === 'DRIVER_ASSIGNED' && st === 'ASSIGNED') ||
         (filterStatus === 'PICKED_UP' && st === 'IN_TRANSIT');
       if (!matchStatus) return false;
+
+      if (dateFilter !== 'ALL' && p.created_at) {
+        const ts = new Date(p.created_at).getTime();
+        if (dateFilter === 'TODAY' && ts < startOfToday) return false;
+        if (dateFilter === 'WEEK' && ts < sevenDaysAgo) return false;
+      }
+
       if (!q) return true;
       return (
         (p.order_number || '').toLowerCase().includes(q) ||
         (p.customer_name || '').toLowerCase().includes(q) ||
+        (p.customer_phone || '').toLowerCase().includes(q) ||
         (p.pickup_contact_name || '').toLowerCase().includes(q) ||
+        (p.pickup_contact_phone || '').toLowerCase().includes(q) ||
         (p.pickup_address || '').toLowerCase().includes(q) ||
         (p.dropoff_address || '').toLowerCase().includes(q) ||
         (p.recipient_name || '').toLowerCase().includes(q) ||
         (p.recipient_phone || '').toLowerCase().includes(q) ||
-        (p.courier_name || '').toLowerCase().includes(q)
+        (p.courier_name || '').toLowerCase().includes(q) ||
+        (p.courier_phone || '').toLowerCase().includes(q) ||
+        (p.package_description || '').toLowerCase().includes(q) ||
+        (p.notes || '').toLowerCase().includes(q)
       );
     });
-  }, [packages, filterStatus, search]);
+
+    list.sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+      }
+      if (sortBy === 'fee_desc') {
+        const fa = Number(a.delivery_fee || 0) + Number(a.service_fee ?? 50);
+        const fb = Number(b.delivery_fee || 0) + Number(b.service_fee ?? 50);
+        return fb - fa;
+      }
+      if (sortBy === 'fee_asc') {
+        const fa = Number(a.delivery_fee || 0) + Number(a.service_fee ?? 50);
+        const fb = Number(b.delivery_fee || 0) + Number(b.service_fee ?? 50);
+        return fa - fb;
+      }
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+
+    return list;
+  }, [packages, filterStatus, dateFilter, sortBy, search]);
 
   const sortedDrivers = useMemo(() => {
     const q = driverSearch.trim().toLowerCase();
@@ -617,40 +654,89 @@ export default function PackagesPage() {
             })}
           </div>
 
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            background: '#FFFFFF',
-            border: '1px solid #E2E8F0',
-            borderRadius: 8,
-            padding: '0 12px',
-            minWidth: 260,
-          }}>
-            <IconSearch size={14} color="#94A3B8" />
-            <input
-              type="text"
-              placeholder="Chèche #DLH-PKG, non, adrès, tel..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <select
+              value={dateFilter}
+              onChange={e => setDateFilter(e.target.value as 'ALL' | 'TODAY' | 'WEEK')}
+              aria-label="Filtre pa dat"
               style={{
-                border: 'none',
-                outline: 'none',
-                background: 'transparent',
-                color: '#0F172A',
-                fontSize: 13,
-                padding: '8px 0',
-                width: '100%',
+                height: 36,
+                padding: '0 10px',
+                borderRadius: 8,
+                border: '1px solid #E2E8F0',
+                background: '#FFFFFF',
+                color: '#334155',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
               }}
-            />
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', display: 'flex' }}
-              >
-                <IconX size={13} />
-              </button>
-            )}
+            >
+              <option value="ALL">Tout Dat</option>
+              <option value="TODAY">Jodi a</option>
+              <option value="WEEK">7 Dènye Jou</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value as 'newest' | 'oldest' | 'fee_desc' | 'fee_asc')}
+              aria-label="Klase pa"
+              style={{
+                height: 36,
+                padding: '0 10px',
+                borderRadius: 8,
+                border: '1px solid #E2E8F0',
+                background: '#FFFFFF',
+                color: '#334155',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="newest">Pi resan an premye</option>
+              <option value="oldest">Pi ansyen an premye</option>
+              <option value="fee_desc">Pri pi wo an premye</option>
+              <option value="fee_asc">Pri pi ba an premye</option>
+            </select>
+
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              background: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: 8,
+              padding: '0 12px',
+              minWidth: 250,
+            }}>
+              <IconSearch size={14} color="#94A3B8" />
+              <input
+                type="text"
+                placeholder="Chèche #DLH-PKG, non, adrès, tel, livrè..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                style={{
+                  border: 'none',
+                  outline: 'none',
+                  background: 'transparent',
+                  color: '#0F172A',
+                  fontSize: 13,
+                  padding: '8px 0',
+                  width: '100%',
+                }}
+              />
+              {search && (
+                <button
+                  onClick={() => setSearch('')}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', display: 'flex' }}
+                >
+                  <IconX size={13} />
+                </button>
+              )}
+            </div>
+
+            <span style={{ fontSize: 12, color: '#64748B', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>
+              {filtered.length} / {packages.length} koli
+            </span>
           </div>
         </div>
 
@@ -676,12 +762,11 @@ export default function PackagesPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
-                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Koli</th>
-                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Trajè (Ramase &rarr; Livre)</th>
-                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Kontni</th>
-                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Livrè</th>
-                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Frè</th>
-                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Estati</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Kòmand & Lè</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Estati & Livrè</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Trajè (Ramasaj &rarr; Livrezon)</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Kontni & PIN</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Frè & Peman</th>
                     <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 600, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', textAlign: 'right' }}>Aksyon</th>
                   </tr>
                 </thead>
@@ -690,15 +775,17 @@ export default function PackagesPage() {
                     const st = (pkg.status || 'PENDING').toUpperCase();
                     const meta = STATUS_META[st] || { label: st, color: '#475569', bg: '#F1F5F9', border: '#E2E8F0' };
                     const total = Number(pkg.delivery_fee || 0) + Number(pkg.service_fee ?? 50);
+                    const pMeta = parsePackageNotes(pkg.notes);
                     return (
                       <tr
                         key={pkg.id}
                         onClick={() => openDetail(pkg)}
                         style={{ borderBottom: '1px solid #F1F5F9', verticalAlign: 'top', cursor: 'pointer' }}
                       >
+                        {/* 1. Kòmand & Lè */}
                         <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                           <div style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 13, color: '#0F172A' }}>
-                            {pkg.order_number}
+                            #{pkg.order_number}
                           </div>
                           <div style={{ fontSize: 11, color: '#64748B', marginTop: 3 }}>
                             {pkg.created_at
@@ -710,9 +797,49 @@ export default function PackagesPage() {
                                 })
                               : ''}
                           </div>
+                          {pMeta.pickupTime && (
+                            <div style={{ marginTop: 5 }}>
+                              <span style={{ fontSize: 10, fontWeight: 600, padding: '2px 6px', borderRadius: 4, background: '#EFF6FF', color: '#1D4ED8' }}>
+                                Ramasaj: {pMeta.pickupTime}
+                              </span>
+                            </div>
+                          )}
                         </td>
 
-                        <td style={{ padding: '14px 16px', minWidth: 260, maxWidth: 340 }}>
+                        {/* 2. Estati & Livrè */}
+                        <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              background: meta.bg,
+                              color: meta.color,
+                              border: `1px solid ${meta.border}`,
+                              padding: '3px 9px',
+                              borderRadius: 6,
+                              fontSize: 11,
+                              fontWeight: 600,
+                              marginBottom: 6,
+                            }}
+                          >
+                            {meta.label}
+                          </span>
+                          <div style={{ fontSize: 12 }}>
+                            {pkg.courier_name ? (
+                              <div>
+                                <div style={{ fontWeight: 600, color: '#0F172A' }}>{pkg.courier_name}</div>
+                                <div style={{ color: '#64748B', fontSize: 11, marginTop: 1, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <IconPhone size={10} color="#94A3B8" />
+                                  <span>{pkg.courier_phone}</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <span style={{ color: '#94A3B8', fontSize: 11, fontStyle: 'italic' }}>Livrè poko asiyen</span>
+                            )}
+                          </div>
+                        </td>
+
+                        {/* 3. Trajè (Ramasaj -> Livrezon) */}
+                        <td style={{ padding: '14px 16px', minWidth: 250, maxWidth: 330 }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                               <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#EA580C', marginTop: 5, flexShrink: 0 }} />
@@ -742,56 +869,29 @@ export default function PackagesPage() {
                           </div>
                         </td>
 
+                        {/* 4. Kontni & PIN */}
                         <td style={{ padding: '14px 16px', fontSize: 12, maxWidth: 220 }}>
-                          {(() => {
-                            const pMeta = parsePackageNotes(pkg.notes);
-                            return (
-                              <>
-                                <div style={{ fontWeight: 600, color: '#0F172A' }}>
-                                  {pkg.package_description || pkg.package_size || 'Koli'}
-                                </div>
-                                <div style={{ color: '#64748B', marginTop: 2 }}>
-                                  {pkg.package_size}{pkg.estimated_weight ? ` • ${pkg.estimated_weight}` : ''}
-                                </div>
-                                <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 4 }}>
-                                  <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 6px', borderRadius: 4, background: '#F1F5F9', color: '#334155' }}>
-                                    {pMeta.payer === 'RECEIVER' ? 'Destinatè ap peye' : 'Ekspeditè ap peye'}
-                                  </span>
-                                  {pMeta.pickupTime && (
-                                    <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 6px', borderRadius: 4, background: '#EFF6FF', color: '#1D4ED8' }}>
-                                      Lè: {pMeta.pickupTime}
-                                    </span>
-                                  )}
-                                  {pMeta.pin && (
-                                    <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: '#FFF7ED', color: '#C2410C', fontFamily: 'monospace' }}>
-                                      PIN: {pMeta.pin}
-                                    </span>
-                                  )}
-                                </div>
-                                {pMeta.clientNotes && (
-                                  <div style={{ color: '#B45309', marginTop: 4, fontSize: 11 }}>
-                                    Nòt: {pMeta.clientNotes}
-                                  </div>
-                                )}
-                              </>
-                            );
-                          })()}
-                        </td>
-
-                        <td style={{ padding: '14px 16px', fontSize: 12, whiteSpace: 'nowrap' }}>
-                          {pkg.courier_name ? (
-                            <div>
-                              <div style={{ fontWeight: 600, color: '#0F172A' }}>{pkg.courier_name}</div>
-                              <div style={{ color: '#64748B', marginTop: 2, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                                <IconPhone size={11} color="#94A3B8" />
-                                <span>{pkg.courier_phone}</span>
-                              </div>
+                          <div style={{ fontWeight: 600, color: '#0F172A' }}>
+                            {pkg.package_description || pkg.package_size || 'Koli'}
+                          </div>
+                          <div style={{ color: '#64748B', marginTop: 2 }}>
+                            {pkg.package_size}{pkg.estimated_weight ? ` • ${pkg.estimated_weight}` : ''}
+                          </div>
+                          {pMeta.pin && (
+                            <div style={{ marginTop: 4 }}>
+                              <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: '#FFF7ED', color: '#C2410C', fontFamily: 'monospace' }}>
+                                PIN: {pMeta.pin}
+                              </span>
                             </div>
-                          ) : (
-                            <span style={{ color: '#94A3B8', fontStyle: 'italic' }}>Poko asiyen</span>
+                          )}
+                          {pMeta.clientNotes && (
+                            <div style={{ color: '#B45309', marginTop: 4, fontSize: 11 }}>
+                              Nòt: {pMeta.clientNotes}
+                            </div>
                           )}
                         </td>
 
+                        {/* 5. Frè & Peman */}
                         <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                           <div style={{ fontWeight: 700, fontSize: 13, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
                             {total.toLocaleString()} HTG
@@ -799,23 +899,11 @@ export default function PackagesPage() {
                           <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
                             {pkg.payment_method === 'CASH_ON_DELIVERY' ? 'Kach' : pkg.payment_method || 'Kach'}
                           </div>
-                        </td>
-
-                        <td style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              background: meta.bg,
-                              color: meta.color,
-                              border: `1px solid ${meta.border}`,
-                              padding: '3px 9px',
-                              borderRadius: 6,
-                              fontSize: 11,
-                              fontWeight: 600,
-                            }}
-                          >
-                            {meta.label}
-                          </span>
+                          <div style={{ marginTop: 4 }}>
+                            <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 6px', borderRadius: 4, background: '#F1F5F9', color: '#334155' }}>
+                              {pMeta.payer === 'RECEIVER' ? 'Destinatè ap peye' : 'Ekspeditè ap peye'}
+                            </span>
+                          </div>
                         </td>
 
                         <td
