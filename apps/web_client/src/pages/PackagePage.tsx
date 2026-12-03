@@ -361,107 +361,116 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
 
   // ─── Success screen ───────────────────────────────────────────
   if (createdPkg) {
+    const meta = parsePackageNotes(createdPkg.notes)
+    const totalAmount = Math.round(Number(createdPkg.delivery_fee || 0) + Number(createdPkg.service_fee ?? DEFAULT_SERVICE_FEE))
+    const trackUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/track/${createdPkg.order_number}`
+      : `/track/${createdPkg.order_number}`
+    const shareMsg = `Bonjou! Men nimewo kòmand Delivery Lakay ou a: #${createdPkg.order_number}.${meta.pin ? `\nKòd PIN sekirite: ${meta.pin}` : ''}\nOu ka swiv livrezon an dirèkteman (san kont) sou: ${trackUrl}`
+
     return (
-      <div className="page" style={{ maxWidth: 640, margin: '24px auto', padding: '0 16px 64px' }}>
+      <div className="page" style={{ maxWidth: 580, margin: '28px auto', padding: '0 16px 64px' }}>
         <div style={{
-          background: '#FFFFFF', borderRadius: 20, padding: 32,
-          border: '1px solid #E2E8F0', boxShadow: '0 12px 35px rgba(15,23,42,0.08)', textAlign: 'center',
+          background: '#FFFFFF',
+          borderRadius: 12,
+          padding: 28,
+          border: '1px solid #E2E8F0',
         }}>
-          <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#D1FAE5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} width={38} height={38}><polyline points="20 6 9 17 4 12" /></svg>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <div style={{
+              width: 40, height: 40, borderRadius: 10,
+              background: '#ECFDF5', border: '1px solid #A7F3D0', color: '#059669',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+            }}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} width={20} height={20}><polyline points="20 6 9 17 4 12" /></svg>
+            </div>
+            <div>
+              <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0F172A', margin: 0 }}>Demann Pake Anrejistre</h1>
+              <p style={{ color: '#64748B', fontSize: '0.84rem', margin: '2px 0 0' }}>
+                Yon livrè ap pase pran pake a epi livre l nan Cap-Haïtien.
+              </p>
+            </div>
           </div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#059669', margin: '0 0 8px' }}>Demann Pake Voye!</h1>
-          <p style={{ color: '#64748B', fontSize: '0.9rem', margin: '0 0 22px' }}>
-            Ekip nou an resevwa demann lan. Yon livrè ap pase chèche pake a epi al livre l nan Cap-Haïtien.
-          </p>
-          <div style={{ background: '#FFF3EB', borderRadius: 14, padding: 18, textAlign: 'left', marginBottom: 24, border: '1px solid rgba(255,96,0,0.2)' }}>
+
+          <div style={{ background: '#F8FAFC', borderRadius: 10, padding: 16, marginBottom: 18, border: '1px solid #E2E8F0' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
               <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Nimewo Pake</span>
-              <span style={{ fontWeight: 900, color: '#FF6000', fontFamily: 'monospace', fontSize: '0.95rem' }}>{createdPkg.order_number}</span>
+              <span style={{ fontWeight: 700, color: '#0F172A', fontFamily: 'monospace', fontSize: '0.92rem' }}>#{createdPkg.order_number}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+              <span style={{ color: '#64748B', fontSize: '0.82rem', flexShrink: 0 }}>Ramasaj</span>
+              <span style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.82rem', textAlign: 'right' }}>{createdPkg.pickup_address}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+              <span style={{ color: '#64748B', fontSize: '0.82rem', flexShrink: 0 }}>Destinasyon</span>
+              <span style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.82rem', textAlign: 'right' }}>{createdPkg.dropoff_address}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Ramasaj</span>
-              <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.82rem' }}>{createdPkg.pickup_address}</span>
+              <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Ki Moun k ap Peye</span>
+              <span style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.82rem' }}>
+                {meta.payer === 'RECEIVER' ? 'Destinatè a (lè pake a rive)' : 'Ekspeditè a (lè livrè a pran l)'}
+              </span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Destinasyon</span>
-              <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.82rem' }}>{createdPkg.dropoff_address}</span>
-            </div>
-            {(() => {
-              const meta = parsePackageNotes(createdPkg.notes)
-              return (
-                <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Ki Moun k ap Peye</span>
-                    <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.82rem' }}>
-                      {meta.payer === 'RECEIVER' ? 'Destinatè a (lè pake a rive)' : 'Ekspeditè a (lè livrè a pran l)'}
-                    </span>
-                  </div>
-                  {meta.pin && (
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      background: '#FFFFFF',
-                      border: '1px dashed #FF6000',
-                      borderRadius: 10,
-                      padding: '8px 12px',
-                      marginBottom: 8,
-                    }}>
-                      <span style={{ color: '#0F172A', fontSize: '0.82rem', fontWeight: 700 }}>
-                        Kòd PIN Sekirite (ba destinatè a)
-                      </span>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 900, fontSize: '1.1rem', color: '#FF6000', letterSpacing: 3 }}>
-                        {meta.pin}
-                      </span>
-                    </div>
-                  )}
-                </>
-              )
-            })()}
-            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid rgba(255,96,0,0.15)' }}>
-              <span style={{ fontWeight: 800, color: '#0F172A', fontSize: '0.88rem' }}>Total Frè Kourye</span>
-              <span style={{ fontWeight: 900, color: '#FF6000', fontSize: '1rem' }}>
-                {Math.round(Number(createdPkg.delivery_fee || 0) + Number(createdPkg.service_fee ?? DEFAULT_SERVICE_FEE)).toLocaleString('fr-HT')} HTG
+            {meta.pin && (
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                background: '#FFFFFF',
+                border: '1px solid #CBD5E1',
+                borderRadius: 8,
+                padding: '8px 12px',
+                marginBottom: 8,
+              }}>
+                <span style={{ color: '#334155', fontSize: '0.82rem', fontWeight: 600 }}>
+                  Kòd PIN Sekirite (pou destinatè a)
+                </span>
+                <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: '1.05rem', color: '#0F172A', letterSpacing: 2 }}>
+                  {meta.pin}
+                </span>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 10, borderTop: '1px solid #E2E8F0' }}>
+              <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.88rem' }}>Total Frè Kourye</span>
+              <span style={{ fontWeight: 700, color: '#0F172A', fontSize: '1rem', fontVariantNumeric: 'tabular-nums' }}>
+                {totalAmount.toLocaleString('fr-HT')} HTG
               </span>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             <button
               type="button"
               onClick={() => {
-                const trackUrl = typeof window !== 'undefined'
-                  ? `${window.location.origin}/track/${createdPkg.order_number}`
-                  : `/track/${createdPkg.order_number}`
-                const msg = `Bonjou! Men nimewo kòmand Delivery Lakay ou a: #${createdPkg.order_number}.\nOu ka swiv livrezon an dirèkteman (san kont) sou: ${trackUrl}`
-                navigator.clipboard.writeText(msg)
+                navigator.clipboard.writeText(shareMsg)
                 showToast('Mesaj ak nimewo kòmand lan kopye!', 'success')
               }}
-              style={{ background: '#0F172A', color: '#FFFFFF', border: 'none', borderRadius: 12, padding: '11px 18px', fontWeight: 700, fontSize: '0.88rem', cursor: 'pointer' }}
+              style={{ flex: 1, minWidth: 160, background: '#FFFFFF', color: '#0F172A', border: '1px solid #CBD5E1', borderRadius: 8, padding: '10px 14px', fontWeight: 600, fontSize: '0.84rem', cursor: 'pointer' }}
             >
               Kopye Mesaj & Nimewo
             </button>
             <a
-              href={`https://wa.me/?text=${encodeURIComponent(`Bonjou! Men nimewo kòmand Delivery Lakay ou a: #${createdPkg.order_number}.\nOu ka swiv livrezon an dirèkteman (san kont) sou: ${typeof window !== 'undefined' ? `${window.location.origin}/track/${createdPkg.order_number}` : `/track/${createdPkg.order_number}`}`)}`}
+              href={`https://wa.me/?text=${encodeURIComponent(shareMsg)}`}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ background: '#059669', color: '#FFFFFF', borderRadius: 12, padding: '11px 18px', fontWeight: 700, fontSize: '0.88rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+              style={{ flex: 1, minWidth: 160, background: '#059669', color: '#FFFFFF', borderRadius: 8, padding: '10px 14px', fontWeight: 600, fontSize: '0.84rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
               Pataje sou WhatsApp
             </a>
           </div>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button onClick={onGoOrders} style={{ background: '#FF6000', color: '#FFFFFF', border: 'none', borderRadius: 12, padding: '12px 22px', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer' }}>
-              Swivi Pake Mwen Yo →
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button onClick={onGoOrders} style={{ flex: 1, background: '#0F172A', color: '#FFFFFF', border: 'none', borderRadius: 8, padding: '11px 16px', fontWeight: 600, fontSize: '0.88rem', cursor: 'pointer' }}>
+              Swiv Pake Mwen Yo
             </button>
             <button
               onClick={() => { setCreatedPkg(null); setPickupAddress(''); setPickupStreet(''); setPickupStreetSearch(''); setDropoffAddress(''); setDropoffStreet(''); setDropoffStreetSearch(''); setDescription(''); setNotes('') }}
-              style={{ background: '#FFFFFF', color: '#0F172A', border: '1px solid #E2E8F0', borderRadius: 12, padding: '12px 18px', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}
+              style={{ background: '#FFFFFF', color: '#334155', border: '1px solid #CBD5E1', borderRadius: 8, padding: '11px 14px', fontWeight: 600, fontSize: '0.86rem', cursor: 'pointer' }}
             >
-              Voye yon Lòt Pake
+              Voye yon Lòt
             </button>
-            <button onClick={onGoHome} style={{ background: '#F8FAFC', color: '#64748B', border: '1px solid #E2E8F0', borderRadius: 12, padding: '12px 18px', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>
-              Tounen Akèy
+            <button onClick={onGoHome} style={{ background: '#F8FAFC', color: '#64748B', border: '1px solid #E2E8F0', borderRadius: 8, padding: '11px 14px', fontWeight: 600, fontSize: '0.86rem', cursor: 'pointer' }}>
+              Akèy
             </button>
           </div>
         </div>
@@ -471,44 +480,33 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
 
   return (
     <div className="page" style={{ maxWidth: 820, margin: '0 auto', padding: '16px 16px 72px' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+      {/* Clean Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, gap: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <button onClick={onGoHome} aria-label="Tounen nan Akèy" style={{ background: '#FFFFFF', borderRadius: 10, width: 40, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #E2E8F0', cursor: 'pointer', fontWeight: 800 }}>←</button>
+          <button onClick={onGoHome} aria-label="Tounen nan Akèy" style={{ background: '#FFFFFF', borderRadius: 8, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #E2E8F0', cursor: 'pointer', fontWeight: 700, color: '#0F172A' }}>←</button>
           <div>
-            <h1 style={{ fontSize: '1.4rem', fontWeight: 900, margin: 0, color: '#0F172A' }}>Voye yon Pake · Sèvis Kourye</h1>
-            <div style={{ fontSize: '0.82rem', color: '#64748B' }}>Livrè nou yo pase chèche pake a lakay ou epi al livre l nan Cap-Haïtien</div>
+            <h1 style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0, color: '#0F172A' }}>Voye yon Pake</h1>
+            <div style={{ fontSize: '0.82rem', color: '#64748B', marginTop: 2 }}>
+              Ramasaj ak livrezon nan Cap-Haïtien (30–60 minit)
+            </div>
           </div>
         </div>
-        <button type="button" onClick={onGoOrders} style={{ background: '#FFF3EB', color: '#FF6000', border: '1px solid rgba(255,96,0,0.3)', borderRadius: 10, padding: '8px 14px', fontSize: '0.8rem', fontWeight: 800, cursor: 'pointer' }}>
-          Wè Pake Mwen Yo
+        <button type="button" onClick={onGoOrders} style={{ background: '#FFFFFF', color: '#0F172A', border: '1px solid #CBD5E1', borderRadius: 8, padding: '8px 14px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}>
+          Pake Mwen Yo
         </button>
       </div>
 
-      {/* Hero banner */}
-      <div style={{ background: 'linear-gradient(135deg, #FF6000 0%, #FF8A00 100%)', borderRadius: 16, padding: '18px 22px', color: '#FFFFFF', marginBottom: 22, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, boxShadow: '0 8px 24px rgba(255,96,0,0.25)' }}>
-        <div>
-          <div style={{ fontSize: '0.72rem', fontWeight: 900, letterSpacing: '0.8px', textTransform: 'uppercase', opacity: 0.9 }}>NOUVO SÈVIS KOURYE DELIVERY LAKAY</div>
-          <div style={{ fontSize: '1.2rem', fontWeight: 900, marginTop: 4 }}>Nou pase chèche pake w nan 30-60 minit!</div>
-          <div style={{ fontSize: '0.82rem', opacity: 0.92, marginTop: 2 }}>Dokiman, kolis, bwat, rad, aparèy — tout livre rapid ak sekirite nan Okap.</div>
-        </div>
-        <div style={{ display: 'flex', gap: 8, fontSize: '0.75rem', fontWeight: 800 }}>
-          <span style={{ background: 'rgba(255,255,255,0.2)', padding: '5px 10px', borderRadius: 20 }}>Swivi an dirèk</span>
-          <span style={{ background: 'rgba(255,255,255,0.2)', padding: '5px 10px', borderRadius: 20 }}>Garanti 100%</span>
-        </div>
-      </div>
-
-      {/* Auth banner — shown when NOT logged in */}
+      {/* Auth notice — shown when NOT logged in */}
       {!user && (
-        <div style={{ background: '#FFF3EB', border: '1px solid rgba(255,96,0,0.3)', borderRadius: 10, padding: '10px 14px', marginBottom: 18, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="#FF6000" strokeWidth={2} width={18} height={18}><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
-          <span style={{ color: '#92400E', fontSize: '0.85rem', flex: 1 }}>
-            Konekte oswa enskri pou ka voye yon pake. Ou ka ranpli fòm nan anvan.
+        <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: '10px 14px', marginBottom: 18, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth={2} width={17} height={17}><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+          <span style={{ color: '#334155', fontSize: '0.84rem', flex: 1 }}>
+            Konekte pou finalize demann lan. Ou ka ranpli fòm nan anvan.
           </span>
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('dlh:navigate', { detail: { page: 'auth', returnTo: 'package' } }))}
-            style={{ background: '#FF6000', color: 'white', border: 'none', borderRadius: 6, padding: '4px 10px', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer' }}
+            style={{ background: '#0F172A', color: '#FFFFFF', border: 'none', borderRadius: 7, padding: '6px 12px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
           >
             Konekte
           </button>
@@ -709,26 +707,26 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
               {PAYMENT_METHODS.map(pm => {
                 const active = paymentMethod === pm.id
                 return (
-                  <button key={pm.id} type="button" onClick={() => setPaymentMethod(pm.id)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 10, border: active ? '2px solid #FF6000' : '1px solid #E2E8F0', background: active ? '#FFF3EB' : '#FFFFFF', cursor: 'pointer' }}>
-                    <div style={{ fontWeight: 800, fontSize: '0.86rem', color: active ? '#FF6000' : '#0F172A' }}>{pm.label}</div>
+                  <button key={pm.id} type="button" onClick={() => setPaymentMethod(pm.id)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: active ? '2px solid #0F172A' : '1px solid #E2E8F0', background: active ? '#F8FAFC' : '#FFFFFF', cursor: 'pointer' }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.86rem', color: '#0F172A' }}>{pm.label}</div>
                     <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{pm.sub}</div>
                   </button>
                 )
               })}
             </div>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Nòt espesyal pou livrè a (opsyonèl)</label>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: 4 }}>Nòt espesyal pou livrè a (opsyonèl)</label>
             <textarea
               rows={2}
               placeholder="Egz: Rele mwen 10 minit anvan ou rive..."
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: '0.88rem', fontFamily: 'inherit' }}
+              style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.88rem', fontFamily: 'inherit' }}
             />
           </div>
 
-          <div style={{ background: '#FFF3EB', borderRadius: 16, padding: 18, border: '1px solid rgba(255,96,0,0.3)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+          <div style={{ background: '#FFFFFF', borderRadius: 12, padding: 18, border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div>
-              <h2 style={{ fontSize: '1rem', fontWeight: 900, margin: '0 0 12px', color: '#FF6000' }}>Rezime Tarif Kourye</h2>
+              <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 12px', color: '#0F172A' }}>Rezime Tarif Kourye</h2>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: 6, color: '#475569' }}>
                 <span>
                   {customRoutePrice !== null
@@ -737,37 +735,37 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
                       ? `Distans (${distanceKm.toFixed(2)} km)`
                       : `Zòn (${pickupZone} → ${dropoffZone})`}
                 </span>
-                <strong style={{ color: '#0F172A' }}>{effectiveBaseFee} HTG</strong>
+                <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{effectiveBaseFee} HTG</strong>
               </div>
               {distanceKm !== null && pricingMode === 'zone_flat' && customRoutePrice === null && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: 6, color: '#64748B' }}>
                   <span>Distans estime ({pickupStreet} → {dropoffStreet})</span>
-                  <span>{distanceKm.toFixed(2)} km</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{distanceKm.toFixed(2)} km</span>
                 </div>
               )}
               {sizeSurcharge > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: 6, color: '#475569' }}>
                   <span>Sipleman ({sizeLabel})</span>
-                  <strong style={{ color: '#0F172A' }}>+{sizeSurcharge} HTG</strong>
+                  <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>+{sizeSurcharge} HTG</strong>
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: 10, color: '#475569' }}>
                 <span>Frè sèvis platfòm</span>
-                <strong style={{ color: '#0F172A' }}>{serviceFee} HTG</strong>
+                <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{serviceFee} HTG</strong>
               </div>
-              <div style={{ height: 1, background: 'rgba(255,96,0,0.2)', margin: '10px 0' }} />
+              <div style={{ height: 1, background: '#E2E8F0', margin: '10px 0' }} />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <span style={{ fontWeight: 900, color: '#0F172A' }}>TOTAL POU PEYE</span>
-                <span style={{ fontWeight: 900, fontSize: '1.35rem', color: '#FF6000' }}>{totalFee.toLocaleString('fr-HT')} HTG</span>
+                <span style={{ fontWeight: 700, color: '#0F172A' }}>Total pou Peye</span>
+                <span style={{ fontWeight: 700, fontSize: '1.25rem', color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{totalFee.toLocaleString('fr-HT')} HTG</span>
               </div>
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              style={{ width: '100%', height: 50, background: '#FF6000', color: '#FFFFFF', border: 'none', borderRadius: 12, fontWeight: 900, fontSize: '0.95rem', cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
+              style={{ width: '100%', height: 46, background: '#0F172A', color: '#FFFFFF', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: '0.92rem', cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
             >
-              {submitting ? 'Ap voye demann lan...' : 'Voye Livrè Vin Chèche Pake a →'}
+              {submitting ? 'Ap voye demann lan...' : 'Konfime & Voye Livrè'}
             </button>
           </div>
         </div>
