@@ -914,6 +914,10 @@ export default function OrdersPage({
                     <div><strong>Kontni:</strong> {item.package_description || item.package_size}</div>
                     <div><strong>Ramasaj:</strong> {item.pickup_address}</div>
                     <div><strong>Destinasyon:</strong> {item.dropoff_address}</div>
+                    {pMeta.pickupTime && <div><strong>Lè Ramasaj:</strong> {pMeta.pickupTime}</div>}
+                    {item.created_at && (
+                      <div><strong>Kreye le:</strong> {new Date(item.created_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+                    )}
                     <div>
                       <strong>Peman:</strong>{' '}
                       {pMeta.payer === 'RECEIVER' ? 'Destinatè a ap peye lè l rive' : 'Ekspeditè a ap peye lè livrè a pran l'}
@@ -1082,9 +1086,16 @@ export default function OrdersPage({
                 return (
                   <div key={pkg.id} className="order-card" style={{ padding: '16px 18px' }}>
                     <div className="order-card-header" style={{ marginBottom: 10 }}>
-                      <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#0F172A' }}>
-                        #{pkg.order_number}
-                      </span>
+                      <div>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#0F172A' }}>
+                          #{pkg.order_number}
+                        </span>
+                        {pkg.created_at && (
+                          <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: 2 }}>
+                            {new Date(pkg.created_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                        )}
+                      </div>
                       <span style={{
                         background: `${stColor}18`, color: stColor,
                         padding: '4px 10px', borderRadius: 20, fontSize: '0.75rem', fontWeight: 800,
@@ -1108,6 +1119,11 @@ export default function OrdersPage({
                           <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: '#F1F5F9', color: '#334155' }}>
                             {pMeta.payer === 'RECEIVER' ? 'Destinatè ap peye' : 'Ekspeditè ap peye'}
                           </span>
+                          {pMeta.pickupTime && (
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '2px 8px', borderRadius: 6, background: '#EFF6FF', color: '#1D4ED8' }}>
+                              Ramasaj: {pMeta.pickupTime}
+                            </span>
+                          )}
                           {pMeta.pin && (
                             <span style={{ fontSize: '0.72rem', fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: '#FFF7ED', color: '#C2410C', fontFamily: 'monospace' }}>
                               PIN: {pMeta.pin}

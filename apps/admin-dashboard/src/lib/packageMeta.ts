@@ -9,6 +9,7 @@ export interface ParsedPackageMeta {
   clientNotes: string;
   pin: string | null;
   payer: PackagePayer;
+  pickupTime: string;
   adminNote: string;
   history: PackageHistoryEntry[];
 }
@@ -21,6 +22,7 @@ export function parsePackageNotes(raw?: string | null): ParsedPackageMeta {
   const text = raw || '';
   let pin: string | null = null;
   let payer: PackagePayer = 'SENDER';
+  let pickupTime = '';
   let adminNote = '';
   const history: PackageHistoryEntry[] = [];
 
@@ -37,6 +39,11 @@ export function parsePackageNotes(raw?: string | null): ParsedPackageMeta {
     const payerMatch = trimmed.match(/^\[PEYE:(EKSPEDITE|DESTINATE)\]$/);
     if (payerMatch) {
       payer = payerMatch[1] === 'DESTINATE' ? 'RECEIVER' : 'SENDER';
+      continue;
+    }
+    const timeMatch = trimmed.match(/^\[LE:(.*)\]$/);
+    if (timeMatch) {
+      pickupTime = timeMatch[1].trim();
       continue;
     }
     const adminMatch = trimmed.match(/^\[ADMIN:(.*)\]$/);
@@ -62,6 +69,7 @@ export function parsePackageNotes(raw?: string | null): ParsedPackageMeta {
     clientNotes: cleanLines.join('\n').trim(),
     pin,
     payer,
+    pickupTime,
     adminNote,
     history,
   };
@@ -71,6 +79,7 @@ export function serializePackageNotes(opts: {
   clientNotes?: string;
   pin?: string | null;
   payer?: PackagePayer;
+  pickupTime?: string;
   adminNote?: string;
   history?: PackageHistoryEntry[];
 }): string | undefined {
@@ -83,6 +92,9 @@ export function serializePackageNotes(opts: {
   }
   if (opts.payer) {
     parts.push(`[PEYE:${opts.payer === 'RECEIVER' ? 'DESTINATE' : 'EKSPEDITE'}]`);
+  }
+  if (opts.pickupTime && opts.pickupTime.trim()) {
+    parts.push(`[LE:${opts.pickupTime.trim()}]`);
   }
   if (opts.adminNote && opts.adminNote.trim()) {
     parts.push(`[ADMIN:${opts.adminNote.trim().replace(/\n/g, ' ')}]`);

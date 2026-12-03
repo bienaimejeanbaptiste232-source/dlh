@@ -73,6 +73,9 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
   const [weight, setWeight] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('CASH_ON_DELIVERY')
   const [payerRole, setPayerRole] = useState<PackagePayer>('SENDER')
+  const [pickupTimeMode, setPickupTimeMode] = useState<'NOW' | 'SCHEDULED'>('NOW')
+  const [pickupScheduleDay, setPickupScheduleDay] = useState<'Jodi a' | 'Demen'>('Jodi a')
+  const [pickupScheduleHour, setPickupScheduleHour] = useState('14:00')
   const [notes, setNotes] = useState('')
 
   const [submitting, setSubmitting] = useState(false)
@@ -154,6 +157,10 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
           if (data.description) setDescription(data.description)
           if (data.weight) setWeight(data.weight)
           if (data.paymentMethod) setPaymentMethod(data.paymentMethod)
+          if (data.payerRole) setPayerRole(data.payerRole)
+          if (data.pickupTimeMode) setPickupTimeMode(data.pickupTimeMode)
+          if (data.pickupScheduleDay) setPickupScheduleDay(data.pickupScheduleDay)
+          if (data.pickupScheduleHour) setPickupScheduleHour(data.pickupScheduleHour)
           if (data.notes) setNotes(data.notes)
         } catch {}
       }
@@ -232,7 +239,8 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
         senderName, senderPhone,
         dropoffZone, dropoffStreet, dropoffAddress,
         recipientName, recipientPhone,
-        packageSize, description, weight, paymentMethod, notes,
+        packageSize, description, weight, paymentMethod, payerRole,
+        pickupTimeMode, pickupScheduleDay, pickupScheduleHour, notes,
       }))
       showToast('Tanpri konekte oswa enskri anvan ou ka voye yon pake.', 'info')
       window.dispatchEvent(new CustomEvent('dlh:navigate', { detail: { page: 'auth', returnTo: 'package' } }))
@@ -264,6 +272,11 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
       return
     }
 
+    const effectivePickupTime =
+      pickupTimeMode === 'NOW'
+        ? 'Kounye a (30-60 min)'
+        : `${pickupScheduleDay} a ${pickupScheduleHour}`
+
     setSubmitting(true)
     try {
       const pin = generatePackagePin()
@@ -271,6 +284,7 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
         clientNotes: notes.trim(),
         pin,
         payer: payerRole,
+        pickupTime: effectivePickupTime,
         history: [{ status: 'PENDING', at: new Date().toISOString() }],
       })
 
@@ -424,6 +438,12 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
                 {meta.payer === 'RECEIVER' ? 'Destinatè a (lè pake a rive)' : 'Ekspeditè a (lè livrè a pran l)'}
               </span>
             </div>
+            {meta.pickupTime && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Lè Ramasaj</span>
+                <span style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.82rem' }}>{meta.pickupTime}</span>
+              </div>
+            )}
             {meta.pin && (
               <div style={{
                 display: 'flex',
@@ -547,19 +567,19 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
                 style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
               >
                 {zonePrices.map(z => (
-                  <option key={z.name} value={z.name}>{z.name} ({z.baseFee} HTG)</option>
+                  <option key={z.name} value={z.name}>{z.name}</option>
                 ))}
               </select>
 
               {renderStreetSelector(pickupZone, pickupStreet, setPickupStreet, pickupStreetSearch, setPickupStreetSearch, showPickupStreets, setShowPickupStreets, true)}
 
               <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Detay adrès (opsyonèl)</label>
-              <textarea
-                rows={2}
-                placeholder="Egz: Devan Kay Jòj, bò legliz la..."
+              <input
+                type="text"
+                placeholder="Nimewo kay oswa pwen repè..."
                 value={pickupAddress}
                 onChange={e => setPickupAddress(e.target.value)}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontFamily: 'inherit', color: '#0F172A' }}
+                style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', color: '#0F172A' }}
               />
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -603,19 +623,19 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
                 style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
               >
                 {zonePrices.map(z => (
-                  <option key={z.name} value={z.name}>{z.name} ({z.baseFee} HTG)</option>
+                  <option key={z.name} value={z.name}>{z.name}</option>
                 ))}
               </select>
 
               {renderStreetSelector(dropoffZone, dropoffStreet, setDropoffStreet, dropoffStreetSearch, setDropoffStreetSearch, showDropoffStreets, setShowDropoffStreets, false)}
 
               <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Detay adrès (opsyonèl)</label>
-              <textarea
-                rows={2}
-                placeholder="Egz: Kay koulè ble, devan famasi a..."
+              <input
+                type="text"
+                placeholder="Nimewo kay oswa pwen repè..."
                 value={dropoffAddress}
                 onChange={e => setDropoffAddress(e.target.value)}
-                style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontFamily: 'inherit', color: '#0F172A' }}
+                style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', color: '#0F172A' }}
               />
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -704,7 +724,65 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
 
           {/* Section 4: Payment & Notes */}
           <div style={{ background: '#FFFFFF', borderRadius: 12, padding: 20, border: '1px solid #E2E8F0', boxShadow: '0 1px 2px rgba(15,23,42,0.03)' }}>
-            <h2 style={{ fontSize: '0.96rem', fontWeight: 700, margin: '0 0 12px', color: '#0F172A' }}>4. Peman & Nòt</h2>
+            <h2 style={{ fontSize: '0.96rem', fontWeight: 700, margin: '0 0 12px', color: '#0F172A' }}>4. Lè Ramasaj, Peman & Nòt</h2>
+
+            <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 6 }}>
+              Kilè livrè a dwe pase pran pake a?
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: pickupTimeMode === 'SCHEDULED' ? 10 : 14, background: '#F1F5F9', padding: 4, borderRadius: 10 }}>
+              <button
+                type="button"
+                onClick={() => setPickupTimeMode('NOW')}
+                style={{
+                  textAlign: 'center',
+                  padding: '8px 10px',
+                  borderRadius: 7,
+                  border: 'none',
+                  background: pickupTimeMode === 'NOW' ? '#FFFFFF' : 'transparent',
+                  boxShadow: pickupTimeMode === 'NOW' ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#0F172A' }}>Kounye a</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Nan 30–60 minit</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPickupTimeMode('SCHEDULED')}
+                style={{
+                  textAlign: 'center',
+                  padding: '8px 10px',
+                  borderRadius: 7,
+                  border: 'none',
+                  background: pickupTimeMode === 'SCHEDULED' ? '#FFFFFF' : 'transparent',
+                  boxShadow: pickupTimeMode === 'SCHEDULED' ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
+                  cursor: 'pointer',
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#0F172A' }}>Chwazi yon Lè</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Pwograme lè ramasaj</div>
+              </button>
+            </div>
+
+            {pickupTimeMode === 'SCHEDULED' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+                <select
+                  value={pickupScheduleDay}
+                  onChange={e => setPickupScheduleDay(e.target.value as 'Jodi a' | 'Demen')}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
+                >
+                  <option value="Jodi a">Jodi a</option>
+                  <option value="Demen">Demen</option>
+                </select>
+                <input
+                  type="time"
+                  value={pickupScheduleHour}
+                  onChange={e => setPickupScheduleHour(e.target.value)}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.84rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
+                />
+              </div>
+            )}
+
             <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 6 }}>
               Ki moun k ap peye livrezon an?
             </label>
@@ -808,6 +886,12 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
           </div>
 
           {/* Itemized breakdown */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem', marginBottom: 7, color: '#475569' }}>
+            <span>Lè ramasaj</span>
+            <strong style={{ color: '#0F172A' }}>
+              {pickupTimeMode === 'NOW' ? 'Kounye a (30-60 min)' : `${pickupScheduleDay} a ${pickupScheduleHour}`}
+            </strong>
+          </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem', marginBottom: 7, color: '#475569' }}>
             <span>
               {customRoutePrice !== null

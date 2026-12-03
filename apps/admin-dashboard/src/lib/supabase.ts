@@ -475,6 +475,7 @@ async function appendPackageHistoryNote(packageId: string, nextStatus: string) {
     clientNotes: parsed.clientNotes,
     pin: parsed.pin,
     payer: parsed.payer,
+    pickupTime: parsed.pickupTime,
     adminNote: parsed.adminNote,
     history: nextHistory,
   });
@@ -529,6 +530,7 @@ export async function updatePackageAdminNote(packageId: string, adminNote: strin
     clientNotes: parsed.clientNotes,
     pin: parsed.pin,
     payer: parsed.payer,
+    pickupTime: parsed.pickupTime,
     adminNote,
     history: parsed.history,
   });
@@ -559,6 +561,7 @@ export async function createAdminPackage(input: {
   service_fee: number;
   payment_method: string;
   payer: PackagePayer;
+  pickup_time?: string;
   client_notes?: string;
   admin_note?: string;
   driver?: { id: string; name: string; phone?: string } | null;
@@ -575,6 +578,7 @@ export async function createAdminPackage(input: {
     clientNotes: input.client_notes,
     pin,
     payer: input.payer,
+    pickupTime: input.pickup_time || 'Kounye a (30-60 min)',
     adminNote: input.admin_note,
     history,
   });

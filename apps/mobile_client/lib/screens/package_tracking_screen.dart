@@ -184,14 +184,21 @@ class _PackageTrackingScreenState extends ConsumerState<PackageTrackingScreen> {
     final rawNotes = (pkg['notes'] ?? '').toString();
     final pinMatch = RegExp(r'\[PIN:(\d{4})\]').firstMatch(rawNotes);
     final pinCode = pinMatch?.group(1);
+    final timeMatch = RegExp(r'\[LE:(.*?)\]').firstMatch(rawNotes);
+    final pickupTime = timeMatch?.group(1)?.trim();
     final isReceiverPay = rawNotes.contains('[PEYE:DESTINATE]');
     final cleanNotes = rawNotes
         .split('\n')
-        .where((l) => !RegExp(r'^\[(PIN|PEYE|ADMIN|HIST):').hasMatch(l.trim()))
+        .where((l) => !RegExp(r'^\[(PIN|PEYE|LE|ADMIN|HIST):').hasMatch(l.trim()))
         .join('\n')
         .trim();
     final payerLabel = isReceiverPay ? 'Destinatè a ap peye lè l rive' : 'Ekspeditè a ap peye lè livrè a pran l';
-    final notes = [if (pinCode != null) 'Kòd PIN Sekirite: $pinCode', 'Peman: $payerLabel', if (cleanNotes.isNotEmpty) cleanNotes].join('\n');
+    final notes = [
+      if (pickupTime != null && pickupTime.isNotEmpty) 'Lè Ramasaj: $pickupTime',
+      if (pinCode != null) 'Kòd PIN Sekirite: $pinCode',
+      'Peman: $payerLabel',
+      if (cleanNotes.isNotEmpty) cleanNotes,
+    ].join('\n');
     final courierName = (pkg['courier_name'] ?? '').toString();
     final courierPhone = (pkg['courier_phone'] ?? '').toString();
     final createdAt = pkg['created_at'] != null ? DateTime.tryParse(pkg['created_at'].toString()) : null;

@@ -160,6 +160,7 @@ function openPrintableTicket(pkg: any) {
       <div class="label">Kontni</div>
       <div style="font-size:12px;font-weight:600;margin-bottom:6px;">${escapeHtml(pkg.package_description || pkg.package_size || 'Koli')}</div>
       <div class="row"><span>Peman:</span><strong>${escapeHtml(payerText)}</strong></div>
+      ${meta.pickupTime ? `<div class="row"><span>Lè Ramasaj:</span><strong>${escapeHtml(meta.pickupTime)}</strong></div>` : ''}
       <div class="row"><span>Total Frè:</span><strong>${total.toLocaleString()} HTG</strong></div>
       ${meta.pin ? `<div class="row"><span>Kòd PIN Sekirite:</span><strong style="font-family:monospace;font-size:15px;">${escapeHtml(meta.pin)}</strong></div>` : ''}
     </div>
@@ -214,6 +215,7 @@ export default function PackagesPage() {
     service_fee: '50',
     payment_method: 'CASH_ON_DELIVERY',
     payer: 'SENDER' as PackagePayer,
+    pickup_time: 'Kounye a (30-60 min)',
     client_notes: '',
     admin_note: '',
     driverId: '',
@@ -268,6 +270,7 @@ export default function PackagesPage() {
         service_fee: Number(createForm.service_fee || 50),
         payment_method: createForm.payment_method,
         payer: createForm.payer,
+        pickup_time: createForm.pickup_time.trim() || 'Kounye a (30-60 min)',
         client_notes: createForm.client_notes.trim(),
         admin_note: createForm.admin_note.trim(),
         driver: chosenDriver
@@ -288,6 +291,7 @@ export default function PackagesPage() {
         service_fee: '50',
         payment_method: 'CASH_ON_DELIVERY',
         payer: 'SENDER',
+        pickup_time: 'Kounye a (30-60 min)',
         client_notes: '',
         admin_note: '',
         driverId: '',
@@ -750,6 +754,11 @@ export default function PackagesPage() {
                                   <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 6px', borderRadius: 4, background: '#F1F5F9', color: '#334155' }}>
                                     {pMeta.payer === 'RECEIVER' ? 'Destinatè ap peye' : 'Ekspeditè ap peye'}
                                   </span>
+                                  {pMeta.pickupTime && (
+                                    <span style={{ fontSize: 10, fontWeight: 600, padding: '1px 6px', borderRadius: 4, background: '#EFF6FF', color: '#1D4ED8' }}>
+                                      Lè: {pMeta.pickupTime}
+                                    </span>
+                                  )}
                                   {pMeta.pin && (
                                     <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: '#FFF7ED', color: '#C2410C', fontFamily: 'monospace' }}>
                                       PIN: {pMeta.pin}
@@ -1274,6 +1283,12 @@ export default function PackagesPage() {
                             Ki moun k ap peye:{' '}
                             <strong>{pMeta.payer === 'RECEIVER' ? 'Destinatè a (lè l rive)' : 'Ekspeditè a (nan ramasaj)'}</strong>
                           </div>
+                          {pMeta.pickupTime && (
+                            <div style={{ fontSize: 12, color: '#475569', marginTop: 3 }}>
+                              Lè Ramasaj mande:{' '}
+                              <strong style={{ color: '#1D4ED8' }}>{pMeta.pickupTime}</strong>
+                            </div>
+                          )}
                           {pMeta.pin && (
                             <div style={{ fontSize: 12, color: '#475569', marginTop: 3 }}>
                               Kòd PIN Sekirite:{' '}
@@ -1749,6 +1764,17 @@ export default function PackagesPage() {
                     <option value="RECEIVER">Destinatè</option>
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, color: '#475569', marginBottom: 4 }}>Lè Ramasaj</label>
+                <input
+                  type="text"
+                  placeholder="Ex: Kounye a (30-60 min) oswa Jodi a a 14:00"
+                  value={createForm.pickup_time}
+                  onChange={e => setCreateForm(f => ({ ...f, pickup_time: e.target.value }))}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1px solid #CBD5E1', fontSize: 13 }}
+                />
               </div>
 
               <div>

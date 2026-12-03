@@ -56,6 +56,8 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   PackageSize _selectedSize = PackageSize.small;
   String _selectedPayment = 'CASH_ON_DELIVERY';
   String _payerRole = 'SENDER'; // SENDER | RECEIVER
+  String _pickupTimeMode = 'NOW'; // NOW | SCHEDULED
+  TimeOfDay _scheduledTime = const TimeOfDay(hour: 14, minute: 0);
   bool _isSubmitting = false;
   late AnimationController _fadeCtrl;
   late Animation<double> _fadeAnim;
@@ -310,11 +312,15 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
       final pin = (1000 + math.Random().nextInt(9000)).toString();
       final rawNote = _notesCtrl.text.trim();
       final payerTag = _payerRole == 'RECEIVER' ? '[PEYE:DESTINATE]' : '[PEYE:EKSPEDITE]';
+      final timeLabel = _pickupTimeMode == 'NOW'
+          ? 'Kounye a (30-60 min)'
+          : 'Jodi a a ${_scheduledTime.hour.toString().padLeft(2, '0')}:${_scheduledTime.minute.toString().padLeft(2, '0')}';
       final histTag = '[HIST:PENDING@${DateTime.now().toUtc().toIso8601String()}]';
       final fullNotes = [
         if (rawNote.isNotEmpty) rawNote,
         '[PIN:$pin]',
         payerTag,
+        '[LE:$timeLabel]',
         histTag,
       ].join('\n');
 
@@ -991,9 +997,70 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   }
 
   Widget _buildPaymentSelector() {
+    final schedLabel = '${_scheduledTime.hour.toString().padLeft(2, '0')}:${_scheduledTime.minute.toString().padLeft(2, '0')}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const Text(
+          'Lè Ramasaj (kilè livrè a dwe pase?)',
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _kText),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _pickupTimeMode = 'NOW'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: _pickupTimeMode == 'NOW' ? const Color(0xFF0F172A) : _kCard,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _pickupTimeMode == 'NOW' ? const Color(0xFF0F172A) : _kBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Kounye a', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _pickupTimeMode == 'NOW' ? Colors.white : _kText)),
+                      Text('30–60 minit', style: TextStyle(fontSize: 10, color: _pickupTimeMode == 'NOW' ? Colors.white70 : _kSub)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: GestureDetector(
+                onTap: () async {
+                  setState(() => _pickupTimeMode = 'SCHEDULED');
+                  final picked = await showTimePicker(context: context, initialTime: _scheduledTime);
+                  if (picked != null && mounted) {
+                    setState(() => _scheduledTime = picked);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: _pickupTimeMode == 'SCHEDULED' ? const Color(0xFF0F172A) : _kCard,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _pickupTimeMode == 'SCHEDULED' ? const Color(0xFF0F172A) : _kBorder),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Chwazi yon Lè', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _pickupTimeMode == 'SCHEDULED' ? Colors.white : _kText)),
+                      Text(
+                        _pickupTimeMode == 'SCHEDULED' ? 'Jodi a a $schedLabel' : 'Pwograme lè a',
+                        style: TextStyle(fontSize: 10, color: _pickupTimeMode == 'SCHEDULED' ? Colors.white70 : _kSub),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
         const Text(
           'Ki moun k ap peye livrezon an?',
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _kText),
