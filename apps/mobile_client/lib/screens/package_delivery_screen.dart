@@ -153,14 +153,26 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     final custom = _customRoutePrice;
     if (custom != null) return custom;
     final km = _distanceKm;
-    if (_pricingMode == 'per_km' && km != null) {
-      final minFee = (_pricingConfig?['min_delivery_fee_htg'] as num?)?.toDouble() ?? 100.0;
-      return math.max(minFee, (km * _perKmRate).roundToDouble());
+    final isSameZone = _pickupZone == _dropoffZone;
+    final minFee = (_pricingConfig?['min_delivery_fee_htg'] as num?)?.toDouble() ?? 150.0;
+
+    if (_pricingMode == 'per_km') {
+      if (km != null) return math.max(minFee, (km * _perKmRate).roundToDouble());
+      return isSameZone ? math.max(minFee, (_zoneFee * 0.65).roundToDouble()) : _zoneFee;
     }
-    if (_pricingMode == 'zone_plus_km' && km != null) {
-      return _zoneFee + (km * _perKmRate).roundToDouble();
+    if (_pricingMode == 'zone_plus_km') {
+      final base = isSameZone ? math.max(minFee, (_zoneFee * 0.65).roundToDouble()) : _zoneFee;
+      return base + (km != null ? (km * _perKmRate).roundToDouble() : 0.0);
     }
-    return _zoneFee;
+    // zone_flat: menm zòn pi abòdab, chanje zòn ajoute km anplis > 2km
+    if (isSameZone) {
+      if (km != null) {
+        return math.max(minFee, math.min(_zoneFee, (minFee + km * _perKmRate).roundToDouble()));
+      }
+      return math.max(minFee, (_zoneFee * 0.65).roundToDouble());
+    }
+    final extraKm = (km != null && km > 2) ? ((km - 2) * _perKmRate).roundToDouble() : 0.0;
+    return _zoneFee + extraKm;
   }
 
   double get _serviceFee =>

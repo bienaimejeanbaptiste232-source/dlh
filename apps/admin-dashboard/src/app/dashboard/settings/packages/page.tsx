@@ -373,7 +373,7 @@ export default function PackageSettingsPage() {
               }
               style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', marginBottom: 14, background: 'var(--bg-main)', color: 'var(--text-primary)' }}
             >
-              <option value="zone_flat">Tarif Fiks pa Zòn (Pi gwo pri ant 2 zòn yo)</option>
+              <option value="zone_flat">Tarif pa Zòn (Menm zòn abòdab, chanje zòn + km &gt; 2km)</option>
               <option value="per_km">Kalkil pa Kilomèt (Km × Tarif/km)</option>
               <option value="zone_plus_km">Tarif Zòn + Sipleman pa Km</option>
             </select>

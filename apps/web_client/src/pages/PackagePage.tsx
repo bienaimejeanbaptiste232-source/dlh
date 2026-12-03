@@ -191,16 +191,28 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
     return null
   })()
 
+  const isSameZone = pickupZone === dropoffZone
+  const minFee = (pricingConfig as (PackagePricingConfig & { min_delivery_fee_htg?: number }) | null)?.min_delivery_fee_htg ?? 150
+
   const effectiveBaseFee = (() => {
     if (customRoutePrice !== null) return customRoutePrice
-    if (pricingMode === 'per_km' && distanceKm !== null) {
-      const minFee = (pricingConfig as (PackagePricingConfig & { min_delivery_fee_htg?: number }) | null)?.min_delivery_fee_htg ?? 100
-      return Math.max(minFee, Math.round(distanceKm * perKmRate))
+    if (pricingMode === 'per_km') {
+      if (distanceKm !== null) return Math.max(minFee, Math.round(distanceKm * perKmRate))
+      return isSameZone ? Math.max(minFee, Math.round(zoneFee * 0.65)) : zoneFee
     }
-    if ((pricingMode as string) === 'zone_plus_km' && distanceKm !== null) {
-      return zoneFee + Math.round(distanceKm * perKmRate)
+    if ((pricingMode as string) === 'zone_plus_km') {
+      const base = isSameZone ? Math.max(minFee, Math.round(zoneFee * 0.65)) : zoneFee
+      return base + (distanceKm !== null ? Math.round(distanceKm * perKmRate) : 0)
     }
-    return zoneFee
+    // zone_flat (amelyore: menm zòn pi abòdab, chanje zòn ajoute km anplis > 2km)
+    if (isSameZone) {
+      if (distanceKm !== null) {
+        return Math.max(minFee, Math.min(zoneFee, Math.round(minFee + distanceKm * perKmRate)))
+      }
+      return Math.max(minFee, Math.round(zoneFee * 0.65))
+    }
+    const extraKm = distanceKm !== null && distanceKm > 2 ? Math.round((distanceKm - 2) * perKmRate) : 0
+    return zoneFee + extraKm
   })()
 
   const sizeSurcharge = pricingConfig?.size_surcharges?.[packageSize] ?? DEFAULT_SIZES.find(s => s.code === packageSize)?.surcharge ?? 0
