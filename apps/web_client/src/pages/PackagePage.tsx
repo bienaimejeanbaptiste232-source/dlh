@@ -479,15 +479,15 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
   }
 
   return (
-    <div className="page" style={{ maxWidth: 820, margin: '0 auto', padding: '16px 16px 72px' }}>
+    <div className="page" style={{ maxWidth: 1020, margin: '0 auto', padding: '20px 16px 80px' }}>
       {/* Clean Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, gap: 12, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <button onClick={onGoHome} aria-label="Tounen nan Akèy" style={{ background: '#FFFFFF', borderRadius: 8, width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #E2E8F0', cursor: 'pointer', fontWeight: 700, color: '#0F172A' }}>←</button>
           <div>
-            <h1 style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0, color: '#0F172A' }}>Voye yon Pake</h1>
+            <h1 style={{ fontSize: '1.35rem', fontWeight: 700, margin: 0, color: '#0F172A', letterSpacing: '-0.01em' }}>Voye yon Pake</h1>
             <div style={{ fontSize: '0.82rem', color: '#64748B', marginTop: 2 }}>
-              Ramasaj ak livrezon nan Cap-Haïtien (30–60 minit)
+              Ramasaj ak livrezon nan Cap-Haïtien &bull; 30–60 minit
             </div>
           </div>
         </div>
@@ -498,7 +498,7 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
 
       {/* Auth notice — shown when NOT logged in */}
       {!user && (
-        <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: '10px 14px', marginBottom: 18, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: '11px 16px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <svg viewBox="0 0 24 24" fill="none" stroke="#475569" strokeWidth={2} width={17} height={17}><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
           <span style={{ color: '#334155', fontSize: '0.84rem', flex: 1 }}>
             Konekte pou finalize demann lan. Ou ka ranpli fòm nan anvan.
@@ -506,267 +506,353 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('dlh:navigate', { detail: { page: 'auth', returnTo: 'package' } }))}
-            style={{ background: '#0F172A', color: '#FFFFFF', border: 'none', borderRadius: 7, padding: '6px 12px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+            style={{ background: '#0F172A', color: '#FFFFFF', border: 'none', borderRadius: 7, padding: '6px 13px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
           >
             Konekte
           </button>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        {/* Pickup & Dropoff Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 16 }}>
-          {/* Section 1: Pickup */}
-          <div style={{ background: '#FFFFFF', borderRadius: 16, padding: 18, border: '1px solid #E2E8F0' }}>
-            <h2 style={{ fontSize: '1rem', fontWeight: 900, margin: '0 0 12px', color: '#0F172A' }}>
-              1. Kote Pou Pran Pake a (Ramasaj)
-            </h2>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
+        {/* Left Column: Form Steps */}
+        <div style={{ flex: '1 1 540px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {/* Pickup & Dropoff Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+            {/* Section 1: Pickup */}
+            <div style={{ background: '#FFFFFF', borderRadius: 12, padding: 20, border: '1px solid #E2E8F0', boxShadow: '0 1px 2px rgba(15,23,42,0.03)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#EA580C', flexShrink: 0 }} />
+                <h2 style={{ fontSize: '0.96rem', fontWeight: 700, margin: 0, color: '#0F172A' }}>
+                  1. Ramasaj (Ekspeditè)
+                </h2>
+              </div>
 
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Zòn Ramasaj</label>
-            <select
-              value={pickupZone}
-              onChange={e => { setPickupZone(e.target.value); setPickupStreet(''); setPickupStreetSearch('') }}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.88rem', fontWeight: 600 }}
-            >
-              {zonePrices.map(z => (
-                <option key={z.name} value={z.name}>{z.name} ({z.baseFee} HTG)</option>
-              ))}
-            </select>
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Zòn Ramasaj</label>
+              <select
+                value={pickupZone}
+                onChange={e => { setPickupZone(e.target.value); setPickupStreet(''); setPickupStreetSearch('') }}
+                style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
+              >
+                {zonePrices.map(z => (
+                  <option key={z.name} value={z.name}>{z.name} ({z.baseFee} HTG)</option>
+                ))}
+              </select>
 
-            {/* Street autocomplete for pickup */}
-            {renderStreetSelector(pickupZone, pickupStreet, setPickupStreet, pickupStreetSearch, setPickupStreetSearch, showPickupStreets, setShowPickupStreets, true)}
+              {renderStreetSelector(pickupZone, pickupStreet, setPickupStreet, pickupStreetSearch, setPickupStreetSearch, showPickupStreets, setShowPickupStreets, true)}
 
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Detay adrès anplis (opsyonèl)</label>
-            <textarea
-              rows={2}
-              placeholder="Egz: Devan Kay Jòj, bò legliz la, prè mache a..."
-              value={pickupAddress}
-              onChange={e => setPickupAddress(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.88rem', fontFamily: 'inherit' }}
-            />
-
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Non Moun k ap Voye l</label>
-            <input
-              type="text"
-              placeholder="Non ou"
-              value={senderName}
-              onChange={e => setSenderName(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.88rem' }}
-            />
-
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Telefòn Pou Rele Lè Livrè Rive *</label>
-            <input
-              type="tel"
-              required
-              placeholder="Egz: +509 3864 2798"
-              value={senderPhone}
-              onChange={e => setSenderPhone(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
-            />
-          </div>
-
-          {/* Section 2: Dropoff */}
-          <div style={{ background: '#FFFFFF', borderRadius: 16, padding: 18, border: '1px solid #E2E8F0' }}>
-            <h2 style={{ fontSize: '1rem', fontWeight: 900, margin: '0 0 12px', color: '#0F172A' }}>
-              2. Kote Pou Livre Pake a (Destinasyon)
-            </h2>
-
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Zòn Destinasyon</label>
-            <select
-              value={dropoffZone}
-              onChange={e => { setDropoffZone(e.target.value); setDropoffStreet(''); setDropoffStreetSearch('') }}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.88rem', fontWeight: 600 }}
-            >
-              {zonePrices.map(z => (
-                <option key={z.name} value={z.name}>{z.name} ({z.baseFee} HTG)</option>
-              ))}
-            </select>
-
-            {/* Street autocomplete for dropoff */}
-            {renderStreetSelector(dropoffZone, dropoffStreet, setDropoffStreet, dropoffStreetSearch, setDropoffStreetSearch, showDropoffStreets, setShowDropoffStreets, false)}
-
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Detay adrès anplis (opsyonèl)</label>
-            <textarea
-              rows={2}
-              placeholder="Egz: Prè Legliz, Kay koulè ble, devan famasi a..."
-              value={dropoffAddress}
-              onChange={e => setDropoffAddress(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.88rem', fontFamily: 'inherit' }}
-            />
-
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Non Destinatè (Moun k ap Resevwa l)</label>
-            <input
-              type="text"
-              placeholder="Egz: Marie Joseph"
-              value={recipientName}
-              onChange={e => setRecipientName(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.88rem' }}
-            />
-
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Telefòn Destinatè *</label>
-            <input
-              type="tel"
-              required
-              placeholder="Egz: +509 3344 5566"
-              value={recipientPhone}
-              onChange={e => setRecipientPhone(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
-            />
-          </div>
-        </div>
-
-        {/* Section 3: Package Size & Info */}
-        <div style={{ background: '#FFFFFF', borderRadius: 16, padding: 18, border: '1px solid #E2E8F0' }}>
-          <h2 style={{ fontSize: '1rem', fontWeight: 900, margin: '0 0 12px', color: '#0F172A' }}>3. Gwosè ak Kontni Pake a</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 10, marginBottom: 14 }}>
-            {DEFAULT_SIZES.map(sz => {
-              const active = packageSize === sz.code
-              const dynSurcharge = pricingConfig?.size_surcharges?.[sz.code] ?? sz.surcharge
-              return (
-                <button
-                  key={sz.code}
-                  type="button"
-                  onClick={() => setPackageSize(sz.code)}
-                  style={{ textAlign: 'left', padding: '12px 14px', borderRadius: 12, border: active ? '2px solid #FF6000' : '1px solid #E2E8F0', background: active ? '#FFF3EB' : '#F8FAFC', cursor: 'pointer' }}
-                >
-                  <div style={{ fontWeight: 800, fontSize: '0.9rem', color: active ? '#FF6000' : '#0F172A' }}>{sz.label}</div>
-                  <div style={{ fontSize: '0.74rem', color: '#64748B', marginTop: 2 }}>{sz.desc}</div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 800, color: active ? '#FF6000' : '#334155', marginTop: 6 }}>
-                    {dynSurcharge === 0 ? 'Tarif baz zòn' : `+${dynSurcharge} HTG`}
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Sa ki nan pake a *</label>
-              <input
-                type="text"
-                required
-                placeholder="Egz: Dokiman enpòtan, bwat soulye, sak rad..."
-                value={description}
-                onChange={e => setDescription(e.target.value)}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Detay adrès (opsyonèl)</label>
+              <textarea
+                rows={2}
+                placeholder="Egz: Devan Kay Jòj, bò legliz la..."
+                value={pickupAddress}
+                onChange={e => setPickupAddress(e.target.value)}
+                style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontFamily: 'inherit', color: '#0F172A' }}
               />
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Non Ekspeditè</label>
+                  <input
+                    type="text"
+                    placeholder="Non ou"
+                    value={senderName}
+                    onChange={e => setSenderName(e.target.value)}
+                    style={{ width: '100%', height: 40, padding: '0 11px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', color: '#0F172A' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Telefòn *</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+509..."
+                    value={senderPhone}
+                    onChange={e => setSenderPhone(e.target.value)}
+                    style={{ width: '100%', height: 40, padding: '0 11px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', color: '#0F172A' }}
+                  />
+                </div>
+              </div>
             </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Pwa estimasyon (opsyonèl)</label>
-              <input
-                type="text"
-                placeholder="Egz: 2 kg"
-                value={weight}
-                onChange={e => setWeight(e.target.value)}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: 10, border: '1px solid #CBD5E1', fontSize: '0.88rem' }}
+
+            {/* Section 2: Dropoff */}
+            <div style={{ background: '#FFFFFF', borderRadius: 12, padding: 20, border: '1px solid #E2E8F0', boxShadow: '0 1px 2px rgba(15,23,42,0.03)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#059669', flexShrink: 0 }} />
+                <h2 style={{ fontSize: '0.96rem', fontWeight: 700, margin: 0, color: '#0F172A' }}>
+                  2. Destinasyon (Destinatè)
+                </h2>
+              </div>
+
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Zòn Destinasyon</label>
+              <select
+                value={dropoffZone}
+                onChange={e => { setDropoffZone(e.target.value); setDropoffStreet(''); setDropoffStreetSearch('') }}
+                style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
+              >
+                {zonePrices.map(z => (
+                  <option key={z.name} value={z.name}>{z.name} ({z.baseFee} HTG)</option>
+                ))}
+              </select>
+
+              {renderStreetSelector(dropoffZone, dropoffStreet, setDropoffStreet, dropoffStreetSearch, setDropoffStreetSearch, showDropoffStreets, setShowDropoffStreets, false)}
+
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Detay adrès (opsyonèl)</label>
+              <textarea
+                rows={2}
+                placeholder="Egz: Kay koulè ble, devan famasi a..."
+                value={dropoffAddress}
+                onChange={e => setDropoffAddress(e.target.value)}
+                style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontFamily: 'inherit', color: '#0F172A' }}
               />
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Non Destinatè</label>
+                  <input
+                    type="text"
+                    placeholder="Marie Joseph"
+                    value={recipientName}
+                    onChange={e => setRecipientName(e.target.value)}
+                    style={{ width: '100%', height: 40, padding: '0 11px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', color: '#0F172A' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Telefòn *</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+509..."
+                    value={recipientPhone}
+                    onChange={e => setRecipientPhone(e.target.value)}
+                    style={{ width: '100%', height: 40, padding: '0 11px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', color: '#0F172A' }}
+                  />
+                </div>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Section 4: Payment & Notes + Summary */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 16 }}>
-          <div style={{ background: '#FFFFFF', borderRadius: 16, padding: 18, border: '1px solid #E2E8F0' }}>
-            <h2 style={{ fontSize: '1rem', fontWeight: 900, margin: '0 0 12px', color: '#0F172A' }}>4. Metòd Peman & Nòt</h2>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+          {/* Section 3: Package Size & Info */}
+          <div style={{ background: '#FFFFFF', borderRadius: 12, padding: 20, border: '1px solid #E2E8F0', boxShadow: '0 1px 2px rgba(15,23,42,0.03)' }}>
+            <h2 style={{ fontSize: '0.96rem', fontWeight: 700, margin: '0 0 12px', color: '#0F172A' }}>3. Gwosè ak Kontni Pake a</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: 10, marginBottom: 14 }}>
+              {DEFAULT_SIZES.map(sz => {
+                const active = packageSize === sz.code
+                const dynSurcharge = pricingConfig?.size_surcharges?.[sz.code] ?? sz.surcharge
+                return (
+                  <button
+                    key={sz.code}
+                    type="button"
+                    onClick={() => setPackageSize(sz.code)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '12px 14px',
+                      borderRadius: 10,
+                      border: active ? '2px solid #EB1700' : '1px solid #E2E8F0',
+                      background: active ? '#FFF5F5' : '#FFFFFF',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontWeight: 700, fontSize: '0.86rem', color: '#0F172A' }}>{sz.label}</span>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 700, color: active ? '#EB1700' : '#475569', fontVariantNumeric: 'tabular-nums' }}>
+                        {dynSurcharge === 0 ? 'Baz' : `+${dynSurcharge} HTG`}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.73rem', color: '#64748B', marginTop: 3 }}>{sz.desc}</div>
+                  </button>
+                )
+              })}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Sa ki nan pake a *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Egz: Dokiman enpòtan, bwat soulye..."
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', color: '#0F172A' }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Pwa (opsyonèl)</label>
+                <input
+                  type="text"
+                  placeholder="Egz: 2 kg"
+                  value={weight}
+                  onChange={e => setWeight(e.target.value)}
+                  style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', color: '#0F172A' }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Section 4: Payment & Notes */}
+          <div style={{ background: '#FFFFFF', borderRadius: 12, padding: 20, border: '1px solid #E2E8F0', boxShadow: '0 1px 2px rgba(15,23,42,0.03)' }}>
+            <h2 style={{ fontSize: '0.96rem', fontWeight: 700, margin: '0 0 12px', color: '#0F172A' }}>4. Peman & Nòt</h2>
+            <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 6 }}>
               Ki moun k ap peye livrezon an?
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14, background: '#F1F5F9', padding: 4, borderRadius: 10 }}>
               <button
                 type="button"
                 onClick={() => setPayerRole('SENDER')}
                 style={{
-                  textAlign: 'left',
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  border: payerRole === 'SENDER' ? '2px solid #0F172A' : '1px solid #E2E8F0',
-                  background: payerRole === 'SENDER' ? '#F8FAFC' : '#FFFFFF',
+                  textAlign: 'center',
+                  padding: '8px 10px',
+                  borderRadius: 7,
+                  border: 'none',
+                  background: payerRole === 'SENDER' ? '#FFFFFF' : 'transparent',
+                  boxShadow: payerRole === 'SENDER' ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
                   cursor: 'pointer',
                 }}
               >
-                <div style={{ fontWeight: 800, fontSize: '0.82rem', color: '#0F172A' }}>Ekspeditè (Mwen)</div>
-                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Peye lè livrè a pran l</div>
+                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#0F172A' }}>Ekspeditè (Mwen)</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Lè livrè a pran l</div>
               </button>
               <button
                 type="button"
                 onClick={() => setPayerRole('RECEIVER')}
                 style={{
-                  textAlign: 'left',
-                  padding: '10px 12px',
-                  borderRadius: 10,
-                  border: payerRole === 'RECEIVER' ? '2px solid #0F172A' : '1px solid #E2E8F0',
-                  background: payerRole === 'RECEIVER' ? '#F8FAFC' : '#FFFFFF',
+                  textAlign: 'center',
+                  padding: '8px 10px',
+                  borderRadius: 7,
+                  border: 'none',
+                  background: payerRole === 'RECEIVER' ? '#FFFFFF' : 'transparent',
+                  boxShadow: payerRole === 'RECEIVER' ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
                   cursor: 'pointer',
                 }}
               >
-                <div style={{ fontWeight: 800, fontSize: '0.82rem', color: '#0F172A' }}>Destinatè a</div>
-                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Peye lè pake a rive</div>
+                <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#0F172A' }}>Destinatè a</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748B' }}>Lè pake a rive</div>
               </button>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8, marginBottom: 14 }}>
               {PAYMENT_METHODS.map(pm => {
                 const active = paymentMethod === pm.id
                 return (
-                  <button key={pm.id} type="button" onClick={() => setPaymentMethod(pm.id)} style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: active ? '2px solid #0F172A' : '1px solid #E2E8F0', background: active ? '#F8FAFC' : '#FFFFFF', cursor: 'pointer' }}>
-                    <div style={{ fontWeight: 600, fontSize: '0.86rem', color: '#0F172A' }}>{pm.label}</div>
-                    <div style={{ fontSize: '0.72rem', color: '#64748B' }}>{pm.sub}</div>
+                  <button
+                    key={pm.id}
+                    type="button"
+                    onClick={() => setPaymentMethod(pm.id)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '10px 12px',
+                      borderRadius: 8,
+                      border: active ? '2px solid #0F172A' : '1px solid #E2E8F0',
+                      background: active ? '#F8FAFC' : '#FFFFFF',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: '0.84rem', color: '#0F172A' }}>{pm.label}</div>
+                    <div style={{ fontSize: '0.71rem', color: '#64748B', marginTop: 1 }}>{pm.sub}</div>
                   </button>
                 )
               })}
             </div>
-            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: 4 }}>Nòt espesyal pou livrè a (opsyonèl)</label>
+
+            <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Nòt pou livrè a (opsyonèl)</label>
             <textarea
               rows={2}
               placeholder="Egz: Rele mwen 10 minit anvan ou rive..."
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.88rem', fontFamily: 'inherit' }}
+              style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', fontFamily: 'inherit', color: '#0F172A' }}
             />
           </div>
+        </div>
 
-          <div style={{ background: '#FFFFFF', borderRadius: 12, padding: 18, border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div>
-              <h2 style={{ fontSize: '1rem', fontWeight: 700, margin: '0 0 12px', color: '#0F172A' }}>Rezime Tarif Kourye</h2>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: 6, color: '#475569' }}>
-                <span>
-                  {customRoutePrice !== null
-                    ? `Tarif espesyal (${pickupStreet} → ${dropoffStreet})`
-                    : distanceKm !== null && (pricingMode === 'per_km' || (pricingMode as string) === 'zone_plus_km')
-                      ? `Distans (${distanceKm.toFixed(2)} km)`
-                      : `Zòn (${pickupZone} → ${dropoffZone})`}
-                </span>
-                <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{effectiveBaseFee} HTG</strong>
-              </div>
-              {distanceKm !== null && pricingMode === 'zone_flat' && customRoutePrice === null && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: 6, color: '#64748B' }}>
-                  <span>Distans estime ({pickupStreet} → {dropoffStreet})</span>
-                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{distanceKm.toFixed(2)} km</span>
-                </div>
-              )}
-              {sizeSurcharge > 0 && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: 6, color: '#475569' }}>
-                  <span>Sipleman ({sizeLabel})</span>
-                  <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>+{sizeSurcharge} HTG</strong>
-                </div>
-              )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: 10, color: '#475569' }}>
-                <span>Frè sèvis platfòm</span>
-                <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{serviceFee} HTG</strong>
-              </div>
-              <div style={{ height: 1, background: '#E2E8F0', margin: '10px 0' }} />
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <span style={{ fontWeight: 700, color: '#0F172A' }}>Total pou Peye</span>
-                <span style={{ fontWeight: 700, fontSize: '1.25rem', color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{totalFee.toLocaleString('fr-HT')} HTG</span>
+        {/* Right Sticky Column: Live Route & Fare Summary */}
+        <div style={{ flex: '1 1 310px', position: 'sticky', top: 84, background: '#FFFFFF', borderRadius: 12, padding: 20, border: '1px solid #E2E8F0', boxShadow: '0 2px 8px rgba(15,23,42,0.04)' }}>
+          <h2 style={{ fontSize: '0.96rem', fontWeight: 700, margin: '0 0 14px', color: '#0F172A' }}>Rezime Livrezon</h2>
+
+          {/* Route preview */}
+          <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 10, padding: '12px 14px', marginBottom: 16 }}>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#EA580C', marginTop: 5, flexShrink: 0 }} />
+              <div style={{ fontSize: '0.8rem', lineHeight: 1.35 }}>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>Ramasaj</div>
+                <div style={{ fontWeight: 600, color: '#0F172A' }}>{pickupZone}{pickupStreet ? ` • ${pickupStreet}` : ''}</div>
               </div>
             </div>
+            <div style={{ width: 1, height: 12, background: '#CBD5E1', marginLeft: 3.5, marginTop: 2, marginBottom: 2 }} />
+            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+              <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#059669', marginTop: 5, flexShrink: 0 }} />
+              <div style={{ fontSize: '0.8rem', lineHeight: 1.35 }}>
+                <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 600 }}>Destinasyon</div>
+                <div style={{ fontWeight: 600, color: '#0F172A' }}>{dropoffZone}{dropoffStreet ? ` • ${dropoffStreet}` : ''}</div>
+              </div>
+            </div>
+          </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              style={{ width: '100%', height: 46, background: '#0F172A', color: '#FFFFFF', border: 'none', borderRadius: 8, fontWeight: 600, fontSize: '0.92rem', cursor: submitting ? 'not-allowed' : 'pointer', opacity: submitting ? 0.7 : 1 }}
-            >
-              {submitting ? 'Ap voye demann lan...' : 'Konfime & Voye Livrè'}
-            </button>
+          {/* Itemized breakdown */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem', marginBottom: 7, color: '#475569' }}>
+            <span>
+              {customRoutePrice !== null
+                ? 'Tarif trajè espesyal'
+                : distanceKm !== null && (pricingMode === 'per_km' || (pricingMode as string) === 'zone_plus_km')
+                  ? `Distans (${distanceKm.toFixed(2)} km)`
+                  : 'Tarif baz zòn'}
+            </span>
+            <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{effectiveBaseFee} HTG</strong>
+          </div>
+          {distanceKm !== null && pricingMode === 'zone_flat' && customRoutePrice === null && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: 7, color: '#64748B' }}>
+              <span>Distans estime</span>
+              <span style={{ fontVariantNumeric: 'tabular-nums' }}>{distanceKm.toFixed(2)} km</span>
+            </div>
+          )}
+          {sizeSurcharge > 0 && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem', marginBottom: 7, color: '#475569' }}>
+              <span>Sipleman ({sizeLabel})</span>
+              <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>+{sizeSurcharge} HTG</strong>
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.83rem', marginBottom: 10, color: '#475569' }}>
+            <span>Frè sèvis platfòm</span>
+            <strong style={{ color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>{serviceFee} HTG</strong>
+          </div>
+
+          <div style={{ height: 1, background: '#E2E8F0', margin: '10px 0 12px' }} />
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
+            <div>
+              <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.9rem' }}>Total pou Peye</div>
+              <div style={{ fontSize: '0.72rem', color: '#64748B' }}>
+                {payerRole === 'RECEIVER' ? 'Destinatè a ap peye' : 'Ekspeditè a ap peye'}
+              </div>
+            </div>
+            <span style={{ fontWeight: 700, fontSize: '1.35rem', color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+              {totalFee.toLocaleString('fr-HT')} HTG
+            </span>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            style={{
+              width: '100%',
+              height: 46,
+              background: '#EB1700',
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: 8,
+              fontWeight: 700,
+              fontSize: '0.92rem',
+              cursor: submitting ? 'not-allowed' : 'pointer',
+              opacity: submitting ? 0.7 : 1,
+            }}
+          >
+            {submitting ? 'Ap voye demann lan...' : 'Konfime & Voye Livrè'}
+          </button>
+
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #F1F5F9', display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.75rem', color: '#64748B' }}>
+            <div>&bull; Kòd PIN sekirite 4 chif jenere otomatikman</div>
+            <div>&bull; Lyen swivi an dirèk pou pataje san kont</div>
+            <div>&bull; Livrè verifye nan tout Cap-Haïtien</div>
           </div>
         </div>
       </form>
