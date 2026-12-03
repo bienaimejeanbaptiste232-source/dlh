@@ -956,43 +956,24 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
 
   Widget _buildPaymentLogo(String id) {
     if (id == 'MONCASH') {
-      return Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: const Color(0xFFE30613),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        alignment: Alignment.center,
-        child: const Text(
-          'MC',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
-            fontSize: 12,
-            letterSpacing: -0.3,
-          ),
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.asset(
+          'assets/images/moncash.png',
+          width: 34,
+          height: 34,
+          fit: BoxFit.cover,
         ),
       );
     }
     if (id == 'NATCASH') {
-      return Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: const Color(0xFF0056B3),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFFF7A00), width: 1.5),
-        ),
-        alignment: Alignment.center,
-        child: const Text(
-          'NC',
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
-            fontSize: 12,
-            letterSpacing: -0.2,
-          ),
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.asset(
+          'assets/images/natcash.jpg',
+          width: 34,
+          height: 34,
+          fit: BoxFit.cover,
         ),
       );
     }
