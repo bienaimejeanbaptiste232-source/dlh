@@ -141,7 +141,10 @@ function openPrintableTicket(pkg: any) {
         <div class="brand">Delivery Lakay</div>
         <div style="font-size:11px;color:#64748B;">Tikè Kourye Pake</div>
       </div>
-      <div class="code">#${escapeHtml(code)}</div>
+      <div style="text-align:right;">
+        <div class="code">#${escapeHtml(code)}</div>
+        <div style="font-size:10px;color:#64748B;margin-top:2px;">${escapeHtml(new Date(pkg.created_at || Date.now()).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</div>
+      </div>
     </div>
 
     <div class="section">

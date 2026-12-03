@@ -424,6 +424,18 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
               <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Nimewo Pake</span>
               <span style={{ fontWeight: 700, color: '#0F172A', fontFamily: 'monospace', fontSize: '0.92rem' }}>#{createdPkg.order_number}</span>
             </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+              <span style={{ color: '#64748B', fontSize: '0.82rem' }}>Dat & Lè</span>
+              <span style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.82rem' }}>
+                {new Date(createdPkg.created_at || Date.now()).toLocaleString('fr-FR', {
+                  day: '2-digit',
+                  month: '2-digit',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </span>
+            </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
               <span style={{ color: '#64748B', fontSize: '0.82rem', flexShrink: 0 }}>Ramasaj</span>
               <span style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.82rem', textAlign: 'right' }}>{createdPkg.pickup_address}</span>
