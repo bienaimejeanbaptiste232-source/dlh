@@ -176,12 +176,21 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
   const perKmRate = pricingConfig?.per_km_rate_htg ?? 25
 
   const distanceKm: number | null = (() => {
+    if (pickupStreet && dropoffStreet) {
+      const overrides = pricingConfig?.distance_overrides || {}
+      const k1 = `${pickupStreet}|${dropoffStreet}`
+      const k2 = `${dropoffStreet}|${pickupStreet}`
+      if (typeof overrides[k1] === 'number') return overrides[k1]
+      if (typeof overrides[k2] === 'number') return overrides[k2]
+    }
+    // Zone-to-Zone distance override (egz: Kafou Lacho <-> Fort St-Michel = 1 km)
+    const zDist = pricingConfig?.zone_route_distances || {}
+    const zk1 = `${pickupZone}|${dropoffZone}`
+    const zk2 = `${dropoffZone}|${pickupZone}`
+    if (typeof zDist[zk1] === 'number') return zDist[zk1]
+    if (typeof zDist[zk2] === 'number') return zDist[zk2]
+
     if (!pickupStreet || !dropoffStreet) return null
-    const overrides = pricingConfig?.distance_overrides || {}
-    const k1 = `${pickupStreet}|${dropoffStreet}`
-    const k2 = `${dropoffStreet}|${pickupStreet}`
-    if (typeof overrides[k1] === 'number') return overrides[k1]
-    if (typeof overrides[k2] === 'number') return overrides[k2]
     const pEntry = zoneStreets[pickupZone]?.streets?.find(s => s.name === pickupStreet)
     const dEntry = zoneStreets[dropoffZone]?.streets?.find(s => s.name === dropoffStreet)
     if (!pEntry || !dEntry) return null
@@ -189,13 +198,23 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
   })()
 
   const customRoutePrice: number | null = (() => {
-    if (!pickupStreet || !dropoffStreet) return null
-    const custom = (pricingConfig as (PackagePricingConfig & { custom_route_prices?: Record<string, number> }) | null)?.custom_route_prices
-    if (!custom) return null
-    const k1 = `${pickupStreet}|${dropoffStreet}`
-    const k2 = `${dropoffStreet}|${pickupStreet}`
-    if (typeof custom[k1] === 'number') return custom[k1]
-    if (typeof custom[k2] === 'number') return custom[k2]
+    if (pickupStreet && dropoffStreet) {
+      const custom = pricingConfig?.custom_route_prices
+      if (custom) {
+        const k1 = `${pickupStreet}|${dropoffStreet}`
+        const k2 = `${dropoffStreet}|${pickupStreet}`
+        if (typeof custom[k1] === 'number') return custom[k1]
+        if (typeof custom[k2] === 'number') return custom[k2]
+      }
+    }
+    // Zone-to-Zone price override (egz: Kafou Lacho <-> Fort St-Michel = 200 HTG)
+    const zPrices = pricingConfig?.zone_route_prices
+    if (zPrices) {
+      const zk1 = `${pickupZone}|${dropoffZone}`
+      const zk2 = `${dropoffZone}|${pickupZone}`
+      if (typeof zPrices[zk1] === 'number') return zPrices[zk1]
+      if (typeof zPrices[zk2] === 'number') return zPrices[zk2]
+    }
     return null
   })()
 

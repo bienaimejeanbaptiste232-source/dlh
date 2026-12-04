@@ -113,14 +113,23 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   }
 
   double? get _distanceKm {
-    if (_pickupStreet == null || _dropoffStreet == null) return null;
-    final overrides = _pricingConfig?['distance_overrides'] as Map<String, dynamic>?;
-    if (overrides != null) {
-      final k1 = '$_pickupStreet|$_dropoffStreet';
-      final k2 = '$_dropoffStreet|$_pickupStreet';
-      if (overrides[k1] is num) return (overrides[k1] as num).toDouble();
-      if (overrides[k2] is num) return (overrides[k2] as num).toDouble();
+    if (_pickupStreet != null && _dropoffStreet != null) {
+      final overrides = _pricingConfig?['distance_overrides'] as Map<String, dynamic>?;
+      if (overrides != null) {
+        final k1 = '$_pickupStreet|$_dropoffStreet';
+        final k2 = '$_dropoffStreet|$_pickupStreet';
+        if (overrides[k1] is num) return (overrides[k1] as num).toDouble();
+        if (overrides[k2] is num) return (overrides[k2] as num).toDouble();
+      }
     }
+    final zDist = _pricingConfig?['zone_route_distances'] as Map<String, dynamic>?;
+    if (zDist != null) {
+      final zk1 = '$_pickupZone|$_dropoffZone';
+      final zk2 = '$_dropoffZone|$_pickupZone';
+      if (zDist[zk1] is num) return (zDist[zk1] as num).toDouble();
+      if (zDist[zk2] is num) return (zDist[zk2] as num).toDouble();
+    }
+    if (_pickupStreet == null || _dropoffStreet == null) return null;
     final pEntry = _findStreetEntry(_pickupZone, _pickupStreet);
     final dEntry = _findStreetEntry(_dropoffZone, _dropoffStreet);
     if (pEntry == null || dEntry == null) return null;
@@ -141,13 +150,22 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   }
 
   double? get _customRoutePrice {
-    if (_pickupStreet == null || _dropoffStreet == null) return null;
-    final custom = _pricingConfig?['custom_route_prices'] as Map<String, dynamic>?;
-    if (custom == null) return null;
-    final k1 = '$_pickupStreet|$_dropoffStreet';
-    final k2 = '$_dropoffStreet|$_pickupStreet';
-    if (custom[k1] is num) return (custom[k1] as num).toDouble();
-    if (custom[k2] is num) return (custom[k2] as num).toDouble();
+    if (_pickupStreet != null && _dropoffStreet != null) {
+      final custom = _pricingConfig?['custom_route_prices'] as Map<String, dynamic>?;
+      if (custom != null) {
+        final k1 = '$_pickupStreet|$_dropoffStreet';
+        final k2 = '$_dropoffStreet|$_pickupStreet';
+        if (custom[k1] is num) return (custom[k1] as num).toDouble();
+        if (custom[k2] is num) return (custom[k2] as num).toDouble();
+      }
+    }
+    final zPrices = _pricingConfig?['zone_route_prices'] as Map<String, dynamic>?;
+    if (zPrices != null) {
+      final zk1 = '$_pickupZone|$_dropoffZone';
+      final zk2 = '$_dropoffZone|$_pickupZone';
+      if (zPrices[zk1] is num) return (zPrices[zk1] as num).toDouble();
+      if (zPrices[zk2] is num) return (zPrices[zk2] as num).toDouble();
+    }
     return null;
   }
 

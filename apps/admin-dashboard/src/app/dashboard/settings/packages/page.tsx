@@ -23,6 +23,8 @@ interface PackagePricingConfig {
   zone_base_fees: Record<string, number>;
   distance_overrides: Record<string, number>;
   custom_route_prices?: Record<string, number>;
+  zone_route_distances?: Record<string, number>;
+  zone_route_prices?: Record<string, number>;
 }
 
 const DEFAULT_PRICING: PackagePricingConfig = {
@@ -44,6 +46,8 @@ const DEFAULT_PRICING: PackagePricingConfig = {
   },
   distance_overrides: {},
   custom_route_prices: {},
+  zone_route_distances: {},
+  zone_route_prices: {},
 };
 
 const SIZE_LABELS: Record<string, string> = {
@@ -85,6 +89,12 @@ export default function PackageSettingsPage() {
   const [newStreetLng, setNewStreetLng] = useState('-72.1950');
   const [streetFilter, setStreetFilter] = useState('');
 
+  // Zone-to-Zone comparison calculator
+  const [zonePairFrom, setZonePairFrom] = useState('Sant Vil');
+  const [zonePairTo, setZonePairTo] = useState('Haut du Cap');
+  const [zonePairKm, setZonePairKm] = useState('');
+  const [zonePairPrice, setZonePairPrice] = useState('');
+
   // Route override calculator
   const [routeFromZone, setRouteFromZone] = useState('Sant Vil');
   const [routeFromStreet, setRouteFromStreet] = useState('');
@@ -122,6 +132,8 @@ export default function PackageSettingsPage() {
             zone_base_fees: { ...DEFAULT_PRICING.zone_base_fees, ...(val.zone_base_fees || {}) },
             distance_overrides: val.distance_overrides || {},
             custom_route_prices: val.custom_route_prices || {},
+            zone_route_distances: val.zone_route_distances || {},
+            zone_route_prices: val.zone_route_prices || {},
           });
         }
         if (row.key === 'package_zone_streets' && val) {
@@ -219,6 +231,34 @@ export default function PackageSettingsPage() {
         },
       };
     });
+  }
+
+  function addZonePairOverride() {
+    if (!zonePairFrom || !zonePairTo) {
+      notify('Chwazi toude zòn yo anvan.', 'error');
+      return;
+    }
+    const kmVal = Number(zonePairKm);
+    const priceVal = Number(zonePairPrice);
+    if ((zonePairKm.trim() === '' || Number.isNaN(kmVal)) && (zonePairPrice.trim() === '' || Number.isNaN(priceVal))) {
+      notify('Antre omwen yon distans (km) oswa yon pri fiks (HTG).', 'error');
+      return;
+    }
+    const key = `${zonePairFrom}|${zonePairTo}`;
+    setPricing(prev => ({
+      ...prev,
+      zone_route_distances:
+        !Number.isNaN(kmVal) && zonePairKm.trim() !== ''
+          ? { ...(prev.zone_route_distances || {}), [key]: kmVal }
+          : prev.zone_route_distances,
+      zone_route_prices:
+        !Number.isNaN(priceVal) && zonePairPrice.trim() !== ''
+          ? { ...(prev.zone_route_prices || {}), [key]: priceVal }
+          : prev.zone_route_prices,
+    }));
+    setZonePairKm('');
+    setZonePairPrice('');
+    notify('Konparezon zòn lan ajoute! Klike "Anrejistre Tout Paramèt yo" pou sove l.');
   }
 
   function addRouteOverride() {
@@ -595,9 +635,135 @@ export default function PackageSettingsPage() {
         </div>
       )}
 
-      {/* TAB 3: Route Distance & Price Calculator */}
+      {/* TAB 3: Zone-to-Zone & Street-to-Street Distance & Price Calculator */}
       {activeTab === 'routes' && (
-        <div className="card" style={{ padding: 20, borderRadius: 14 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {/* Zone-to-Zone Comparison Card */}
+          <div className="card" style={{ padding: 20, borderRadius: 14 }}>
+            <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 6px' }}>
+              Konpare 2 Zòn (Distans an Km &amp; Pri ant Zòn)
+            </h2>
+            <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: '0 0 16px' }}>
+              Fikse distans (km) ak pri fiks (HTG) ant 2 zòn (egzanp: Kafou Lacho ↔ Fort St-Michel = 1 km, 200 HTG; Madeline ↔ Sant Vil = 3 km, 350 HTG). Sa aplike otomatikman nan tout sit la ak app mobil lan.
+            </p>
+
+            {(() => {
+              const allZoneNames = Array.from(
+                new Set([
+                  ...Object.keys(pricing.zone_base_fees || {}),
+                  ...Object.keys(zoneStreets || {}),
+                ])
+              );
+              return (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14, alignItems: 'end' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn 1 (Depa)</label>
+                    <select
+                      value={zonePairFrom}
+                      onChange={e => setZonePairFrom(e.target.value)}
+                      style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-main)', color: 'var(--text-primary)' }}
+                    >
+                      {allZoneNames.map(z => <option key={z} value={z}>{z}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn 2 (Destinasyon)</label>
+                    <select
+                      value={zonePairTo}
+                      onChange={e => setZonePairTo(e.target.value)}
+                      style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-main)', color: 'var(--text-primary)' }}
+                    >
+                      {allZoneNames.map(z => <option key={z} value={z}>{z}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Distans (km)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      placeholder="Egz: 1"
+                      value={zonePairKm}
+                      onChange={e => setZonePairKm(e.target.value)}
+                      style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-main)', color: 'var(--text-primary)' }}
+                    />
+                  </div>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Pri Fiks (HTG)</label>
+                    <input
+                      type="number"
+                      placeholder="Egz: 200"
+                      value={zonePairPrice}
+                      onChange={e => setZonePairPrice(e.target.value)}
+                      style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-main)', color: 'var(--text-primary)' }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addZonePairOverride}
+                    style={{ background: '#0F172A', color: '#FFF', border: 'none', borderRadius: 8, padding: '10px 16px', fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    + Ajoute Konparezon Zòn
+                  </button>
+                </div>
+              );
+            })()}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {Array.from(
+                new Set([
+                  ...Object.keys(pricing.zone_route_distances || {}),
+                  ...Object.keys(pricing.zone_route_prices || {}),
+                ])
+              ).map(key => {
+                const km = pricing.zone_route_distances?.[key];
+                const fixedPrice = pricing.zone_route_prices?.[key];
+                return (
+                  <div
+                    key={key}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '10px 14px',
+                      borderRadius: 8,
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    <div>
+                      <strong>{key.replace('|', ' ↔ ')}</strong>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                        {km !== undefined ? `Distans: ${km} km` : 'Distans pa defo'}
+                        {fixedPrice !== undefined ? ` · Pri Fiks: ${fixedPrice} HTG` : ''}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() =>
+                        setPricing(prev => {
+                          const dCopy = { ...(prev.zone_route_distances || {}) };
+                          const pCopy = { ...(prev.zone_route_prices || {}) };
+                          delete dCopy[key];
+                          delete pCopy[key];
+                          return { ...prev, zone_route_distances: dCopy, zone_route_prices: pCopy };
+                        })
+                      }
+                      style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer', fontWeight: 800 }}
+                    >
+                      Efase
+                    </button>
+                  </div>
+                );
+              })}
+              {Object.keys(pricing.zone_route_distances || {}).length === 0 &&
+                Object.keys(pricing.zone_route_prices || {}).length === 0 && (
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>
+                    Poko gen konparezon 2 zòn konfigire. Ajoute youn anlè a (egzanp: Kafou Lacho ↔ Fort St-Michel).
+                  </div>
+                )}
+            </div>
+          </div>
+
+          {/* Street-to-Street Card */}
+          <div className="card" style={{ padding: 20, borderRadius: 14 }}>
           <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 6px' }}>
             Kalkile Distans (Km) &amp; Fikse Pri Ant 2 Ri
           </h2>
@@ -739,6 +905,7 @@ export default function PackageSettingsPage() {
                   Poko gen okenn wout espesyal konfigire. Tout kalkil fèt otomatikman selon zòn ak GPS ri yo.
                 </div>
               )}
+          </div>
           </div>
         </div>
       )}

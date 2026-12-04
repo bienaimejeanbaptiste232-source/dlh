@@ -262,10 +262,14 @@ export async function validateCustomerLocation(locationText: string): Promise<{
 export interface PackagePricingConfig {
   service_fee_htg: number;
   per_km_rate_htg: number;
-  pricing_mode: 'zone_flat' | 'per_km';
+  min_delivery_fee_htg?: number;
+  pricing_mode: 'zone_flat' | 'per_km' | 'zone_plus_km';
   size_surcharges: Record<string, number>;
   zone_base_fees: Record<string, number>;
   distance_overrides: Record<string, number>;
+  custom_route_prices?: Record<string, number>;
+  zone_route_distances?: Record<string, number>;
+  zone_route_prices?: Record<string, number>;
 }
 
 export interface StreetEntry {
