@@ -442,6 +442,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
                 value: _pickupZone,
                 onChanged: (v) => setState(() { _pickupZone = v; _pickupStreet = null; }),
               ),
+              _buildZoneComparisonChips(),
               const SizedBox(height: 8),
               _buildStreetSelector(
                 zone: _pickupZone,
@@ -975,6 +976,80 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
           ),
         );
       }).toList(),
+    );
+  }
+
+  Widget _buildZoneComparisonChips() {
+    final zPrices = _pricingConfig?['zone_route_prices'] as Map<String, dynamic>? ?? {};
+    final zDists = _pricingConfig?['zone_route_distances'] as Map<String, dynamic>? ?? {};
+    final keys = {...zPrices.keys, ...zDists.keys};
+    final pairs = <Map<String, dynamic>>[];
+    for (final k in keys) {
+      final parts = k.split('|');
+      if (parts.length != 2) continue;
+      if (parts[0].toLowerCase() == _pickupZone.toLowerCase()) {
+        pairs.add({'key': k, 'other': parts[1]});
+      } else if (parts[1].toLowerCase() == _pickupZone.toLowerCase()) {
+        pairs.add({'key': k, 'other': parts[0]});
+      }
+    }
+    if (pairs.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _kBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Trajè konpare soti $_pickupZone:',
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _kSub),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: pairs.map((p) {
+              final k = p['key'] as String;
+              final other = p['other'] as String;
+              final km = zDists[k];
+              final pr = zPrices[k];
+              final active = _dropoffZone.toLowerCase() == other.toLowerCase();
+              final label = [
+                '→ $other',
+                if (km != null) '($km km)',
+                if (pr != null) '• $pr HTG',
+              ].join(' ');
+              return GestureDetector(
+                onTap: () => setState(() {
+                  _dropoffZone = other;
+                  _dropoffStreet = null;
+                }),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: active ? const Color(0xFF0F172A) : Colors.white,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: active ? const Color(0xFF0F172A) : _kBorder),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: active ? Colors.white : _kText,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
     );
   }
 

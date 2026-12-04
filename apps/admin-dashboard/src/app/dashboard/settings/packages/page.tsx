@@ -129,7 +129,10 @@ export default function PackageSettingsPage() {
             ...DEFAULT_PRICING,
             ...val,
             size_surcharges: { ...DEFAULT_PRICING.size_surcharges, ...(val.size_surcharges || {}) },
-            zone_base_fees: { ...DEFAULT_PRICING.zone_base_fees, ...(val.zone_base_fees || {}) },
+            zone_base_fees:
+              val.zone_base_fees && Object.keys(val.zone_base_fees).length > 0
+                ? val.zone_base_fees
+                : DEFAULT_PRICING.zone_base_fees,
             distance_overrides: val.distance_overrides || {},
             custom_route_prices: val.custom_route_prices || {},
             zone_route_distances: val.zone_route_distances || {},
@@ -234,8 +237,10 @@ export default function PackageSettingsPage() {
   }
 
   function addZonePairOverride() {
-    if (!zonePairFrom || !zonePairTo) {
-      notify('Chwazi toude zòn yo anvan.', 'error');
+    const fromZ = zonePairFrom.trim();
+    const toZ = zonePairTo.trim();
+    if (!fromZ || !toZ) {
+      notify('Chwazi oswa ekri toude zòn yo anvan.', 'error');
       return;
     }
     const kmVal = Number(zonePairKm);
@@ -244,18 +249,24 @@ export default function PackageSettingsPage() {
       notify('Antre omwen yon distans (km) oswa yon pri fiks (HTG).', 'error');
       return;
     }
-    const key = `${zonePairFrom}|${zonePairTo}`;
-    setPricing(prev => ({
-      ...prev,
-      zone_route_distances:
-        !Number.isNaN(kmVal) && zonePairKm.trim() !== ''
-          ? { ...(prev.zone_route_distances || {}), [key]: kmVal }
-          : prev.zone_route_distances,
-      zone_route_prices:
-        !Number.isNaN(priceVal) && zonePairPrice.trim() !== ''
-          ? { ...(prev.zone_route_prices || {}), [key]: priceVal }
-          : prev.zone_route_prices,
-    }));
+    const key = `${fromZ}|${toZ}`;
+    setPricing(prev => {
+      const nextZones = { ...prev.zone_base_fees };
+      if (nextZones[fromZ] === undefined) nextZones[fromZ] = !Number.isNaN(priceVal) && zonePairPrice.trim() !== '' ? priceVal : 250;
+      if (nextZones[toZ] === undefined) nextZones[toZ] = !Number.isNaN(priceVal) && zonePairPrice.trim() !== '' ? priceVal : 250;
+      return {
+        ...prev,
+        zone_base_fees: nextZones,
+        zone_route_distances:
+          !Number.isNaN(kmVal) && zonePairKm.trim() !== ''
+            ? { ...(prev.zone_route_distances || {}), [key]: kmVal }
+            : prev.zone_route_distances,
+        zone_route_prices:
+          !Number.isNaN(priceVal) && zonePairPrice.trim() !== ''
+            ? { ...(prev.zone_route_prices || {}), [key]: priceVal }
+            : prev.zone_route_prices,
+      };
+    });
     setZonePairKm('');
     setZonePairPrice('');
     notify('Konparezon zòn lan ajoute! Klike "Anrejistre Tout Paramèt yo" pou sove l.');
@@ -656,25 +667,30 @@ export default function PackageSettingsPage() {
               );
               return (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14, alignItems: 'end' }}>
+                  <datalist id="dlh-zones-list">
+                    {allZoneNames.map(z => <option key={z} value={z} />)}
+                  </datalist>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn 1 (Depa)</label>
-                    <select
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn 1 (oswa ekri nouvo)</label>
+                    <input
+                      type="text"
+                      list="dlh-zones-list"
+                      placeholder="Ex: Kafou Lacho"
                       value={zonePairFrom}
                       onChange={e => setZonePairFrom(e.target.value)}
                       style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-main)', color: 'var(--text-primary)' }}
-                    >
-                      {allZoneNames.map(z => <option key={z} value={z}>{z}</option>)}
-                    </select>
+                    />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn 2 (Destinasyon)</label>
-                    <select
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn 2 (oswa ekri nouvo)</label>
+                    <input
+                      type="text"
+                      list="dlh-zones-list"
+                      placeholder="Ex: Fort St-Michel"
                       value={zonePairTo}
                       onChange={e => setZonePairTo(e.target.value)}
                       style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-main)', color: 'var(--text-primary)' }}
-                    >
-                      {allZoneNames.map(z => <option key={z} value={z}>{z}</option>)}
-                    </select>
+                    />
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Distans (km)</label>

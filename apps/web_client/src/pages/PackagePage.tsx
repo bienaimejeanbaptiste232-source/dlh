@@ -49,7 +49,8 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
     { name: 'Carénage / Moralès', baseFee: 160 },
   ])
 
-  const [pickupZone, setPickupZone] = useState('Centre-Ville Okap')
+  const [pickupZone, setPickupZone] = useState('Sant Vil')
+  const [showPickupZones, setShowPickupZones] = useState(false)
   const [pickupStreet, setPickupStreet] = useState('')
   const [pickupStreetSearch, setPickupStreetSearch] = useState('')
   const [showPickupStreets, setShowPickupStreets] = useState(false)
@@ -60,7 +61,8 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
   )
   const [senderPhone, setSenderPhone] = useState(() => user?.phoneNumber || '')
 
-  const [dropoffZone, setDropoffZone] = useState('Centre-Ville Okap')
+  const [dropoffZone, setDropoffZone] = useState('Sant Vil')
+  const [showDropoffZones, setShowDropoffZones] = useState(false)
   const [dropoffStreet, setDropoffStreet] = useState('')
   const [dropoffStreetSearch, setDropoffStreetSearch] = useState('')
   const [showDropoffStreets, setShowDropoffStreets] = useState(false)
@@ -591,16 +593,112 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
                 </h2>
               </div>
 
-              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Zòn Ramasaj</label>
-              <select
-                value={pickupZone}
-                onChange={e => { setPickupZone(e.target.value); setPickupStreet(''); setPickupStreetSearch('') }}
-                style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
-              >
-                {zonePrices.map(z => (
-                  <option key={z.name} value={z.name}>{z.name}</option>
-                ))}
-              </select>
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>
+                Komin / Zòn Ramasaj (kòmanse ekri pou chèche)
+              </label>
+              <div style={{ position: 'relative', marginBottom: 12 }}>
+                <input
+                  type="text"
+                  value={pickupZone}
+                  placeholder="Ekri komin oswa katye w (ex: Kafou Lacho, Sant Vil...)"
+                  onFocus={() => setShowPickupZones(true)}
+                  onBlur={() => setTimeout(() => setShowPickupZones(false), 180)}
+                  onChange={e => {
+                    setPickupZone(e.target.value)
+                    setPickupStreet('')
+                    setPickupStreetSearch('')
+                    setShowPickupZones(true)
+                  }}
+                  style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
+                />
+                {showPickupZones && (() => {
+                  const q = pickupZone.trim().toLowerCase()
+                  const matches = zonePrices.filter(z => !q || z.name.toLowerCase().includes(q))
+                  if (matches.length === 0) return null
+                  return (
+                    <ul style={{
+                      position: 'absolute', left: 0, right: 0, top: 44, zIndex: 35,
+                      background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: 10,
+                      maxHeight: 190, overflowY: 'auto', margin: 0, padding: '4px 0', listStyle: 'none',
+                      boxShadow: '0 10px 24px rgba(15,23,42,0.1)',
+                    }}>
+                      {matches.map(z => (
+                        <li
+                          key={z.name}
+                          onMouseDown={() => {
+                            setPickupZone(z.name)
+                            setPickupStreet('')
+                            setPickupStreetSearch('')
+                            setShowPickupZones(false)
+                          }}
+                          style={{
+                            padding: '8px 12px', cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600,
+                            color: '#0F172A', background: z.name === pickupZone ? '#F8FAFC' : 'transparent',
+                          }}
+                        >
+                          {z.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                })()}
+              </div>
+
+              {/* Zone comparison quick routes from pickupZone */}
+              {(() => {
+                const zPrices = pricingConfig?.zone_route_prices || {}
+                const zDists = pricingConfig?.zone_route_distances || {}
+                const keys = Array.from(new Set([...Object.keys(zPrices), ...Object.keys(zDists)]))
+                const pairs = keys
+                  .map(k => {
+                    const [a, b] = k.split('|')
+                    if (!a || !b) return null
+                    if (a.toLowerCase() === pickupZone.trim().toLowerCase()) return { key: k, other: b }
+                    if (b.toLowerCase() === pickupZone.trim().toLowerCase()) return { key: k, other: a }
+                    return null
+                  })
+                  .filter(Boolean) as Array<{ key: string; other: string }>
+                if (pairs.length === 0) return null
+                return (
+                  <div style={{ marginBottom: 12, padding: '9px 11px', borderRadius: 8, background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#475569', marginBottom: 6 }}>
+                      Trajè konpare soti {pickupZone}:
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {pairs.map(p => {
+                        const km = zDists[p.key]
+                        const pr = zPrices[p.key]
+                        const active = dropoffZone.toLowerCase() === p.other.toLowerCase()
+                        return (
+                          <button
+                            key={p.key}
+                            type="button"
+                            onClick={() => {
+                              setDropoffZone(p.other)
+                              setDropoffStreet('')
+                              setDropoffStreetSearch('')
+                            }}
+                            style={{
+                              padding: '4px 9px',
+                              borderRadius: 6,
+                              border: active ? '1px solid #0F172A' : '1px solid #CBD5E1',
+                              background: active ? '#0F172A' : '#FFFFFF',
+                              color: active ? '#FFFFFF' : '#0F172A',
+                              fontSize: '0.74rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            → {p.other}
+                            {km !== undefined ? ` (${km} km)` : ''}
+                            {pr !== undefined ? ` • ${pr} HTG` : ''}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })()}
 
               {renderStreetSelector(pickupZone, pickupStreet, setPickupStreet, pickupStreetSearch, setPickupStreetSearch, showPickupStreets, setShowPickupStreets, true)}
 
@@ -647,16 +745,68 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
                 </h2>
               </div>
 
-              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>Zòn Destinasyon</label>
-              <select
-                value={dropoffZone}
-                onChange={e => { setDropoffZone(e.target.value); setDropoffStreet(''); setDropoffStreetSearch('') }}
-                style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', marginBottom: 12, fontSize: '0.86rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
-              >
-                {zonePrices.map(z => (
-                  <option key={z.name} value={z.name}>{z.name}</option>
-                ))}
-              </select>
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: 5 }}>
+                Komin / Zòn Destinasyon (kòmanse ekri pou chèche)
+              </label>
+              <div style={{ position: 'relative', marginBottom: 12 }}>
+                <input
+                  type="text"
+                  value={dropoffZone}
+                  placeholder="Ekri komin oswa katye destinasyon an..."
+                  onFocus={() => setShowDropoffZones(true)}
+                  onBlur={() => setTimeout(() => setShowDropoffZones(false), 180)}
+                  onChange={e => {
+                    setDropoffZone(e.target.value)
+                    setDropoffStreet('')
+                    setDropoffStreetSearch('')
+                    setShowDropoffZones(true)
+                  }}
+                  style={{ width: '100%', height: 40, padding: '0 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: '0.86rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A' }}
+                />
+                {showDropoffZones && (() => {
+                  const q = dropoffZone.trim().toLowerCase()
+                  const matches = zonePrices.filter(z => !q || z.name.toLowerCase().includes(q))
+                  if (matches.length === 0) return null
+                  return (
+                    <ul style={{
+                      position: 'absolute', left: 0, right: 0, top: 44, zIndex: 35,
+                      background: '#FFFFFF', border: '1px solid #CBD5E1', borderRadius: 10,
+                      maxHeight: 190, overflowY: 'auto', margin: 0, padding: '4px 0', listStyle: 'none',
+                      boxShadow: '0 10px 24px rgba(15,23,42,0.1)',
+                    }}>
+                      {matches.map(z => {
+                        const zk1 = `${pickupZone}|${z.name}`
+                        const zk2 = `${z.name}|${pickupZone}`
+                        const pKm = pricingConfig?.zone_route_distances?.[zk1] ?? pricingConfig?.zone_route_distances?.[zk2]
+                        const pPr = pricingConfig?.zone_route_prices?.[zk1] ?? pricingConfig?.zone_route_prices?.[zk2]
+                        return (
+                          <li
+                            key={z.name}
+                            onMouseDown={() => {
+                              setDropoffZone(z.name)
+                              setDropoffStreet('')
+                              setDropoffStreetSearch('')
+                              setShowDropoffZones(false)
+                            }}
+                            style={{
+                              padding: '8px 12px', cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600,
+                              color: '#0F172A', background: z.name === dropoffZone ? '#F8FAFC' : 'transparent',
+                              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                            }}
+                          >
+                            <span>{z.name}</span>
+                            {(pKm !== undefined || pPr !== undefined) && (
+                              <span style={{ fontSize: '0.74rem', color: '#475569' }}>
+                                {pKm !== undefined ? `${pKm} km` : ''}{pKm !== undefined && pPr !== undefined ? ' • ' : ''}{pPr !== undefined ? `${pPr} HTG` : ''}
+                              </span>
+                            )}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )
+                })()}
+              </div>
 
               {renderStreetSelector(dropoffZone, dropoffStreet, setDropoffStreet, dropoffStreetSearch, setDropoffStreetSearch, showDropoffStreets, setShowDropoffStreets, false)}
 
