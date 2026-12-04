@@ -613,6 +613,55 @@ class DriverApiService {
   Future<bool> confirmPickup(String orderId) => updateOrderStatus(orderId, 'PICKED_UP');
   Future<bool> confirmDelivery(String orderId) => updateOrderStatus(orderId, 'DELIVERED');
 
+  /// Tcheke si kòmand lan gen yon kòd PIN sekirite ki anrejistre.
+  Future<bool> hasDeliveryPin(String orderId, {required bool isPackage}) async {
+    if (isPackage) return true;
+    try {
+      final res = await http.get(
+        Uri.parse('$_supabaseUrl/rest/v1/orders?id=eq.$orderId&select=notes'),
+        headers: _headers,
+      ).timeout(const Duration(seconds: 6));
+      if (res.statusCode != 200) return false;
+      final list = jsonDecode(res.body) as List;
+      if (list.isEmpty) return false;
+      final notes = (list.first as Map)['notes']?.toString() ?? '';
+      return RegExp(r'\[PIN:(\d{4})\]').hasMatch(notes);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Verifye kòd PIN / mo pas kliyan an san jamè ekspoze l nan UI livrè a.
+  /// Retounen: 'VALID', 'INVALID', 'NO_PIN', oswa 'ERROR'.
+  Future<String> verifyDeliveryPin(
+    String orderId, {
+    required bool isPackage,
+    required String enteredPin,
+  }) async {
+    try {
+      final table = isPackage ? 'package_deliveries' : 'orders';
+      final res = await http.get(
+        Uri.parse('$_supabaseUrl/rest/v1/$table?id=eq.$orderId&select=notes'),
+        headers: _headers,
+      ).timeout(const Duration(seconds: 8));
+
+      if (res.statusCode != 200) return 'ERROR';
+      final list = jsonDecode(res.body) as List;
+      if (list.isEmpty) return 'ERROR';
+
+      final notes = (list.first as Map)['notes']?.toString() ?? '';
+      final match = RegExp(r'\[PIN:(\d{4})\]').firstMatch(notes);
+      if (match == null) {
+        return 'NO_PIN';
+      }
+      final actualPin = match.group(1)!;
+      return enteredPin.trim() == actualPin ? 'VALID' : 'INVALID';
+    } catch (e) {
+      debugPrint('[DriverApi] verifyDeliveryPin error: $e');
+      return 'ERROR';
+    }
+  }
+
   /// Mete a jou estati yon pake nan tab `package_deliveries`
   Future<bool> updatePackageDeliveryStatus(String packageId, String newStatus) async {
     try {

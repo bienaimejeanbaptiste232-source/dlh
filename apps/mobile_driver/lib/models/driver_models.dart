@@ -192,7 +192,7 @@ class Mission {
           : (json['deliveryAddress']?.toString() ?? 'Adresse à confirmer'),
       dropoffLatitude: dLat,
       dropoffLongitude: dLng,
-      customerNote: json['customerNote']?.toString() ?? json['notes']?.toString(),
+      customerNote: _stripMetaTags(json['customerNote']?.toString() ?? json['notes']?.toString()),
       customerLandmark: delivAddr is Map
           ? delivAddr['landmarkDirections']?.toString()
           : (json['notesForDriver']?.toString() ?? json['customerLandmark']?.toString()),
@@ -246,6 +246,21 @@ class Mission {
     );
   }
 
+  /// Retire tout tag entèn ([PIN:...], [PEYE:...], [LE:...], [ADMIN:...], [HIST:...])
+  /// pou livrè a pa janm gen aksè ak kòd PIN kliyan an.
+  static String? _stripMetaTags(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final cleanLines = raw
+        .split('\n')
+        .where((line) {
+          final t = line.trim();
+          return !RegExp(r'^\[(PIN|PEYE|LE|ADMIN|HIST):.*\]$').hasMatch(t);
+        })
+        .join('\n')
+        .trim();
+    return cleanLines.isEmpty ? null : cleanLines;
+  }
+
   /// Konvèti yon ranmasaj pake (`package_deliveries`) an Mission chofè
   factory Mission.fromPackageSupabase(Map<String, dynamic> json) {
     final senderName = (json['pickup_contact_name'] ?? json['customer_name'] ?? 'Kliyan').toString();
@@ -270,7 +285,7 @@ class Mission {
       customerAddress: (json['dropoff_address'] ?? 'Cap-Haïtien').toString(),
       dropoffLatitude: (json['dropoff_lat'] as num?)?.toDouble() ?? 19.7594,
       dropoffLongitude: (json['dropoff_lng'] as num?)?.toDouble() ?? -72.2008,
-      customerNote: json['notes']?.toString(),
+      customerNote: _stripMetaTags(json['notes']?.toString()),
       customerLandmark: senderPhone.isNotEmpty ? 'Tel Ekspeditè: $senderPhone' : null,
       deliveryFee: delivFee,
       totalOrderAmount: delivFee + svcFee,

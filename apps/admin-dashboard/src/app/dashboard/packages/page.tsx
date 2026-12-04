@@ -10,6 +10,8 @@ import {
   supabase,
 } from '../../../lib/supabase';
 import { parsePackageNotes, type PackagePayer } from '../../../lib/packageMeta';
+import { useAuth } from '../../../contexts/AuthContext';
+import { getAdminCredentials } from '../../../lib/adminAuth';
 import {
   IconOrders,
   IconRefresh,
@@ -83,13 +85,13 @@ const SIZE_LABELS: Record<string, string> = {
   LARGE: 'Gwo Pake (Katon / Plizyè atik)',
 };
 
-function buildPackageShareMessage(pkg: any): string {
+function buildPackageShareMessage(pkg: any, includePin = false): string {
   const code = pkg.order_number || pkg.id;
   const webBase = process.env.NEXT_PUBLIC_WEB_URL || 'https://dlh.ht';
   const trackUrl = `${webBase}/track/${encodeURIComponent(code)}`;
   const recipient = pkg.recipient_name ? ` pou ${pkg.recipient_name}` : '';
   const meta = parsePackageNotes(pkg.notes);
-  const pinLine = meta.pin ? `\nKòd PIN sekirite pou resevwa pake a: ${meta.pin}` : '';
+  const pinLine = includePin && meta.pin ? `\nKòd PIN sekirite pou resevwa pake a: ${meta.pin}` : '';
   return `Bonjou! Men nimewo kòmand Delivery Lakay ou a${recipient}: #${code}.${pinLine}\nOu ka swiv tout etap livrezon an dirèkteman (san bezwen kont) sou: ${trackUrl}`;
 }
 
@@ -101,7 +103,7 @@ function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
-function openPrintableTicket(pkg: any) {
+function openPrintableTicket(pkg: any, includePin = false) {
   const code = pkg.order_number || pkg.id;
   const meta = parsePackageNotes(pkg.notes);
   const webBase = process.env.NEXT_PUBLIC_WEB_URL || 'https://dlh.ht';
@@ -165,7 +167,7 @@ function openPrintableTicket(pkg: any) {
       <div class="row"><span>Peman:</span><strong>${escapeHtml(payerText)}</strong></div>
       ${meta.pickupTime ? `<div class="row"><span>Lè Ramasaj:</span><strong>${escapeHtml(meta.pickupTime)}</strong></div>` : ''}
       <div class="row"><span>Total Frè:</span><strong>${total.toLocaleString()} HTG</strong></div>
-      ${meta.pin ? `<div class="row"><span>Kòd PIN Sekirite:</span><strong style="font-family:monospace;font-size:15px;">${escapeHtml(meta.pin)}</strong></div>` : ''}
+      ${includePin && meta.pin ? `<div class="row"><span>Kòd PIN Sekirite:</span><strong style="font-family:monospace;font-size:15px;">${escapeHtml(meta.pin)}</strong></div>` : ''}
     </div>
 
     <div class="qr">
@@ -192,6 +194,14 @@ const FILTER_TABS = [
 ];
 
 export default function PackagesPage() {
+  const { user } = useAuth();
+  const isFullAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
+  const [revealedPins, setRevealedPins] = useState<Record<string, boolean>>({});
+  const [pinAuthTargetId, setPinAuthTargetId] = useState<string | null>(null);
+  const [pinAuthPass, setPinAuthPass] = useState('');
+  const [pinAuthError, setPinAuthError] = useState('');
+  const [pinAuthLoading, setPinAuthLoading] = useState(false);
+
   const [packages, setPackages] = useState<any[]>([]);
   const [drivers, setDrivers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -232,10 +242,51 @@ export default function PackagesPage() {
   function openDetail(pkg: any) {
     const parsed = parsePackageNotes(pkg.notes);
     setDetailPkg(pkg);
-    setShareText(buildPackageShareMessage(pkg));
+    setShareText(buildPackageShareMessage(pkg, Boolean(revealedPins[pkg.id])));
     setAdminNoteInput(parsed.adminNote || '');
     setNoteSavedMsg(false);
     setCopiedFlag(false);
+  }
+
+  function requestRevealPin(pkgId: string) {
+    if (isFullAdmin) {
+      setRevealedPins(prev => {
+        const next = { ...prev, [pkgId]: true };
+        if (detailPkg && detailPkg.id === pkgId) {
+          setShareText(buildPackageShareMessage(detailPkg, true));
+        }
+        return next;
+      });
+      return;
+    }
+    setPinAuthTargetId(pkgId);
+    setPinAuthPass('');
+    setPinAuthError('');
+  }
+
+  async function handleAuthorizePin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pinAuthTargetId) return;
+    setPinAuthLoading(true);
+    setPinAuthError('');
+    try {
+      const creds = await getAdminCredentials();
+      if (pinAuthPass.trim() && pinAuthPass.trim() === (creds.password || 'admin')) {
+        const targetId = pinAuthTargetId;
+        setRevealedPins(prev => ({ ...prev, [targetId]: true }));
+        if (detailPkg && detailPkg.id === targetId) {
+          setShareText(buildPackageShareMessage(detailPkg, true));
+        }
+        setPinAuthTargetId(null);
+        setPinAuthPass('');
+      } else {
+        setPinAuthError('Mo pas otorizasyon sistèm nan pa bon!');
+      }
+    } catch {
+      setPinAuthError('Erè verifikasyon otorizasyon sistèm.');
+    } finally {
+      setPinAuthLoading(false);
+    }
   }
 
   async function handleSaveAdminNote() {
@@ -878,10 +929,19 @@ export default function PackagesPage() {
                             {pkg.package_size}{pkg.estimated_weight ? ` • ${pkg.estimated_weight}` : ''}
                           </div>
                           {pMeta.pin && (
-                            <div style={{ marginTop: 4 }}>
-                              <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: '#FFF7ED', color: '#C2410C', fontFamily: 'monospace' }}>
-                                PIN: {pMeta.pin}
+                            <div style={{ marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span style={{ fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 4, background: revealedPins[pkg.id] ? '#FFF7ED' : '#F1F5F9', color: revealedPins[pkg.id] ? '#C2410C' : '#475569', fontFamily: 'monospace' }}>
+                                PIN: {revealedPins[pkg.id] ? pMeta.pin : '••••'}
                               </span>
+                              {!revealedPins[pkg.id] && (
+                                <button
+                                  type="button"
+                                  onClick={() => requestRevealPin(pkg.id)}
+                                  style={{ fontSize: 10, fontWeight: 600, padding: '1px 6px', borderRadius: 4, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', cursor: 'pointer' }}
+                                >
+                                  {isFullAdmin ? 'Wè PIN' : 'Otorize'}
+                                </button>
+                              )}
                             </div>
                           )}
                           {pMeta.clientNotes && (
@@ -1381,9 +1441,31 @@ export default function PackagesPage() {
                             </div>
                           )}
                           {pMeta.pin && (
-                            <div style={{ fontSize: 12, color: '#475569', marginTop: 3 }}>
-                              Kòd PIN Sekirite:{' '}
-                              <strong style={{ fontFamily: 'monospace', color: '#C2410C', fontSize: 13 }}>{pMeta.pin}</strong>
+                            <div style={{ fontSize: 12, color: '#475569', marginTop: 5, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <span>Kòd PIN Sekirite:</span>
+                              {revealedPins[detailPkg.id] ? (
+                                <strong style={{ fontFamily: 'monospace', color: '#C2410C', fontSize: 13 }}>{pMeta.pin}</strong>
+                              ) : (
+                                <>
+                                  <strong style={{ fontFamily: 'monospace', color: '#64748B', fontSize: 13 }}>••••</strong>
+                                  <button
+                                    type="button"
+                                    onClick={() => requestRevealPin(detailPkg.id)}
+                                    style={{
+                                      padding: '2px 8px',
+                                      borderRadius: 5,
+                                      border: '1px solid #CBD5E1',
+                                      background: '#FFFFFF',
+                                      color: '#0F172A',
+                                      fontSize: 11,
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    {isFullAdmin ? 'Wè PIN' : 'Mande Otorizasyon Sistèm'}
+                                  </button>
+                                </>
+                              )}
                             </div>
                           )}
                           {pMeta.clientNotes && (
@@ -1603,7 +1685,7 @@ export default function PackagesPage() {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button
                     type="button"
-                    onClick={() => openPrintableTicket(detailPkg)}
+                    onClick={() => openPrintableTicket(detailPkg, Boolean(revealedPins[detailPkg.id]))}
                     style={{
                       padding: '7px 13px',
                       borderRadius: 7,
@@ -1917,6 +1999,91 @@ export default function PackagesPage() {
                 style={{ padding: '7px 16px', borderRadius: 7, border: '1px solid #0F172A', background: '#0F172A', color: '#FFFFFF', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
               >
                 {actionLoading ? 'Ap anrejistre...' : 'Kreye Koli a'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* System Authorization Modal for revealing PIN */}
+      {pinAuthTargetId && (
+        <div
+          onClick={() => setPinAuthTargetId(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+            padding: 16,
+          }}
+        >
+          <form
+            onClick={e => e.stopPropagation()}
+            onSubmit={handleAuthorizePin}
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 12,
+              width: '100%',
+              maxWidth: 400,
+              padding: 20,
+              border: '1px solid #E2E8F0',
+              boxShadow: '0 20px 44px rgba(15, 23, 42, 0.18)',
+            }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#0F172A', marginBottom: 6 }}>
+              Otorizasyon Sistèm Obligatwa
+            </div>
+            <div style={{ fontSize: 12, color: '#475569', marginBottom: 14, lineHeight: 1.45 }}>
+              Kòd PIN sekirite kliyan an pwoteje. Antre mo pas otorizasyon admin/sistèm nan pou w ka wè l.
+            </div>
+            <input
+              type="password"
+              autoFocus
+              required
+              placeholder="Mo pas otorizasyon sistèm..."
+              value={pinAuthPass}
+              onChange={e => setPinAuthPass(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: 8,
+                border: '1px solid #CBD5E1',
+                fontSize: 13,
+                marginBottom: 10,
+                boxSizing: 'border-box',
+              }}
+            />
+            {pinAuthError && (
+              <div style={{
+                marginBottom: 10,
+                padding: '7px 10px',
+                borderRadius: 7,
+                background: '#FEF2F2',
+                border: '1px solid #FECACA',
+                color: '#DC2626',
+                fontSize: 12,
+                fontWeight: 600,
+              }}>
+                {pinAuthError}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setPinAuthTargetId(null)}
+                style={{ padding: '7px 12px', borderRadius: 7, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Anile
+              </button>
+              <button
+                type="submit"
+                disabled={pinAuthLoading}
+                style={{ padding: '7px 14px', borderRadius: 7, border: '1px solid #0F172A', background: '#0F172A', color: '#FFFFFF', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                {pinAuthLoading ? 'Ap verifye...' : 'Otorize & Wè PIN'}
               </button>
             </div>
           </form>

@@ -700,6 +700,17 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
         style: ElevatedButton.styleFrom(backgroundColor: sc, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 17), elevation: 4, shadowColor: sc.withValues(alpha: 0.35), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
         onPressed: () async {
           final sm = ScaffoldMessenger.of(context);
+          if (isPickedUp) {
+            final needsPin = await DriverApiService().hasDeliveryPin(
+              mission.orderId,
+              isPackage: mission.isPackage,
+            );
+            if (!mounted) return;
+            if (needsPin) {
+              final verified = await _showDeliveryPinDialog(mission);
+              if (verified != true || !mounted) return;
+            }
+          }
           final ok = await ref.read(activeMissionProvider.notifier).progressMission();
           if (!mounted) return;
           DriverAlertService().playSuccessChime();
@@ -712,7 +723,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
           }
           if (isPickedUp) {
             sm.showSnackBar(SnackBar(
-              content: Text(ok ? 'Livrezon konfime! +${mission.totalDriverEarnings.toInt()} HTG nan bous ou.' : 'Livrezon anrejistre ofline — y ap senkronize kou koneksyon revi.'),
+              content: Text(ok ? 'Kòmand lan konfime! +${mission.totalDriverEarnings.toInt()} HTG nan bous ou.' : 'Livrezon anrejistre ofline — y ap senkronize kou koneksyon revi.'),
               backgroundColor: DriverConstants.neonGreen, behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), duration: const Duration(seconds: 4)));
           } else {
@@ -731,6 +742,143 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
         onPressed: () { ref.read(activeMissionProvider.notifier).clearMission(); DriverSocketService().setActiveOrderId(null); ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('Kous la retire.'), backgroundColor: const Color(0xFF1E293B), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), duration: const Duration(seconds: 2))); },
         icon: const Icon(Icons.close_rounded, size: 14, color: Colors.grey), label: const Text('Retire kous sa a', style: TextStyle(color: Colors.grey, fontSize: 12)))),
     ]);
+  }
+
+  Future<bool?> _showDeliveryPinDialog(Mission mission) {
+    final pinCtrl = TextEditingController();
+    String? errorMsg;
+    bool checking = false;
+
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: const Row(
+            children: [
+              Icon(Icons.lock_outline_rounded, color: DriverConstants.neonGreen, size: 22),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Konfime Mo Pas Kliyan an',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Mande ${mission.customerName} kòd PIN 4 chif li a pou w ka konfime livrezon #${mission.orderNumber}.',
+                style: const TextStyle(fontSize: 13, color: Color(0xFF475569), height: 1.4),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: pinCtrl,
+                keyboardType: TextInputType.number,
+                maxLength: 6,
+                autofocus: true,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 8,
+                  color: Color(0xFF0F172A),
+                ),
+                decoration: InputDecoration(
+                  hintText: '• • • •',
+                  counterText: '',
+                  filled: true,
+                  fillColor: const Color(0xFFF8FAFC),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: DriverConstants.neonGreen, width: 2),
+                  ),
+                ),
+              ),
+              if (errorMsg != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFFECACA)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: Color(0xFFDC2626), size: 16),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          errorMsg!,
+                          style: const TextStyle(color: Color(0xFFDC2626), fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: checking ? null : () => Navigator.of(ctx).pop(false),
+              child: const Text('Anile', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: DriverConstants.neonGreen,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: checking
+                  ? null
+                  : () async {
+                      final entered = pinCtrl.text.trim();
+                      if (entered.isEmpty) {
+                        setDialogState(() => errorMsg = 'Tanpri antre kòd PIN kliyan an.');
+                        return;
+                      }
+                      setDialogState(() {
+                        checking = true;
+                        errorMsg = null;
+                      });
+                      final result = await DriverApiService().verifyDeliveryPin(
+                        mission.orderId,
+                        isPackage: mission.isPackage,
+                        enteredPin: entered,
+                      );
+                      if (!ctx.mounted) return;
+                      if (result == 'VALID' || result == 'NO_PIN') {
+                        Navigator.of(ctx).pop(true);
+                      } else if (result == 'INVALID') {
+                        setDialogState(() {
+                          checking = false;
+                          errorMsg = 'Mo pas la pa bon! Mande kliyan an kòd PIN ki kòrèk la.';
+                        });
+                      } else {
+                        setDialogState(() {
+                          checking = false;
+                          errorMsg = 'Pa gen koneksyon pou verifye mo pas la. Eseye ankò.';
+                        });
+                      }
+                    },
+              child: checking
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text('Konfime', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildStepBody(Mission mission, bool isPickedUp) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
