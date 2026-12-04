@@ -726,66 +726,32 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
 
   Widget _buildHeroBanner() {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF6000), Color(0xFFFF8C42)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(color: _kOrange.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4)),
-        ],
+        color: _kCard,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _kBorder),
       ),
-      child: Row(
+      child: const Row(
         children: [
-          const Icon(Icons.moped_rounded, color: Colors.white, size: 44),
-          const SizedBox(width: 14),
+          Icon(Icons.local_shipping_outlined, color: _kText, size: 28),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Nou Pase Chèche Pake Ou!',
-                  style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 4),
                 Text(
-                  'Yon livrè ap pase pran pake a lakay ou epi al livre l nan 30-60 min.',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.92), fontSize: 12),
+                  'Voye yon Pake · Cap-Haïtien',
+                  style: TextStyle(color: _kText, fontSize: 15, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _heroBadge(Icons.timer_rounded, '30-60 min'),
-                    const SizedBox(width: 8),
-                    _heroBadge(Icons.verified_rounded, 'Sekirize'),
-                    const SizedBox(width: 8),
-                    _heroBadge(Icons.track_changes_rounded, 'Swivi'),
-                  ],
+                SizedBox(height: 2),
+                Text(
+                  'Ramasaj ak livrezon nan 30–60 minit ak kòd PIN sekirite.',
+                  style: TextStyle(color: _kSub, fontSize: 12),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _heroBadge(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white, size: 11),
-          const SizedBox(width: 3),
-          Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
         ],
       ),
     );
@@ -804,55 +770,126 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     );
   }
 
+  Future<void> _openZoneSearchSheet({
+    required String title,
+    required String currentValue,
+    required ValueChanged<String> onSelected,
+  }) async {
+    String query = '';
+    final allZones = _zones.keys.toList();
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final q = query.trim().toLowerCase();
+          final matches = allZones.where((z) => q.isEmpty || z.toLowerCase().contains(q)).toList();
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.65,
+            maxChildSize: 0.88,
+            builder: (ctx, scrollCtrl) => Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _kText)),
+                  const SizedBox(height: 10),
+                  TextField(
+                    autofocus: true,
+                    onChanged: (val) => setSheetState(() => query = val),
+                    decoration: InputDecoration(
+                      hintText: 'Kòmanse ekri komin oswa zòn ou...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: _kBorder),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: ListView.separated(
+                      controller: scrollCtrl,
+                      itemCount: matches.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1, color: _kBorder),
+                      itemBuilder: (ctx, i) {
+                        final zName = matches[i];
+                        final isSel = zName == currentValue;
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            zName,
+                            style: TextStyle(
+                              fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                              color: _kText,
+                            ),
+                          ),
+                          trailing: isSel ? const Icon(Icons.check_rounded, color: _kOrange) : null,
+                          onTap: () {
+                            onSelected(zName);
+                            Navigator.pop(ctx);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildZoneSelector({
     required String label,
     required String value,
     required ValueChanged<String> onChanged,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      decoration: BoxDecoration(
-        color: _kCard,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _kBorder),
+    final displayVal = _zones.containsKey(value) ? value : (_zones.keys.isNotEmpty ? _zones.keys.first : value);
+    return GestureDetector(
+      onTap: () => _openZoneSearchSheet(
+        title: label,
+        currentValue: displayVal,
+        onSelected: onChanged,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(label, style: const TextStyle(fontSize: 11, color: _kSub, fontWeight: FontWeight.w600)),
-          ),
-          DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: _zones.containsKey(value) ? value : _zones.keys.first,
-              isExpanded: true,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: _kOrange),
-              items: _zones.entries.map((e) {
-                return DropdownMenuItem(
-                  value: e.key,
-                  child: Row(
-                    children: [
-                      const Icon(Icons.location_city_rounded, size: 16, color: _kOrange),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          e.key,
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Text('${e.value.toInt()} HTG', style: const TextStyle(fontSize: 12, color: _kSub, fontWeight: FontWeight.w700)),
-                    ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: _kCard,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _kBorder),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.location_city_rounded, size: 18, color: _kSub),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(fontSize: 11, color: _kSub, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                    displayVal,
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _kText),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                );
-              }).toList(),
-              onChanged: (v) {
-                if (v != null) onChanged(v);
-              },
+                ],
+              ),
             ),
-          ),
-        ],
+            const Icon(Icons.search_rounded, color: _kSub, size: 18),
+          ],
+        ),
       ),
     );
   }

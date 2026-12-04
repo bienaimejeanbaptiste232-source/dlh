@@ -30,7 +30,6 @@ class _CartScreenState extends ConsumerState<CartScreen>
     'Baryè Boutèy / Vertières': 160.0,
     'Vaudreuil': 200.0,
     'Petite Anse': 220.0,
-    'Madan Kolo': 250.0,
     'Bande du Nord': 300.0,
     'Labadie': 400.0,
   };
@@ -91,16 +90,32 @@ class _CartScreenState extends ConsumerState<CartScreen>
 
   Future<void> _loadDynamicZones() async {
     try {
-      final dynZones = await SupabaseService().getDeliveryZonesMap();
-      if (mounted && dynZones.isNotEmpty) {
+      final results = await Future.wait([
+        SupabaseService().getDeliveryZonesMap(),
+        SupabaseService().getPackagePricingConfig(),
+      ]);
+      final dynZones = results[0] as Map<String, double>;
+      final pkgConfig = results[1];
+      final pkgZones = (pkgConfig['zone_base_fees'] as Map<String, dynamic>?) ?? {};
+
+      if (mounted && (dynZones.isNotEmpty || pkgZones.isNotEmpty)) {
         setState(() {
-          final updated = Map<String, double>.from(capHaitienZones);
-          for (final key in updated.keys) {
-            if (dynZones.containsKey(key)) {
-              updated[key] = dynZones[key]!;
+          final updated = <String, double>{};
+          if (pkgZones.isNotEmpty) {
+            for (final entry in pkgZones.entries) {
+              if (entry.value is num) {
+                updated[entry.key] = (entry.value as num).toDouble();
+              }
             }
+          } else {
+            updated.addAll(capHaitienZones);
           }
-          capHaitienZones = updated;
+          for (final entry in dynZones.entries) {
+            updated[entry.key] = entry.value;
+          }
+          if (updated.isNotEmpty) {
+            capHaitienZones = updated;
+          }
           if (!capHaitienZones.containsKey(selectedDeliveryZone)) {
             selectedDeliveryZone = capHaitienZones.keys.first;
           }
@@ -1083,7 +1098,6 @@ class _CartScreenState extends ConsumerState<CartScreen>
   // ─── STICKY CHECKOUT BAR ──────────────────────────────────────
   Widget _buildCheckoutBar(double finalTotal) {
     final isMoncash = selectedPayment == 'MONCASH';
-    final buttonColor = isMoncash ? const Color(0xFFE4002B) : AppConstants.primaryCrimson;
 
     return Container(
       decoration: BoxDecoration(

@@ -1168,8 +1168,7 @@ class SupabaseService {
                 try { aListRaw = jsonDecode(aListRaw); } catch (_) {}
               }
               if (aListRaw is List) {
-                final aList = aListRaw as List<dynamic>;
-                for (final a in aList) {
+                for (final a in aListRaw) {
                   final aId = a['id']?.toString() ?? '';
                   final aName = a['name']?.toString() ?? '';
                   final aNameKr = a['nameKr']?.toString() ?? '';
@@ -1213,32 +1212,6 @@ class SupabaseService {
     }
 
     return zonesMap;
-  }
-
-  // ─── FALLBACK DATA ─────────────────────────────────────────
-  List<Merchant> _fallbackMerchants() {
-    return [
-      Merchant(
-        id: '0bdb1352-ac29-4b2b-8cc5-89091bee384a',
-        name: 'Kay Fritay Lakay',
-        category: 'RESTAURANT',
-        phone: '+50937000004',
-        address: 'Rue Lamarre, Pétion-Ville',
-        rating: 4.9,
-        isActive: true,
-        isVerified: true,
-        avgPrepTimeMinutes: 20,
-        menuItems: [
-          MenuItem(id: 'p1', name: 'Griot + Banane Pesée', description: 'Porc mariné aux épices haïtiennes', price: 750, category: 'Plats Chauds', isAvailable: true),
-          MenuItem(id: 'p2', name: 'Diri ak Pwa Rouj', description: 'Riz et haricots rouges traditionnel', price: 450, category: 'Plats Chauds', isAvailable: true),
-          MenuItem(id: 'p3', name: 'Jus de Corossol', description: 'Jus naturel frais pressé', price: 250, category: 'Boissons', isAvailable: true),
-        ],
-      ),
-    ];
-  }
-
-  List<Order> _fallbackOrders() {
-    return [];
   }
 
   // ─── PAKE LIVREZON ────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../services/supabase_service.dart';
@@ -729,37 +729,6 @@ class _AuthScreenState extends State<AuthScreen> {
                 title,
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: 0.3),
               ),
-      ),
-    );
-  }
-
-  Widget _demoRow(String label, String phone, String pass) {
-    return InkWell(
-      onTap: () {
-        loginPhoneController.text = phone;
-        loginPasswordController.text = pass;
-      },
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Row(
-          children: [
-            Text('$label: ', style: const TextStyle(fontSize: 13, color: Color(0xFF475569), fontWeight: FontWeight.w500)),
-            Text(
-              '+509 $phone',
-              style: const TextStyle(fontSize: 13, color: Color(0xFFEB1700), fontWeight: FontWeight.w800),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Text('Klike', style: TextStyle(fontSize: 11, color: Color(0xFF475569), fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ),
       ),
     );
   }

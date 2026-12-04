@@ -689,7 +689,6 @@ List<Merchant> applyFilter(List<Merchant> merchants, FilterState filter) {
       list.sort((a, b) => b.deliveryFee.compareTo(a.deliveryFee));
       break;
     case SortOption.recommended:
-    default:
       // Keep original order (server-side ranking)
       break;
   }
