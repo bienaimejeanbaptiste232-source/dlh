@@ -706,7 +706,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
                   children: [
                     const Icon(Icons.two_wheeler_rounded, size: 14, color: Color(0xFF2563EB)),
                     const SizedBox(width: 6),
-                    Text('Livrè: $courierName', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8))),
+                    Expanded(
+                      child: Text(
+                        'Livrè: $courierName',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF1D4ED8)),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -714,8 +721,15 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('${total.toInt()} HTG', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFFFF6000))),
-                  const Text('Swiv Pake →', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF0284C7))),
+                  Text('${total.toInt()} HTG', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFFFF6600))),
+                  const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Swiv Pake', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF0284C7))),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_rounded, size: 15, color: Color(0xFF0284C7)),
+                    ],
+                  ),
                 ],
               ),
             ],
@@ -2224,11 +2238,18 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
                 fontSize: 13,
                 color: Color(0xFF64748B),
-                fontWeight: FontWeight.w500)),
+                fontWeight: FontWeight.w500),
+          ),
+        ),
+        const SizedBox(width: 8),
         Text(value,
             style: const TextStyle(
                 fontSize: 13,
@@ -2283,16 +2304,16 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen>
     switch (status) {
       case 'PENDING':
       case 'CONFIRMED':
-        return '⏱ ~30-40 min';
+        return '~30-40 min';
       case 'PREPARING':
-        return '⏱ ~20-30 min';
+        return '~20-30 min';
       case 'READY_FOR_PICKUP':
       case 'DRIVER_ASSIGNED':
-        return '⏱ ~15-20 min';
+        return '~15-20 min';
       case 'IN_TRANSIT':
-        return '⏱ ~5-15 min';
+        return '~5-15 min';
       default:
-        return '⏱ Talè';
+        return 'Talè';
     }
   }
 

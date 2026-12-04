@@ -602,8 +602,12 @@ class _MerchantDetailScreenState extends ConsumerState<MerchantDetailScreen>
                       const SizedBox(height: 12),
                     ],
                     if (meta.colors.isNotEmpty) ...[
-                      const Text('Chwazi Koulè:',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A))),
+                      Text(
+                        (merchantType == 'ELECTRONICS' || merchantType == 'TECH' || merchantType == 'TELEPHONIE')
+                            ? 'Chwazi Koulè *:'
+                            : 'Chwazi Koulè:',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                      ),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 10, runSpacing: 10,
@@ -1042,10 +1046,13 @@ class _MerchantDetailScreenState extends ConsumerState<MerchantDetailScreen>
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Row(
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
                               children: [
                                 _HeroBadge(
                                   child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
                                         widget.merchant.isActive ? Icons.check_circle_rounded : Icons.do_not_disturb_on_rounded,
@@ -1065,9 +1072,9 @@ class _MerchantDetailScreenState extends ConsumerState<MerchantDetailScreen>
                                   ),
                                   bg: widget.merchant.isActive ? const Color(0xFFDCFCE7) : const Color(0xFFDC2626),
                                 ),
-                                const SizedBox(width: 6),
                                 _HeroBadge(
                                   child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       const Icon(Icons.star_rounded, color: Color(0xFFD97706), size: 13),
                                       const SizedBox(width: 3),
@@ -1077,15 +1084,14 @@ class _MerchantDetailScreenState extends ConsumerState<MerchantDetailScreen>
                                   ),
                                   bg: const Color(0xFFFEF3C7),
                                 ),
-                                const SizedBox(width: 6),
                                 _HeroBadge(
                                   child: Text('Frè $deliveryFee Gdes',
                                     style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
                                   bg: Colors.white.withValues(alpha: 0.2),
                                 ),
-                                const SizedBox(width: 6),
                                 _HeroBadge(
                                   child: Row(
+                                    mainAxisSize: MainAxisSize.min,
                                     children: [
                                       const Icon(Icons.access_time_rounded, color: Colors.white, size: 12),
                                       const SizedBox(width: 3),
@@ -1491,6 +1497,8 @@ class _ProductCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             priceDisplay,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w900,
                               color: Color(0xFFFF6600), letterSpacing: -0.3,

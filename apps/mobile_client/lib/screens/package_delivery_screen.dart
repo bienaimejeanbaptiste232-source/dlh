@@ -8,12 +8,12 @@ import '../providers/app_providers.dart';
 import '../services/supabase_service.dart';
 
 // ─── Konstant ─────────────────────────────────────────────────────────────────
-const Color _kOrange = Color(0xFFFF6000);
-const Color _kOrangeLight = Color(0xFFFFF3EB);
+const Color _kOrange = Color(0xFFFF6600);
+const Color _kOrangeLight = Color(0xFFFFF7ED);
 const Color _kCard = Colors.white;
 const Color _kBg = Color(0xFFF8FAFC);
 const Color _kBorder = Color(0xFFE2E8F0);
-const Color _kText = Color(0xFF1E293B);
+const Color _kText = Color(0xFF0F172A);
 const Color _kSub = Color(0xFF64748B);
 // _kServiceFee removed — dynamic via _serviceFee getter from _pricingConfig
 
@@ -84,10 +84,11 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   };
 
   final List<Map<String, dynamic>> _paymentMethods = [
-    {'id': 'CASH_ON_DELIVERY', 'name': 'Kach nan men livrè a', 'icon': Icons.payments_rounded, 'color': Colors.amber},
-    {'id': 'MONCASH', 'name': 'MonCash (Digicel)', 'icon': Icons.account_balance_wallet_rounded, 'color': Color(0xFFE53E3E)},
-    {'id': 'NATCASH', 'name': 'Natcash (Natcom)', 'icon': Icons.phone_android_rounded, 'color': Color(0xFF2B6CB0)},
+    {'id': 'CASH_ON_DELIVERY', 'name': 'Kach nan men livrè a'},
+    {'id': 'MONCASH', 'name': 'MonCash (Digicel)'},
+    {'id': 'NATCASH', 'name': 'Natcash (Natcom)'},
   ];
+  late final Future<Map<String, dynamic>?> _userFuture;
 
   double get _zoneFee {
     final pFee = _zones[_pickupZone] ?? 475.0;
@@ -208,6 +209,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   @override
   void initState() {
     super.initState();
+    _userFuture = SupabaseService().getCurrentUser();
     _fadeCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
     _fadeCtrl.forward();
@@ -410,7 +412,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
             children: [
               _buildHeroBanner(),
               const SizedBox(height: 12),
@@ -422,10 +424,10 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
 
               // 1. RAMASAJ (PICKUP)
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
-                    child: _buildSectionTitle('📍 Kote Pou Pran Pake a', 'Adrès kote livrè a ap pase chèche l'),
+                    child: _buildSectionTitle('Kote Pou Pran Pake a', 'Adrès kote livrè a ap pase chèche l', icon: Icons.location_on_outlined),
                   ),
                   if (savedLoc.address.isNotEmpty)
                     TextButton.icon(
@@ -488,7 +490,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
               const SizedBox(height: 22),
 
               // 2. DESTINASYON (DROPOFF)
-              _buildSectionTitle('🏠 Kote Pou Livre Pake a', 'Adrès moun k ap resevwa pake a'),
+              _buildSectionTitle('Kote Pou Livre Pake a', 'Adrès moun k ap resevwa pake a', icon: Icons.flag_outlined),
               _buildZoneSelector(
                 label: 'Zòn Livrezon',
                 value: _dropoffZone,
@@ -531,16 +533,15 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
               const SizedBox(height: 22),
 
               // 3. KALITE PAKE
-              _buildSectionTitle('📦 Detay Pake a', 'Chwazi gwosè epi di sa k ladan l'),
+              _buildSectionTitle('Detay Pake a', 'Chwazi gwosè epi di sa k ladan l', icon: Icons.inventory_2_outlined),
               _buildSizeSelector(),
               const SizedBox(height: 10),
               _buildTextField(
                 controller: _descCtrl,
-                label: 'Sa ki nan pake a *',
+                label: 'Sa ki nan pake a (opsyonèl)',
                 hint: 'Egz: Dokiman, 1 pè soulye, bwat manje...',
                 icon: Icons.description_outlined,
-                required: true,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Tanpri di sa ki nan pake a' : null,
+                required: false,
               ),
               const SizedBox(height: 10),
               _buildTextField(
@@ -554,7 +555,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
               const SizedBox(height: 22),
 
               // 4. PEMAN
-              _buildSectionTitle('💳 Metòd Peman', 'Kijan ou vle peye sèvis livrezon an'),
+              _buildSectionTitle('Lè Ramasaj & Metòd Peman', 'Kijan ak kilè sèvis livrezon an ap fèt', icon: Icons.payments_outlined),
               _buildPaymentSelector(),
               const SizedBox(height: 12),
               _buildTextField(
@@ -580,7 +581,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   // ─── Auth Banner ──────────────────────────────────────────────────────────
   Widget _buildAuthBanner() {
     return FutureBuilder<Map<String, dynamic>?>(
-      future: SupabaseService().getCurrentUser(),
+      future: _userFuture,
       builder: (ctx, snap) {
         if (snap.connectionState != ConnectionState.done) return const SizedBox.shrink();
         if (snap.data != null) return const SizedBox.shrink(); // already logged in
@@ -669,7 +670,10 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
           elevation: 4,
           borderRadius: BorderRadius.circular(10),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 200),
+            constraints: BoxConstraints(
+              maxHeight: 200,
+              maxWidth: MediaQuery.of(ctx).size.width - 32,
+            ),
             child: ListView.builder(
               shrinkWrap: true,
               itemCount: options.length,
@@ -712,15 +716,6 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
           label: const Text('Pake m', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
         ),
       ],
-      flexibleSpace: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFFF6000), Color(0xFFFF8C42)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-      ),
     );
   }
 
@@ -757,14 +752,28 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     );
   }
 
-  Widget _buildSectionTitle(String title, String subtitle) {
+  Widget _buildSectionTitle(String title, String subtitle, {IconData? icon}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _kText)),
-          Text(subtitle, style: const TextStyle(fontSize: 12, color: _kSub)),
+          if (icon != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(icon, size: 18, color: _kOrange),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _kText)),
+                Text(subtitle, style: const TextStyle(fontSize: 12, color: _kSub)),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1069,16 +1078,16 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                   decoration: BoxDecoration(
-                    color: active ? const Color(0xFF0F172A) : Colors.white,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: active ? const Color(0xFF0F172A) : _kBorder),
+                    color: active ? _kOrangeLight : Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: active ? _kOrange : _kBorder),
                   ),
                   child: Text(
                     label,
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: active ? Colors.white : _kText,
+                      color: active ? _kOrange : _kText,
                     ),
                   ),
                 ),
@@ -1144,15 +1153,15 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: _pickupTimeMode == 'NOW' ? const Color(0xFF0F172A) : _kCard,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _pickupTimeMode == 'NOW' ? const Color(0xFF0F172A) : _kBorder),
+                    color: _pickupTimeMode == 'NOW' ? _kOrangeLight : _kCard,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _pickupTimeMode == 'NOW' ? _kOrange : _kBorder, width: _pickupTimeMode == 'NOW' ? 1.5 : 1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Kounye a', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _pickupTimeMode == 'NOW' ? Colors.white : _kText)),
-                      Text('30–60 minit', style: TextStyle(fontSize: 10, color: _pickupTimeMode == 'NOW' ? Colors.white70 : _kSub)),
+                      Text('Kounye a', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _pickupTimeMode == 'NOW' ? _kOrange : _kText)),
+                      const Text('30–60 minit', style: TextStyle(fontSize: 10, color: _kSub)),
                     ],
                   ),
                 ),
@@ -1171,17 +1180,17 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: _pickupTimeMode == 'SCHEDULED' ? const Color(0xFF0F172A) : _kCard,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _pickupTimeMode == 'SCHEDULED' ? const Color(0xFF0F172A) : _kBorder),
+                    color: _pickupTimeMode == 'SCHEDULED' ? _kOrangeLight : _kCard,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _pickupTimeMode == 'SCHEDULED' ? _kOrange : _kBorder, width: _pickupTimeMode == 'SCHEDULED' ? 1.5 : 1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Chwazi yon Lè', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _pickupTimeMode == 'SCHEDULED' ? Colors.white : _kText)),
+                      Text('Chwazi yon Lè', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _pickupTimeMode == 'SCHEDULED' ? _kOrange : _kText)),
                       Text(
                         _pickupTimeMode == 'SCHEDULED' ? 'Jodi a a $schedLabel' : 'Pwograme lè a',
-                        style: TextStyle(fontSize: 10, color: _pickupTimeMode == 'SCHEDULED' ? Colors.white70 : _kSub),
+                        style: const TextStyle(fontSize: 10, color: _kSub),
                       ),
                     ],
                   ),
@@ -1204,15 +1213,15 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: _payerRole == 'SENDER' ? const Color(0xFF0F172A) : _kCard,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _payerRole == 'SENDER' ? const Color(0xFF0F172A) : _kBorder),
+                    color: _payerRole == 'SENDER' ? _kOrangeLight : _kCard,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _payerRole == 'SENDER' ? _kOrange : _kBorder, width: _payerRole == 'SENDER' ? 1.5 : 1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Ekspeditè (Mwen)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _payerRole == 'SENDER' ? Colors.white : _kText)),
-                      Text('Lè livrè a pran l', style: TextStyle(fontSize: 10, color: _payerRole == 'SENDER' ? Colors.white70 : _kSub)),
+                      Text('Ekspeditè (Mwen)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _payerRole == 'SENDER' ? _kOrange : _kText)),
+                      const Text('Lè livrè a pran l', style: TextStyle(fontSize: 10, color: _kSub)),
                     ],
                   ),
                 ),
@@ -1225,15 +1234,15 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   decoration: BoxDecoration(
-                    color: _payerRole == 'RECEIVER' ? const Color(0xFF0F172A) : _kCard,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _payerRole == 'RECEIVER' ? const Color(0xFF0F172A) : _kBorder),
+                    color: _payerRole == 'RECEIVER' ? _kOrangeLight : _kCard,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _payerRole == 'RECEIVER' ? _kOrange : _kBorder, width: _payerRole == 'RECEIVER' ? 1.5 : 1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Destinatè a', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _payerRole == 'RECEIVER' ? Colors.white : _kText)),
-                      Text('Lè pake a rive', style: TextStyle(fontSize: 10, color: _payerRole == 'RECEIVER' ? Colors.white70 : _kSub)),
+                      Text('Destinatè a', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _payerRole == 'RECEIVER' ? _kOrange : _kText)),
+                      const Text('Lè pake a rive', style: TextStyle(fontSize: 10, color: _kSub)),
                     ],
                   ),
                 ),
@@ -1262,12 +1271,18 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
               children: [
                 _buildPaymentLogo(pm['id'] as String),
                 const SizedBox(width: 12),
-                Text(pm['name'] as String, style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected ? _kOrange : _kText,
-                )),
-                const Spacer(),
+                Expanded(
+                  child: Text(
+                    pm['name'] as String,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: isSelected ? _kOrange : _kText,
+                    ),
+                  ),
+                ),
                 if (isSelected) const Icon(Icons.check_circle_rounded, color: _kOrange, size: 20),
               ],
             ),
@@ -1349,6 +1364,8 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
             : const Icon(Icons.send_rounded, size: 20),
         label: Text(
           _isSubmitting ? 'Ap anrejistre pake a...' : 'Voye Livrè Vin Chèche Pake a',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
         ),
         style: ElevatedButton.styleFrom(
@@ -1419,7 +1436,15 @@ class _SuccessDialog extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text('Nimewo pake:', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                      Text(orderNumber, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFFF6000))),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          orderNumber,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _kOrange),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),

@@ -17,7 +17,7 @@ class LoyaltyScreen extends ConsumerWidget {
         slivers: [
           // ─── App Bar ──────────────────────────────────────────
           SliverAppBar(
-            expandedHeight: 260,
+            expandedHeight: 295,
             pinned: true,
             backgroundColor: AppConstants.backgroundDark,
             surfaceTintColor: Colors.transparent,
@@ -126,18 +126,31 @@ class LoyaltyScreen extends ConsumerWidget {
           ),
 
           // ─── Transactions List ─────────────────────────────────
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (ctx, i) {
-                  final tx = loyalty.transactions[i];
-                  return _TransactionTile(tx: tx);
-                },
-                childCount: loyalty.transactions.length,
+          if (loyalty.transactions.isEmpty)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+                child: Center(
+                  child: Text(
+                    'Poko gen tranzaksyon pwen fidelite.',
+                    style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                  ),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList(
+                delegate: SliverChildBuilderDelegate(
+                  (ctx, i) {
+                    final tx = loyalty.transactions[i];
+                    return _TransactionTile(tx: tx);
+                  },
+                  childCount: loyalty.transactions.length,
+                ),
               ),
             ),
-          ),
 
           const SliverPadding(padding: EdgeInsets.only(bottom: 48)),
         ],
@@ -166,7 +179,7 @@ class _LoyaltyHeroCard extends StatelessWidget {
       ),
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 60, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 48, 20, 16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -425,7 +438,7 @@ class _TransactionTile extends StatelessWidget {
         ? "Jodi a"
         : diffDays == 1
             ? "Yè"
-            : "Il y a ${diffDays}j";
+            : "Sa gen ${diffDays}j";
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -461,6 +474,8 @@ class _TransactionTile extends StatelessWidget {
               children: [
                 Text(
                   tx.orderId,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFF191919),
                     fontWeight: FontWeight.w700,

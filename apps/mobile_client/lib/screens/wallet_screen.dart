@@ -1330,9 +1330,11 @@ class _WalletScreenState extends State<WalletScreen>
   // 1. LUXURY HOLOGRAPHIC VIP CARD
   // ─────────────────────────────────────────────────────────────────────────
   Widget _buildLuxuryHoloCard() {
-    final userName = userProfile?['name'] ?? userProfile?['fullName'] ?? 'Kliyan Delivery Haïti';
-    final cardId = userProfile?['id'] != null
-        ? 'DH-${userProfile!['id'].toString().substring(0, 4).toUpperCase()}-PAY'
+    final rawName = '${userProfile?['firstName'] ?? ''} ${userProfile?['lastName'] ?? ''}'.trim();
+    final userName = userProfile?['name'] ?? userProfile?['fullName'] ?? (rawName.isNotEmpty ? rawName : 'Kliyan Delivery Haïti');
+    final rawId = (userProfile?['id'] ?? '').toString();
+    final cardId = rawId.isNotEmpty
+        ? 'DH-${rawId.padRight(4, '0').substring(0, 4).toUpperCase()}-PAY'
         : 'DH-PAY-8821';
     final usdEstimate = (balance / htgToUsdRate).toStringAsFixed(2);
 

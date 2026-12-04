@@ -249,14 +249,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final firstName = profile?['firstName'] ?? 'Wilson';
-    final lastName = profile?['lastName'] ?? 'Dorilas';
-    final phone = profile?['phoneNumber'] ?? profile?['phone'] ?? '+50937000007';
-    final email = profile?['email'] ?? 'client.wilson@gmail.com';
-    final walletBalance = (profile?['wallets']?['balance'] as num?)?.toDouble() ?? 500.0;
+    final firstName = (profile?['firstName'] as String?) ?? 'Kliyan';
+    final lastName = (profile?['lastName'] as String?) ?? '';
+    final phone = (profile?['phoneNumber'] as String?) ?? (profile?['phone'] as String?) ?? '';
+    final email = (profile?['email'] as String?) ?? '';
+    final walletBalance = (profile?['wallets']?['balance'] as num?)?.toDouble() ?? 0.0;
     final addresses = (profile?['addresses'] as List?) ?? [];
-    final initials = '${firstName.isNotEmpty ? firstName[0] : ''}${lastName.isNotEmpty ? lastName[0] : ''}'.toUpperCase();
-    final fullName = '$firstName $lastName';
+    final initials = '${firstName.isNotEmpty ? firstName[0] : 'K'}${lastName.isNotEmpty ? lastName[0] : ''}'.toUpperCase();
+    final fullName = '$firstName $lastName'.trim();
     final imageUrl = profile?['imageUrl'] as String?;
 
     return Scaffold(
@@ -388,7 +388,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 shape: BoxShape.circle,
                 color: Colors.white.withValues(alpha: 0.2),
                 border: Border.all(color: Colors.white, width: 3),
-                gradient: imageUrl == null || imageUrl.isEmpty ? null : null,
               ),
               child: ClipOval(
                 child: imageUrl != null && imageUrl.isNotEmpty
@@ -413,24 +412,33 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 12),
             Text(
               fullName,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: -0.3),
             ),
-            const SizedBox(height: 4),
-            Text(
-              phone,
-              style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600),
-            ),
+            if (phone.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                phone,
+                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w600),
+              ),
+            ],
             if (email.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(
                 email,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11.5, color: Colors.white.withValues(alpha: 0.7)),
               ),
             ],
             const SizedBox(height: 14),
             // Verifye badge + Edit button row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 8,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -448,7 +456,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
                 GestureDetector(
                   onTap: () => _showToast('Fonksyon edite pwofil ap vini byento!'),
                   child: Container(
@@ -870,7 +877,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded, color: Color(0xFFCBD5E1), size: 18),
                   ],
                 ),
               ),

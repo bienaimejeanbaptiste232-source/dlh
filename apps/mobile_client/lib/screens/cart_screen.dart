@@ -444,13 +444,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
     return PreferredSize(
       preferredSize: const Size.fromHeight(72),
       child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFFF6600), Color(0xFFFF6600)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
+        color: AppConstants.primaryCrimson,
         child: SafeArea(
           bottom: false,
           child: Padding(
@@ -606,7 +600,7 @@ class _CartScreenState extends ConsumerState<CartScreen>
               ),
             ),
             TextButton.icon(
-              onPressed: () => context.pop(),
+              onPressed: () => context.canPop() ? context.pop() : context.go('/'),
               icon: const Icon(Icons.add_rounded, size: 16, color: AppConstants.primaryCrimson),
               label: const Text(
                 'Ajoute lòt',
@@ -693,20 +687,27 @@ class _CartScreenState extends ConsumerState<CartScreen>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.place_rounded, size: 18, color: Color(0xFFFF6600)),
-                          const SizedBox(width: 8),
-                          Text(
-                            e.key,
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: Color(0xFF1E293B),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const Icon(Icons.place_rounded, size: 18, color: Color(0xFFFF6600)),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                e.key,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         '${e.value.toInt()} HTG',
                         style: const TextStyle(
@@ -1075,14 +1076,19 @@ class _CartScreenState extends ConsumerState<CartScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: isDiscount ? const Color(0xFF16A34A) : const Color(0xFF64748B),
-            fontSize: 13,
-            fontWeight: isDiscount ? FontWeight.bold : FontWeight.normal,
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: isDiscount ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+              fontSize: 13,
+              fontWeight: isDiscount ? FontWeight.bold : FontWeight.normal,
+            ),
           ),
         ),
+        const SizedBox(width: 8),
         Text(
           value,
           style: TextStyle(
@@ -1182,15 +1188,19 @@ class _CartScreenState extends ConsumerState<CartScreen>
                                   color: Colors.white,
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
-                                  isMoncash
-                                      ? 'Peye ak MonCash'
-                                      : 'Konfime Kòmand lan',
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w900,
-                                    color: Colors.white,
-                                    letterSpacing: -0.2,
+                                Flexible(
+                                  child: Text(
+                                    isMoncash
+                                        ? 'Peye ak MonCash'
+                                        : 'Konfime Kòmand lan',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                      letterSpacing: -0.2,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1552,12 +1562,16 @@ class _PaymentMethodTile extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text(
-                          method['name'] as String,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 14,
-                            color: Color(0xFF1E293B),
+                        Flexible(
+                          child: Text(
+                            method['name'] as String,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14,
+                              color: Color(0xFF1E293B),
+                            ),
                           ),
                         ),
                         if (isMoncash) ...[
