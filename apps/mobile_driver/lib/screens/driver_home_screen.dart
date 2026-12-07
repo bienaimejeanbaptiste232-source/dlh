@@ -12,6 +12,7 @@ import '../services/driver_api_service.dart';
 import '../services/driver_location_service.dart';
 import '../services/driver_navigation_service.dart';
 import '../services/driver_offline_queue.dart';
+import '../services/driver_push_service.dart';
 import '../services/driver_socket_service.dart';
 import '../widgets/driver_live_map_widget.dart';
 import '../widgets/driver_profile_drawer.dart';
@@ -64,6 +65,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
 
     final socketUrl = kIsWeb ? DriverConstants.socketUrlLocal : DriverConstants.socketUrl;
     DriverSocketService().init(serverUrl: socketUrl, driverId: driverId, userId: userId);
+    DriverPushService().init(driverId: driverId);
 
     ref.read(driverApiProvider).getCurrentMission(driverId, userId: userId).then((realMission) {
       if (realMission != null && mounted) {

@@ -6,25 +6,64 @@ import Link from 'next/link';
 
 interface ToastItem {
   id: string;
-  type: 'ACCEPTED' | 'REJECTED' | 'DISPATCHED';
+  type: 'ACCEPTED' | 'REJECTED' | 'DISPATCHED' | 'NEW_ORDER' | 'NEW_PACKAGE' | 'PACKAGE_UPDATE';
   title: string;
   message: string;
   orderId?: string;
   orderNumber?: string;
   driverName?: string;
+  href?: string;
   createdAt: number;
+}
+
+function playAdminNotificationChime(urgent = false) {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const freqs = urgent ? [880, 1046.5] : [659.25, 880];
+    freqs.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + idx * 0.12);
+      gain.gain.setValueAtTime(0.08, now + idx * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.12);
+      osc.stop(now + idx * 0.12 + 0.26);
+    });
+  } catch { /* ignore audio autoplay restrictions */ }
+}
+
+function sendBrowserNotification(title: string, body: string) {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission === 'granted') {
+    try {
+      new Notification(title, { body });
+    } catch { /* ignore */ }
+  }
 }
 
 export default function LiveMissionToast() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  const addToast = (toast: Omit<ToastItem, 'id' | 'createdAt'>) => {
+  const addToast = (toast: Omit<ToastItem, 'id' | 'createdAt'>, opts?: { chime?: boolean; urgent?: boolean; desktop?: boolean }) => {
     const newToast: ToastItem = {
       ...toast,
       id: Math.random().toString(36).slice(2, 9),
       createdAt: Date.now(),
     };
     setToasts(prev => [newToast, ...prev.slice(0, 4)]);
+    if (opts?.chime !== false) {
+      playAdminNotificationChime(Boolean(opts?.urgent));
+    }
+    if (opts?.desktop !== false) {
+      sendBrowserNotification(toast.title, toast.message);
+    }
 
     // Auto-dismiss apre 8 segonn
     setTimeout(() => {
@@ -33,6 +72,9 @@ export default function LiveMissionToast() {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
     const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
     let socket: Socket | null = null;
 
@@ -86,18 +128,75 @@ export default function LiveMissionToast() {
       console.warn('LiveMissionToast socket connection error:', e);
     }
 
-    // Supabase Realtime backup
+    // Supabase Realtime backup (Orders + Packages)
     const channel = supabase.channel('global-toast-channel')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, (payload: any) => {
+        const ordNum = payload?.new?.orderNumber || payload?.new?.id?.slice(0, 8) || '';
+        const total = payload?.new?.totalAmount ?? payload?.new?.total ?? '';
+        addToast({
+          type: 'NEW_ORDER',
+          title: 'Nouvo Kòmand Rive!',
+          message: `Kòmand #${ordNum}${total ? ` (${total} HTG)` : ''} fenk antre nan sistèm lan.`,
+          orderId: payload?.new?.id,
+          orderNumber: ordNum,
+          href: '/dashboard/orders',
+        }, { urgent: true });
+      })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (payload: any) => {
         const st = payload?.new?.status;
+        const oldSt = payload?.old?.status;
+        if (st === oldSt) return;
         const ordNum = payload?.new?.orderNumber || payload?.new?.id?.slice(0, 8);
         if (st === 'DRIVER_ASSIGNED' || st === 'DRIVER_ARRIVING') {
           addToast({
             type: 'ACCEPTED',
-            title: '🎉 CHOFÈ ASINYE AVÈK SIKSÈ',
+            title: 'Chofè Asiyen Avèk Siksè',
             message: `Kòmand #${ordNum} gen yon kousye ki konfime kous la.`,
             orderId: payload?.new?.id,
             orderNumber: ordNum,
+            href: `/dashboard/dispatch?orderId=${payload?.new?.id}`,
+          });
+        } else if (st === 'DELIVERED') {
+          addToast({
+            type: 'ACCEPTED',
+            title: 'Kòmand Livre!',
+            message: `Kòmand #${ordNum} konfime kòm livre.`,
+            orderId: payload?.new?.id,
+            orderNumber: ordNum,
+            href: '/dashboard/orders',
+          });
+        }
+      })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'package_deliveries' }, (payload: any) => {
+        const code = payload?.new?.order_number || payload?.new?.id?.slice(0, 8) || '';
+        const sender = payload?.new?.pickup_contact_name || payload?.new?.customer_name || 'Kliyan';
+        addToast({
+          type: 'NEW_PACKAGE',
+          title: 'Nouvo Koli Anrejistre!',
+          message: `Koli #${code} soti nan ${sender} ap tann livrè.`,
+          orderId: payload?.new?.id,
+          orderNumber: code,
+          href: '/dashboard/packages',
+        }, { urgent: true });
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'package_deliveries' }, (payload: any) => {
+        const st = payload?.new?.status;
+        const oldSt = payload?.old?.status;
+        if (st === oldSt) return;
+        const code = payload?.new?.order_number || payload?.new?.id?.slice(0, 8) || '';
+        if (st === 'PICKED_UP' || st === 'DELIVERED' || st === 'DRIVER_ASSIGNED') {
+          const msgMap: Record<string, string> = {
+            DRIVER_ASSIGNED: `Livrè asiyen pou koli #${code}.`,
+            PICKED_UP: `Livrè a ranmase koli #${code}.`,
+            DELIVERED: `Koli #${code} livre bay destinatè a!`,
+          };
+          addToast({
+            type: 'PACKAGE_UPDATE',
+            title: 'Mizajou Koli',
+            message: msgMap[st] || `Koli #${code}: ${st}`,
+            orderId: payload?.new?.id,
+            orderNumber: code,
+            href: '/dashboard/packages',
           });
         }
       })
@@ -129,12 +228,13 @@ export default function LiveMissionToast() {
       {toasts.map(toast => {
         const isAccepted = toast.type === 'ACCEPTED';
         const isRejected = toast.type === 'REJECTED';
-        const borderColor = isAccepted ? '#10b981' : isRejected ? '#EB1700' : '#3b82f6';
-        const bgColor = isAccepted ? '#F0FDF4' : isRejected ? '#FFF1F0' : '#EFF6FF';
-        const iconBg = isAccepted ? 'rgba(16,185,129,0.12)' : isRejected ? 'rgba(235,23,0,0.10)' : 'rgba(59,130,246,0.10)';
-        const iconColor = isAccepted ? '#10b981' : isRejected ? '#EB1700' : '#3b82f6';
-        const titleColor = isAccepted ? '#065F46' : isRejected ? '#7F1D1D' : '#1E3A8A';
-        const textColor = isAccepted ? '#047857' : isRejected ? '#991B1B' : '#1D4ED8';
+        const isUrgentNew = toast.type === 'NEW_ORDER' || toast.type === 'NEW_PACKAGE';
+        const borderColor = isAccepted ? '#10b981' : isRejected ? '#EB1700' : isUrgentNew ? '#FF6600' : '#3b82f6';
+        const bgColor = isAccepted ? '#F0FDF4' : isRejected ? '#FFF1F0' : isUrgentNew ? '#FFF7ED' : '#EFF6FF';
+        const iconBg = isAccepted ? 'rgba(16,185,129,0.12)' : isRejected ? 'rgba(235,23,0,0.10)' : isUrgentNew ? 'rgba(255,102,0,0.12)' : 'rgba(59,130,246,0.10)';
+        const iconColor = isAccepted ? '#10b981' : isRejected ? '#EB1700' : isUrgentNew ? '#EA580C' : '#3b82f6';
+        const titleColor = isAccepted ? '#065F46' : isRejected ? '#7F1D1D' : isUrgentNew ? '#9A3412' : '#1E3A8A';
+        const textColor = isAccepted ? '#047857' : isRejected ? '#991B1B' : isUrgentNew ? '#C2410C' : '#1D4ED8';
 
         return (
           <div
@@ -184,7 +284,7 @@ export default function LiveMissionToast() {
                 {toast.orderId && (
                   <div style={{ marginTop: '8px' }}>
                     <Link
-                      href={`/dashboard/dispatch?orderId=${toast.orderId}`}
+                      href={toast.href || `/dashboard/dispatch?orderId=${toast.orderId}`}
                       style={{
                         display: 'inline-block',
                         fontSize: '11.5px',

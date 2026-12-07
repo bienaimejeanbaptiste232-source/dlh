@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react'
 import './index.css'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { CartProvider, useCart } from './contexts/CartContext'
-import { registerToastNotifier } from './lib/toast'
+import { registerToastNotifier, showToast } from './lib/toast'
+import { supabase } from './lib/api'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import BottomNav from './components/BottomNav'
@@ -337,6 +338,7 @@ function AppInner() {
       </main>
 
       <ToastContainer />
+      <ClientRealtimeNotifications userId={user?.id} />
 
       {/* Mobile Sticky Cart Bar (Shown when cart has items) */}
       {totalItems > 0 && page !== 'checkout' && (
@@ -375,6 +377,85 @@ function AppInner() {
       <BottomNav page={page} onNavigate={navigate} />
     </div>
   )
+}
+
+function ClientRealtimeNotifications({ userId }: { userId?: string }) {
+  useEffect(() => {
+    if (!userId) return
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {})
+    }
+
+    const STATUS_LABELS: Record<string, string> = {
+      CONFIRMED: 'Kòmand ou konfime!',
+      RESTAURANT_ACCEPTED: 'Boutik la aksepte kòmand ou!',
+      PREPARING: 'Kòmand ou an ap prepare.',
+      READY_FOR_PICKUP: 'Kòmand ou pare pou livrè a!',
+      DRIVER_ASSIGNED: 'Yon livrè asiyen pou kòmand/koli ou a!',
+      DRIVER_ARRIVING: 'Livrè a ap vini!',
+      PICKED_UP: 'Livrè a ranmase kòmand/koli ou a!',
+      IN_TRANSIT: 'Livrè a sou wout vin jwenn ou!',
+      DELIVERED: 'Kòmand/koli ou a livre avèk siksè!',
+      CANCELLED: 'Kòmand/koli ou a anile.',
+    }
+
+    const notify = (title: string, body: string) => {
+      showToast(body, 'info')
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+        if (AudioCtx) {
+          const ctx = new AudioCtx()
+          const osc = ctx.createOscillator()
+          const gain = ctx.createGain()
+          osc.type = 'sine'
+          osc.frequency.setValueAtTime(784, ctx.currentTime)
+          gain.gain.setValueAtTime(0.06, ctx.currentTime)
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25)
+          osc.connect(gain)
+          gain.connect(ctx.destination)
+          osc.start()
+          osc.stop(ctx.currentTime + 0.26)
+        }
+      } catch {}
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body })
+        } catch {}
+      }
+    }
+
+    const ch = supabase
+      .channel(`web-client-notif-${userId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'orders', filter: `customerId=eq.${userId}` },
+        (payload: any) => {
+          const st = payload?.new?.status
+          if (!st || st === payload?.old?.status) return
+          const code = payload?.new?.orderNumber || payload?.new?.id?.slice(0, 8) || ''
+          const msg = STATUS_LABELS[st] || `Mizajou kòmand: ${st}`
+          notify(`Kòmand #${code}`, `#${code}: ${msg}`)
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'package_deliveries', filter: `customer_id=eq.${userId}` },
+        (payload: any) => {
+          const st = payload?.new?.status
+          if (!st || st === payload?.old?.status) return
+          const code = payload?.new?.order_number || payload?.new?.id?.slice(0, 8) || ''
+          const msg = STATUS_LABELS[st] || `Mizajou koli: ${st}`
+          notify(`Koli #${code}`, `#${code}: ${msg}`)
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(ch)
+    }
+  }, [userId])
+
+  return null
 }
 
 export default function App() {

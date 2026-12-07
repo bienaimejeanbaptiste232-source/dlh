@@ -494,6 +494,54 @@ class NotificationsNotifier extends Notifier<List<AppNotification>> {
         ));
       }
 
+      // 3. Notifikasyon reyèl ki soti nan koli (`package_deliveries`) itilizatè a
+      final pkgs = await SupabaseService().getMyPackages();
+      for (final p in pkgs) {
+        final pkgId = (p['id'] ?? '').toString();
+        final pkgNum = (p['order_number'] ?? pkgId).toString();
+        final pkgStatus = (p['status'] ?? 'PENDING').toString().toUpperCase();
+        final pkgNotifId = 'notif_pkg_${pkgId}_$pkgStatus';
+        if (pkgId.isEmpty || deletedIds.contains(pkgNotifId)) continue;
+
+        String pTitle;
+        String pBody;
+        switch (pkgStatus) {
+          case 'DRIVER_ASSIGNED':
+          case 'ASSIGNED':
+            pTitle = 'Livrè asiyen pou koli #$pkgNum';
+            pBody = '${p['courier_name'] ?? "Yon livrè"} ap pase pran koli a.';
+            break;
+          case 'PICKED_UP':
+          case 'IN_TRANSIT':
+            pTitle = 'Koli #$pkgNum an wout!';
+            pBody = 'Livrè a deja ranmase koli a epi l ap mennen l bay ${p['recipient_name'] ?? "destinatè a"}.';
+            break;
+          case 'DELIVERED':
+            pTitle = 'Koli #$pkgNum livre!';
+            pBody = 'Koli a rive nan destinasyon li avèk siksè.';
+            break;
+          case 'CANCELLED':
+            pTitle = 'Koli #$pkgNum anile';
+            pBody = 'Demann koli sa a te anile.';
+            break;
+          default:
+            pTitle = 'Koli #$pkgNum anrejistre';
+            pBody = 'Nou ap chèche yon livrè pou koli ou a.';
+            break;
+        }
+
+        final createdAt = DateTime.tryParse((p['updated_at'] ?? p['created_at'] ?? '').toString()) ?? DateTime.now();
+        realNotifs.add(AppNotification(
+          id: pkgNotifId,
+          title: pTitle,
+          body: pBody,
+          type: 'ORDER_UPDATE',
+          orderId: pkgId,
+          createdAt: createdAt,
+          isRead: readIds.contains(pkgNotifId),
+        ));
+      }
+
       // Triye pa dat ki pi resan an premye
       realNotifs.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       state = realNotifs;

@@ -1254,7 +1254,7 @@ class _MerchantDashboardScreenState extends ConsumerState<MerchantDashboardScree
 
   // ── AppBar DLH ─────────────────────────────────────────────
   Widget _buildDLHAppBar(int notifCount) {
-    final displayNotif = notifCount > 0 ? notifCount : 3;
+    final displayNotif = notifCount;
 
     return Container(
       color: Colors.white,
@@ -1285,27 +1285,122 @@ class _MerchantDashboardScreenState extends ConsumerState<MerchantDashboardScree
                 children: [
                   IconButton(
                     icon: const Icon(Icons.notifications_outlined, color: DLHColors.dlhTextPrimary, size: 28),
-                    onPressed: () {},
+                    onPressed: _showNotificationsSheet,
                   ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFE63946),
-                        shape: BoxShape.circle,
+                  if (displayNotif > 0)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFE63946),
+                          shape: BoxShape.circle,
+                        ),
+                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        child: Text(
+                          '$displayNotif',
+                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                      child: Text(
-                        '$displayNotif',
-                        style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
-                        textAlign: TextAlign.center,
-                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showNotificationsSheet() {
+    final orders = ref.read(merchantOrdersProvider);
+    final pending = orders.where((o) => o.status == 'PENDING').toList();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Notifikasyon Kòmand',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                  ),
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() => _isAudioAlertEnabled = !_isAudioAlertEnabled);
+                      _syncAlarmWithOrders(orders);
+                      Navigator.pop(ctx);
+                    },
+                    icon: Icon(
+                      _isAudioAlertEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                      size: 18,
+                      color: const Color(0xFFFF6600),
+                    ),
+                    label: Text(
+                      _isAudioAlertEnabled ? 'Son Aktive' : 'Son Koupe',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFFF6600)),
                     ),
                   ),
                 ],
               ),
+              const Divider(height: 16),
+              if (pending.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: Text(
+                      'Pa gen nouvo kòmand k ap tann kounye a.',
+                      style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                    ),
+                  ),
+                )
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: pending.length,
+                    separatorBuilder: (_, __) => const Divider(height: 12),
+                    itemBuilder: (_, i) {
+                      final o = pending[i];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF7ED),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.notifications_active_rounded, color: Color(0xFFFF6600), size: 20),
+                        ),
+                        title: Text(
+                          'Nouvo Kòmand #${o.orderNumber}',
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                        ),
+                        subtitle: Text(
+                          '${o.customerName} · ${o.totalAmount.toInt()} HTG',
+                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                        ),
+                        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF94A3B8)),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _orderTabController.animateTo(0);
+                        },
+                      );
+                    },
+                  ),
+                ),
             ],
           ),
         ),

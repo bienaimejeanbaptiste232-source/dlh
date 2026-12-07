@@ -71,7 +71,7 @@ class DriverPushService {
     final data = message.data;
     final type = data['type'] ?? '';
 
-    if (type == 'NEW_ORDER' || type == 'MISSION_ASSIGNED') {
+    if (type == 'NEW_ORDER' || type == 'MISSION_ASSIGNED' || type == 'NEW_PACKAGE') {
       // Jou son alèt chofè a menm jan pou dispatch WebSocket
       DriverAlertService().startOrderAlarm();
       // NB: UI a pral resevwa order via WebSocket tou -- FCM sèvi kòm backup
