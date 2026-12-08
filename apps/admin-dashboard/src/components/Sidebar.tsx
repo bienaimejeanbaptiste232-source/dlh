@@ -17,7 +17,6 @@ import {
   IconZones,
   IconPricing,
   IconSettings,
-  IconLogo,
   IconX,
 } from './Icons';
 
@@ -32,9 +31,9 @@ const NAV_ITEMS = [
   {
     section: 'Opérations',
     items: [
-      { href: '/dashboard/dispatch', Icon: IconOrders, label: 'Centre Dispatch', badge: 'LIVE' },
+      { href: '/dashboard/dispatch', Icon: IconOrders, label: 'Centre Dispatch' },
       { href: '/dashboard/orders', Icon: IconOrders, label: 'Commandes' },
-      { href: '/dashboard/packages', Icon: IconOrders, label: 'Colis & Coursiers', badge: 'NOUVO' },
+      { href: '/dashboard/packages', Icon: IconOrders, label: 'Colis & Coursiers' },
       { href: '/dashboard/drivers', Icon: IconDrivers, label: 'Livreurs' },
       { href: '/dashboard/merchants', Icon: IconMerchants, label: 'Restaurants & Boutiques' },
       { href: '/dashboard/customers', Icon: IconCustomers, label: 'Clients' },
@@ -52,11 +51,11 @@ const NAV_ITEMS = [
   {
     section: 'Configuration',
     items: [
-      { href: '/dashboard/coverage', Icon: IconZones, label: 'Kouvèti & Zòn Ayiti', badge: 'NOUVO' },
-      { href: '/dashboard/dispatchers', Icon: IconCustomers, label: 'Ekip Dispatchers', badge: 'ADMIN' },
+      { href: '/dashboard/coverage', Icon: IconZones, label: 'Kouvèti & Zòn Ayiti' },
+      { href: '/dashboard/dispatchers', Icon: IconCustomers, label: 'Ekip Dispatchers' },
       { href: '/dashboard/zones', Icon: IconZones, label: 'Zones de livraison (Lokal)' },
       { href: '/dashboard/pricing', Icon: IconPricing, label: 'Tarification' },
-      { href: '/dashboard/settings/packages', Icon: IconPricing, label: 'Tarifs Colis & Rues', badge: 'NOUVO' },
+      { href: '/dashboard/settings/packages', Icon: IconPricing, label: 'Tarifs Colis & Rues' },
       { href: '/dashboard/settings', Icon: IconSettings, label: 'Paramètres & Sekirite' },
       { href: '/dashboard/settings/content', Icon: IconSettings, label: 'Kontni & Mesaj Platfòm' },
     ],
@@ -75,6 +74,22 @@ const DISPATCHER_NAV_ITEMS = [
     ],
   },
 ];
+
+const FINANCE_ALLOWED_HREFS = new Set([
+  '/dashboard',
+  '/dashboard/orders',
+  '/dashboard/packages',
+  '/dashboard/finance',
+  '/dashboard/finance/transactions',
+  '/dashboard/finance/wallets',
+  '/dashboard/finance/payouts',
+]);
+
+const EXACT_MATCH_HREFS = new Set([
+  '/dashboard',
+  '/dashboard/finance',
+  '/dashboard/settings',
+]);
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -96,7 +111,15 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     : 'A';
 
   const isDispatcher = user?.role === 'DISPATCHER';
-  const navSections = isDispatcher ? DISPATCHER_NAV_ITEMS : NAV_ITEMS;
+  const isFinance = user?.role === 'FINANCE';
+  const navSections = isDispatcher
+    ? DISPATCHER_NAV_ITEMS
+    : isFinance
+      ? NAV_ITEMS.map((section) => ({
+          ...section,
+          items: section.items.filter((item) => FINANCE_ALLOWED_HREFS.has(item.href)),
+        })).filter((section) => section.items.length > 0)
+      : NAV_ITEMS;
 
   const roleLabel: Record<string, string> = {
     SUPER_ADMIN: 'Super Admin',
@@ -150,7 +173,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           <div key={section.section}>
             <div className="nav-section-label">{section.section}</div>
             {section.items.map((item) => {
-              const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+              const isActive =
+                pathname === item.href ||
+                (!EXACT_MATCH_HREFS.has(item.href) && pathname.startsWith(item.href + '/'));
               const { Icon } = item;
               return (
                 <Link

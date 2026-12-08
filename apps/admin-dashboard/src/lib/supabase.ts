@@ -205,13 +205,13 @@ export async function getFinanceStats() {
     .from('orders')
     .select('total, subtotal, deliveryFee, serviceFee, paymentMethod, status');
 
-  const all = allOrders || [];
-  const totalGross = all.reduce((s, o) => s + parseFloat(o.total || 0), 0);
-  const totalDeliveryFees = all.reduce((s, o) => s + parseFloat(o.deliveryFee || 0), 0);
-  const totalCommissions = all.reduce((s, o) => s + parseFloat(o.serviceFee || 0), 0);
+  const active = (allOrders || []).filter(o => o.status !== 'CANCELLED');
+  const totalGross = active.reduce((s, o) => s + parseFloat(o.total || 0), 0);
+  const totalDeliveryFees = active.reduce((s, o) => s + parseFloat(o.deliveryFee || 0), 0);
+  const totalCommissions = active.reduce((s, o) => s + parseFloat(o.serviceFee || 0), 0);
 
   const byMethod: Record<string, number> = { MONCASH: 0, NATCASH: 0, CASH_ON_DELIVERY: 0 };
-  for (const o of all) {
+  for (const o of active) {
     const m = o.paymentMethod || 'CASH_ON_DELIVERY';
     byMethod[m] = (byMethod[m] || 0) + parseFloat(o.total || 0);
   }
@@ -225,11 +225,141 @@ export async function getFinanceStats() {
 export async function getTransactions(limit = 30) {
   const { data, error } = await supabase
     .from('wallet_transactions')
-    .select('*, wallet:wallets(userId, currency)')
+    .select('*, wallet:wallets(id, userId, currency, user:users(firstName, lastName, phoneNumber))')
     .order('createdAt', { ascending: false })
     .limit(limit);
   if (error) throw new Error(error.message);
   return data || [];
+}
+
+export interface AdminAuditEntry {
+  actor: string;
+  action: string;
+  targetType: string;
+  targetId?: string;
+  details?: string;
+}
+
+export async function logAdminAudit(entry: AdminAuditEntry) {
+  try {
+    const { data } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'admin_audit_log')
+      .maybeSingle();
+
+    let existing: Array<AdminAuditEntry & { timestamp: string }> = [];
+    if (data?.value) {
+      try {
+        const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+        if (Array.isArray(parsed)) existing = parsed;
+      } catch {
+        existing = [];
+      }
+    }
+
+    const next = [
+      { ...entry, timestamp: new Date().toISOString() },
+      ...existing,
+    ].slice(0, 200);
+
+    const { error } = await supabase.from('platform_settings').upsert(
+      {
+        key: 'admin_audit_log',
+        value: JSON.stringify(next),
+        category: 'audit',
+        description: 'Admin dashboard audit log (latest 200 entries)',
+        updatedAt: new Date().toISOString(),
+      },
+      { onConflict: 'key' }
+    );
+    if (error) console.warn('Could not persist admin audit log:', error.message);
+  } catch (err: any) {
+    console.warn('Admin audit log error:', err?.message || err);
+  }
+}
+
+export async function processDriverPayout(input: {
+  walletId: string;
+  driverId: string;
+  amount: number;
+  channel: string;
+  reference?: string;
+}) {
+  const { walletId, driverId, amount, channel, reference } = input;
+  if (!walletId) throw new Error('Portefeuille du livreur introuvable.');
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error('Le montant du paiement doit être supérieur à 0.');
+  }
+
+  const { data: wallet, error: walletError } = await supabase
+    .from('wallets')
+    .select('id, balance, isFrozen')
+    .eq('id', walletId)
+    .single();
+
+  if (walletError || !wallet) {
+    throw new Error(walletError?.message || 'Portefeuille introuvable.');
+  }
+  if (wallet.isFrozen) {
+    throw new Error('Ce portefeuille est gelé. Débloquez-le avant de verser un paiement.');
+  }
+
+  const currentBalance = parseFloat(wallet.balance || 0);
+  if (amount > currentBalance) {
+    throw new Error(`Solde insuffisant (${currentBalance.toLocaleString()} HTG disponibles).`);
+  }
+
+  const newBalance = Math.max(0, currentBalance - amount);
+  const now = new Date().toISOString();
+
+  const { error: updateError } = await supabase
+    .from('wallets')
+    .update({ balance: newBalance, updatedAt: now })
+    .eq('id', walletId);
+
+  if (updateError) throw new Error(updateError.message);
+
+  const txRef = reference?.trim() || `PAYOUT-${Date.now().toString().slice(-6)}`;
+  const { error: txError } = await supabase
+    .from('wallet_transactions')
+    .insert({
+      walletId,
+      amount,
+      type: 'DEBIT',
+      source: channel || 'MONCASH',
+      reference: txRef,
+      description: `Retrait livreur (${channel || 'MONCASH'}) - Livreur ${driverId.slice(0, 8)}`,
+    });
+
+  if (txError) throw new Error(txError.message);
+
+  await logAdminAudit({
+    actor: 'ADMIN',
+    action: 'DRIVER_PAYOUT',
+    targetType: 'WALLET',
+    targetId: walletId,
+    details: `Payout ${amount} HTG via ${channel} (driver: ${driverId}, ref: ${txRef})`,
+  });
+
+  return { newBalance, reference: txRef };
+}
+
+export async function toggleWalletFreeze(walletId: string, isFrozen: boolean) {
+  const { error } = await supabase
+    .from('wallets')
+    .update({ isFrozen, updatedAt: new Date().toISOString() })
+    .eq('id', walletId);
+
+  if (error) throw new Error(error.message);
+
+  await logAdminAudit({
+    actor: 'ADMIN',
+    action: isFrozen ? 'WALLET_FROZEN' : 'WALLET_UNFROZEN',
+    targetType: 'WALLET',
+    targetId: walletId,
+    details: `Wallet ${isFrozen ? 'frozen' : 'unfrozen'}`,
+  });
 }
 
 // ─── Zones ───────────────────────────────────────────────────
@@ -436,8 +566,8 @@ export async function createCustomer(customer: {
         userId: newUser.id,
         title: 'Adres Prensipal',
         fullAddress: customer.address,
-        latitude: 18.5392,
-        longitude: -72.3364,
+        latitude: 19.7594,
+        longitude: -72.2008,
         isDefault: true,
       });
   }

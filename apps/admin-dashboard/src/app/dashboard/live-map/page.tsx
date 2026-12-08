@@ -7,7 +7,6 @@ import {
   IconOrders,
   IconRefresh,
   IconCheck,
-  IconClock,
   IconMobile,
 } from '../../../components/Icons';
 
@@ -46,7 +45,6 @@ export default function LiveMapPage() {
   const [loading, setLoading] = useState(true);
   const [realtimeActive, setRealtimeActive] = useState(false);
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'ONLINE' | 'BUSY'>('ALL');
-  const [simulationRunning, setSimulationRunning] = useState(false);
   const [mapEngineReady, setMapEngineReady] = useState(false);
   const [mapStyle, setMapStyle] = useState<'DARK' | 'SATELLITE' | 'STREET'>('DARK');
 
@@ -54,7 +52,6 @@ export default function LiveMapPage() {
   const mapInstanceRef = useRef<any>(null);
   const tileLayerRef = useRef<any>(null);
   const markersRef = useRef<Map<string, any>>(new Map());
-  const simIntervalRef = useRef<any>(null);
 
   // 1. Initialiser le chargement des vrais chauffeurs en ligne et des commandes
   async function loadData() {
@@ -101,9 +98,9 @@ export default function LiveMapPage() {
           const rawLng = typeof d.currentLongitude === 'number' ? d.currentLongitude : parseFloat(d.currentLongitude);
           const hasRealGps = !isNaN(rawLat) && !isNaN(rawLng) && rawLat !== 0 && rawLng !== 0;
 
-          // Si chofè a gen bon kowòdone GPS reyèl li, sèvi ak li; sinon sèvi ak sant Pétion-Ville
-          const lat = hasRealGps ? rawLat : 18.5125;
-          const lng = hasRealGps ? rawLng : -72.2860;
+          // Si chofè a gen bon kowòdone GPS reyèl li, sèvi ak li; sinon sèvi ak sant Cap-Haïtien
+          const lat = hasRealGps ? rawLat : 19.7594;
+          const lng = hasRealGps ? rawLng : -72.2008;
 
           // Tcheke si chofè a gen yon kòmand an kous
           const matchingOrder = inTransitOrders.find((o) => o.driverId === d.driverId);
@@ -174,23 +171,19 @@ export default function LiveMapPage() {
 
       try {
         if (!mapInstanceRef.current) {
-          // Centrer par défaut sur Haïti (Vue globale équilibrée)
+          // Centrer par défaut sur Cap-Haïtien
           const map = L.map(mapContainerRef.current, {
-            center: [18.9712, -72.2852],
-            zoom: 9,
+            center: [19.7594, -72.2008],
+            zoom: 13,
             zoomControl: false,
           });
 
-          // OpenStreetMap 100% sans filigrane
-          const initialTile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap contributors',
+          const initialTile = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
             maxZoom: 19,
           }).addTo(map);
 
           tileLayerRef.current = initialTile;
-          if (mapContainerRef.current) {
-            mapContainerRef.current.classList.add('dark-osm-map');
-          }
 
           L.control.zoom({ position: 'bottomright' }).addTo(map);
 
@@ -242,9 +235,9 @@ export default function LiveMapPage() {
     }
 
     if (mapStyle === 'DARK') {
-      mapContainerRef.current?.classList.add('dark-osm-map');
-      tileLayerRef.current = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
+      mapContainerRef.current?.classList.remove('dark-osm-map');
+      tileLayerRef.current = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
         maxZoom: 19,
       }).addTo(map);
     } else if (mapStyle === 'SATELLITE') {
@@ -437,38 +430,8 @@ export default function LiveMapPage() {
     return () => {
       supabase.removeChannel(channel);
       clearInterval(syncInterval);
-      if (simIntervalRef.current) clearInterval(simIntervalRef.current);
     };
   }, []);
-
-  // 8. Tès simulation mouvman (pou tès lokal si admin lan vle wè animasyon)
-  function toggleSimulation() {
-    if (simulationRunning) {
-      if (simIntervalRef.current) clearInterval(simIntervalRef.current);
-      setSimulationRunning(false);
-      loadData(); // retabli bon pozisyon reyèl
-    } else {
-      setSimulationRunning(true);
-      simIntervalRef.current = setInterval(() => {
-        setDrivers((prev) =>
-          prev.map((d) => {
-            const deltaLat = (Math.random() - 0.48) * 0.0004;
-            const deltaLng = (Math.random() - 0.48) * 0.0004;
-            return {
-              ...d,
-              lat: d.lat + deltaLat,
-              lng: d.lng + deltaLng,
-              lastUpdate: new Date().toLocaleTimeString('fr-FR', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-              }),
-            };
-          })
-        );
-      }, 2000);
-    }
-  }
 
   const filteredDrivers = drivers.filter((d) => {
     if (filterStatus === 'ALL') return true;
@@ -515,21 +478,6 @@ export default function LiveMapPage() {
         </div>
 
         <div className="topbar-actions">
-          <button
-            className={`btn btn-sm ${simulationRunning ? 'btn-primary' : 'btn-secondary'}`}
-            onClick={toggleSimulation}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}
-            title="Pèmèt teste animasyon deplasman sou chofè ki deja an liy yo"
-          >
-            <span style={{
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: simulationRunning ? '#fff' : '#10B981',
-              display: 'inline-block'
-            }} />
-            <span>{simulationRunning ? 'Kite Mòd Tès' : 'Tès Mouvman Flòt'}</span>
-          </button>
           <button
             className="btn btn-sm btn-secondary"
             onClick={loadData}

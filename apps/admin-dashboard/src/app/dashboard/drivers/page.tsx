@@ -12,9 +12,34 @@ import {
   IconPhone,
   IconX,
   IconStar,
-  IconWallets,
-  IconTrendUp,
 } from '../../../components/Icons';
+
+function exportDriversCsv(rows: any[]) {
+  const headers = ['Nom', 'Téléphone', 'Email', 'Véhicule', 'Plaque', 'Statut', 'Approuvé', 'Livraisons', 'Note', 'Solde HTG'];
+  const escape = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [
+    headers.join(','),
+    ...rows.map(d => [
+      d.name,
+      d.phone,
+      d.email || '',
+      d.vehicleType || '',
+      d.vehiclePlate || '',
+      d.status || 'OFFLINE',
+      d.isApproved ? 'Oui' : 'En attente',
+      d.totalDeliveries || 0,
+      (d.rating || 5).toFixed(1),
+      Number(d.wallet?.balance || 0),
+    ].map(escape).join(',')),
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `livreurs-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function DriversPage() {
   const [drivers, setDrivers] = useState<any[]>([]);
@@ -210,7 +235,14 @@ export default function DriversPage() {
           </div>
         </div>
 
-        <div className="topbar-actions">
+        <div className="topbar-actions" style={{ display: 'flex', gap: 8 }}>
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={() => exportDriversCsv(filtered)}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '7px 14px' }}
+          >
+            <span>Exporter CSV</span>
+          </button>
           <button
             className="btn btn-sm btn-secondary"
             onClick={fetchDrivers}
@@ -1230,7 +1262,13 @@ export default function DriversPage() {
                     <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)' }}>
                       {selectedDriver.totalDeliveries || 0}
                     </div>
-                    <div style={{ fontSize: 11, color: '#10b981', marginTop: 2 }}>100% complétées</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {selectedDriver.status === 'ONLINE'
+                        ? 'En ligne'
+                        : selectedDriver.status === 'BUSY'
+                        ? 'En course'
+                        : 'Hors ligne'}
+                    </div>
                   </div>
 
                   <div
@@ -1320,6 +1358,76 @@ export default function DriversPage() {
                   </div>
                 </div>
 
+                {/* KYC Documents Viewer */}
+                <div
+                  style={{
+                    background: 'var(--surface-2)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 10,
+                    padding: 18,
+                    marginBottom: 20,
+                  }}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 12 }}>
+                    📄 Documents KYC
+                  </div>
+                  {selectedDriver.licenseUrl || selectedDriver.idCardUrl || selectedDriver.vehiclePhotoUrl ? (
+                    <div className="modal-responsive-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                      {[
+                        { label: 'Permis de conduire', url: selectedDriver.licenseUrl },
+                        { label: "Carte d'identité", url: selectedDriver.idCardUrl },
+                        { label: 'Photo du véhicule', url: selectedDriver.vehiclePhotoUrl },
+                      ].map(doc => (
+                        <div
+                          key={doc.label}
+                          style={{
+                            background: 'var(--surface-3)',
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: 8,
+                            padding: 10,
+                          }}
+                        >
+                          <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                            {doc.label}
+                          </div>
+                          {doc.url ? (
+                            <a
+                              href={doc.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ display: 'block', textDecoration: 'none' }}
+                            >
+                              <img
+                                src={doc.url}
+                                alt={doc.label}
+                                style={{
+                                  width: '100%',
+                                  height: 90,
+                                  objectFit: 'cover',
+                                  borderRadius: 6,
+                                  marginBottom: 6,
+                                  border: '1px solid var(--border-subtle)',
+                                }}
+                              />
+                              <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--primary-500)' }}>
+                                Ouvrir &rarr;
+                              </span>
+                            </a>
+                          ) : (
+                            <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '24px 0', textAlign: 'center' }}>
+                              Poko gen dokiman
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: '12px 0' }}>
+                      Poko gen dokiman
+                    </div>
+                  )}
+                </div>
+
                 {/* GPS Location Snippet if available */}
                 <div
                   style={{
@@ -1371,11 +1479,11 @@ export default function DriversPage() {
                     </a>
                   ) : (
                     <a
-                      href="/dashboard/dispatch"
+                      href="/dashboard/live-map"
                       className="btn btn-sm btn-secondary"
                       style={{ fontSize: 11, padding: '6px 12px' }}
                     >
-                      Voir Carte Dispatch
+                      Voir Carte Live
                     </a>
                   )}
                 </div>

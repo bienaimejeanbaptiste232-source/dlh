@@ -29,12 +29,13 @@ export default function PlatformSettingsPage() {
 
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
 
-  // Dynamic host helper for LAN/WiFi/Mobile/Laptop
   const getApiBase = () => {
-    if (typeof window !== 'undefined' && window.location.hostname) {
-      return `http://${window.location.hostname}:4000/api/v1`;
-    }
-    return 'http://localhost:4000/api/v1';
+    return (
+      process.env.NEXT_PUBLIC_API_URL ||
+      (process.env.NEXT_PUBLIC_BACKEND_URL
+        ? `${process.env.NEXT_PUBLIC_BACKEND_URL.replace(/\/$/, '')}/api/v1`
+        : 'https://delivery-haiti-api.onrender.com/api/v1')
+    );
   };
 
   const resolveImageUrl = (url?: string) => {
@@ -43,10 +44,10 @@ export default function PlatformSettingsPage() {
     if ((clean.startsWith('"') && clean.endsWith('"')) || (clean.startsWith("'") && clean.endsWith("'"))) {
       clean = clean.slice(1, -1);
     }
-    const host = typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'localhost';
-    clean = clean.replace(/https?:\/\/(localhost|127\.0\.0\.1):4000/g, `http://${host}:4000`);
+    const backendOrigin = getApiBase().replace(/\/api\/v1\/?$/, '');
+    clean = clean.replace(/https?:\/\/(localhost|127\.0\.0\.1):4000/g, backendOrigin);
     if (clean.startsWith('/uploads/')) {
-      clean = `http://${host}:4000${clean}`;
+      clean = `${backendOrigin}${clean}`;
     }
     return clean;
   };

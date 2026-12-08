@@ -260,7 +260,7 @@ export default function SettingsSecurityPage() {
                 required
               />
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
-                Sa se non w ap tape sou paj koneksyon an (Inisyal: <strong>admin</strong>)
+                Sa se non w ap tape sou paj koneksyon an
               </span>
             </div>
 
@@ -291,12 +291,9 @@ export default function SettingsSecurityPage() {
                 }}
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Antre ansyen modpas la (inisyal: admin)"
+                placeholder="Antre ansyen modpas la"
                 required
               />
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
-                Si w pa janm chanje l, modpas inisyal la se: <strong>admin</strong>
-              </span>
             </div>
           </div>
 

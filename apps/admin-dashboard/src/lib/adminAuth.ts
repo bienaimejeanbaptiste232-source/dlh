@@ -271,7 +271,7 @@ export async function authenticateAdmin(
   const creds = await getAdminCredentials();
   const currentUsername = (creds.username || 'admin').toLowerCase();
 
-  if (cleanId === currentUsername || cleanId === 'admin') {
+  if (cleanId === currentUsername) {
     if (cleanPass === creds.password) {
       const adminUser: AdminUser = {
         id: 'master-admin',
@@ -326,7 +326,7 @@ export async function authenticateAdmin(
       if (u.isActive === false) {
         throw new Error('Kont sa a dezaktive pa administrasyon an.');
       }
-      if (cleanPass === creds.password || cleanPass === 'Password123!' || cleanPass === 'admin') {
+      if (cleanPass === creds.password) {
         const adminUser: AdminUser = {
           id: u.id,
           username: u.phoneNumber || u.email || 'admin',

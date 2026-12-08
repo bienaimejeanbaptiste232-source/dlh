@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { supabase } from '../../../../lib/supabase';
+import { supabase, toggleWalletFreeze } from '../../../../lib/supabase';
+import { exportToCsv } from '../../../../lib/exportCsv';
 import { IconFinance, IconRefresh } from '../../../../components/Icons';
 
 export default function WalletsPage() {
@@ -9,6 +10,7 @@ export default function WalletsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'FROZEN'>('ALL');
   const [sortBy, setSortBy] = useState<'balance_desc' | 'balance_asc' | 'name'>('balance_desc');
+  const [freezingId, setFreezingId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchWallets();
@@ -55,6 +57,37 @@ export default function WalletsPage() {
       return Number(b.balance || 0) - Number(a.balance || 0);
     });
 
+  async function handleToggleFreeze(w: any) {
+    const nextFrozen = !w.isFrozen;
+    setFreezingId(w.id);
+    try {
+      await toggleWalletFreeze(w.id, nextFrozen);
+      setWallets(prev => prev.map(item => (item.id === w.id ? { ...item, isFrozen: nextFrozen } : item)));
+    } catch (e: any) {
+      alert(e?.message || 'Erreur lors de la mise à jour du portefeuille.');
+    } finally {
+      setFreezingId(null);
+    }
+  }
+
+  function handleExportCsv() {
+    exportToCsv(
+      `portefeuilles-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['ID', 'Titulaire', 'Email', 'Rôle', 'Téléphone', 'Solde', 'Devise', 'Statut', 'Dernière Maj'],
+      filtered.map(w => [
+        w.id,
+        w.user ? `${w.user.firstName || ''} ${w.user.lastName || ''}`.trim() : 'Utilisateur Inconnu',
+        w.user?.email || '',
+        w.user?.role || 'CLIENT',
+        w.user?.phoneNumber || '',
+        Number(w.balance || 0),
+        w.currency || 'HTG',
+        w.isFrozen ? 'Gelé' : 'Actif',
+        w.updatedAt || w.createdAt || '',
+      ])
+    );
+  }
+
   const totalBalance = wallets.reduce((s, w) => s + Number(w.balance || 0), 0);
   const frozenCount = wallets.filter(w => w.isFrozen).length;
   const positiveWallets = wallets.filter(w => Number(w.balance || 0) > 0).length;
@@ -83,7 +116,15 @@ export default function WalletsPage() {
           </div>
         </div>
 
-        <div className="topbar-actions">
+        <div className="topbar-actions" style={{ display: 'flex', gap: 8 }}>
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}
+          >
+            <span>⬇ Exporter CSV</span>
+          </button>
           <button
             className="btn btn-sm btn-secondary"
             onClick={fetchWallets}
@@ -194,6 +235,7 @@ export default function WalletsPage() {
                     <th>Devise</th>
                     <th>Statut</th>
                     <th>Dernière Maj</th>
+                    <th style={{ textAlign: 'right' }}>Action</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -247,6 +289,25 @@ export default function WalletsPage() {
                         </td>
                         <td className="text-xs text-muted">
                           {new Date(w.updatedAt || w.createdAt).toLocaleDateString('fr-FR')}
+                        </td>
+                        <td style={{ textAlign: 'right' }}>
+                          <button
+                            className="btn btn-sm"
+                            disabled={freezingId === w.id}
+                            onClick={() => handleToggleFreeze(w)}
+                            style={{
+                              fontSize: 11,
+                              fontWeight: 700,
+                              padding: '4px 10px',
+                              borderRadius: 6,
+                              border: '1px solid var(--border-subtle)',
+                              background: w.isFrozen ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.1)',
+                              color: w.isFrozen ? '#10B981' : '#EF4444',
+                              cursor: freezingId === w.id ? 'wait' : 'pointer',
+                            }}
+                          >
+                            {freezingId === w.id ? '...' : w.isFrozen ? 'Débloquer' : 'Geler'}
+                          </button>
                         </td>
                       </tr>
                     );

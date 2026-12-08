@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { getMerchants, toggleMerchantStatus } from '../../../lib/supabase';
-import { IconMerchants, IconCheck, IconRefresh } from '../../../components/Icons';
+import { IconMerchants, IconRefresh } from '../../../components/Icons';
 
 // ── Inline SVG Icons (Zero Emojis) ──────────────────────────────
 const IcMapPin = () => (
@@ -93,6 +93,7 @@ export default function MerchantsPage() {
   const [sortBy, setSortBy] = useState<'pending_first' | 'name' | 'open_first' | 'newest'>('pending_first');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [selectedMerchant, setSelectedMerchant] = useState<any | null>(null);
 
   useEffect(() => {
     fetchMerchants();
@@ -213,58 +214,6 @@ export default function MerchantsPage() {
               <IcCheckCircle />
             </div>
             <span>{successMessage}</span>
-          </div>
-        )}
-
-        {/* ── Banner demann an atant ── */}
-        {pendingMerchants.length > 0 && (
-          <div style={{
-            padding: '14px 18px',
-            borderRadius: 12,
-            background: 'linear-gradient(135deg, #1E2433 0%, #252D3D 100%)',
-            borderLeft: '4px solid #F59E0B',
-            marginBottom: 20,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            boxShadow: '0 4px 20px rgba(0,0,0,0.18)',
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{
-                width: 38, height: 38, borderRadius: '50%',
-                background: 'rgba(245,158,11,0.18)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#F59E0B', flexShrink: 0,
-              }}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} width={18} height={18}>
-                  <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-                </svg>
-              </div>
-              <div>
-                <div style={{ fontWeight: 800, color: '#FFFFFF', fontSize: 13, marginBottom: 3 }}>
-                  {pendingMerchants.length} nouvo demann enskripsyon machann ap tann validasyon
-                  <span style={{ marginLeft: 8, background: '#F59E0B', color: '#000', fontSize: 10, fontWeight: 900, padding: '2px 7px', borderRadius: 20 }}>
-                    AKSYON REKÒMANDE
-                  </span>
-                </div>
-                <div style={{ fontSize: 12, color: '#94A3B8' }}>
-                  Nouvo restoran/boutik ki kreye kont yo sou app Machann nan — apwouve yo pou yo kapab vann.
-                </div>
-              </div>
-            </div>
-            <button
-              className="btn btn-sm"
-              style={{
-                background: '#F59E0B', color: '#000',
-                fontWeight: 800, fontSize: 12, flexShrink: 0,
-                padding: '8px 14px', borderRadius: 8,
-                boxShadow: '0 3px 10px rgba(245,158,11,0.35)',
-              }}
-              onClick={() => setStatusFilter('PENDING')}
-            >
-              Wè {pendingMerchants.length} demann
-            </button>
           </div>
         )}
 
@@ -649,12 +598,28 @@ export default function MerchantsPage() {
                       ))}
                     </div>
 
-                    {/* ── Action button ── */}
-                    <div style={{ marginTop: 6 }}>
+                    {/* ── Action buttons ── */}
+                    <div style={{ marginTop: 6, display: 'flex', gap: 8 }}>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedMerchant(m)}
+                        style={{
+                          padding: '9px 12px',
+                          background: 'var(--surface-2)',
+                          color: 'var(--text-primary)',
+                          fontWeight: 700, fontSize: 12,
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: 10,
+                          cursor: 'pointer',
+                          flexShrink: 0,
+                        }}
+                      >
+                        Detay
+                      </button>
                       {isPending ? (
                         <button
                           style={{
-                            width: '100%',
+                            flex: 1,
                             padding: '10px 16px',
                             background: isActioning ? '#9CA3AF' : 'linear-gradient(135deg, #22C55E, #16A34A)',
                             color: '#fff',
@@ -683,7 +648,7 @@ export default function MerchantsPage() {
                       ) : (
                         <button
                           style={{
-                            width: '100%',
+                            flex: 1,
                             padding: '9px 16px',
                             background: 'transparent',
                             color: isActioning ? '#9CA3AF' : '#EF4444',
@@ -715,6 +680,118 @@ export default function MerchantsPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* ── Merchant Detail Modal ── */}
+        {selectedMerchant && (
+          <div
+            onClick={() => setSelectedMerchant(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(15, 23, 42, 0.7)',
+              backdropFilter: 'blur(4px)',
+              zIndex: 1000,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 20,
+            }}
+          >
+            <div
+              onClick={e => e.stopPropagation()}
+              className="card"
+              style={{
+                width: '100%',
+                maxWidth: 540,
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                padding: 24,
+                borderRadius: 16,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 18 }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    {selectedMerchant.name}
+                  </h2>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                    {TYPE_LABELS[selectedMerchant.type] || selectedMerchant.type} &bull;{' '}
+                    {selectedMerchant.isVerified ? 'Valide / Aktif' : 'An Atant Validasyon'} &bull;{' '}
+                    {selectedMerchant.isOpen ? 'Ouvri' : 'Fèmen'}
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSelectedMerchant(null)}
+                  style={{
+                    background: 'var(--surface-2)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 8,
+                    padding: '4px 10px',
+                    cursor: 'pointer',
+                    color: 'var(--text-secondary)',
+                    fontWeight: 700,
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 18 }}>
+                <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10 }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Adrès</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginTop: 2 }}>
+                    {selectedMerchant.address || 'Non renseignée'}
+                  </div>
+                </div>
+                <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10 }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Telefòn</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
+                    {selectedMerchant.phone || 'Non renseigné'}
+                  </div>
+                </div>
+                <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10 }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Komisyon</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
+                    {selectedMerchant.commissionRate || 0}%
+                  </div>
+                </div>
+                <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10 }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Tan Preparasyon Moy.</div>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
+                    {selectedMerchant.avgPrepTimeMinutes ? `${selectedMerchant.avgPrepTimeMinutes} min` : 'N/A'}
+                  </div>
+                </div>
+                <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10, gridColumn: '1 / -1' }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Kowòdone GPS</div>
+                  <div style={{ fontSize: 13, fontFamily: 'monospace', color: 'var(--text-primary)', marginTop: 2 }}>
+                    {selectedMerchant.latitude && selectedMerchant.longitude
+                      ? `${Number(selectedMerchant.latitude).toFixed(5)}, ${Number(selectedMerchant.longitude).toFixed(5)}`
+                      : 'GPS manke'}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button
+                  onClick={() => setSelectedMerchant(null)}
+                  className="btn btn-sm btn-secondary"
+                >
+                  Fèmen
+                </button>
+                <button
+                  disabled={actionLoading === selectedMerchant.id}
+                  onClick={async () => {
+                    await handleToggle(selectedMerchant.id, selectedMerchant.isVerified, selectedMerchant.name);
+                    setSelectedMerchant((prev: any) => prev ? { ...prev, isVerified: !prev.isVerified } : null);
+                  }}
+                  className={`btn btn-sm ${selectedMerchant.isVerified ? 'btn-danger' : 'btn-success'}`}
+                >
+                  {selectedMerchant.isVerified ? 'Dezaktive Machann' : 'Apwouve Machann'}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

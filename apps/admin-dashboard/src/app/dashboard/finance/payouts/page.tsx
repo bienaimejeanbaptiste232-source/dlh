@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { getDrivers } from '../../../../lib/supabase';
+import { getDrivers, processDriverPayout } from '../../../../lib/supabase';
 import { IconFinance, IconDrivers, IconRefresh } from '../../../../components/Icons';
 
 export default function PayoutsPage() {
@@ -8,6 +8,11 @@ export default function PayoutsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedDriver, setSelectedDriver] = useState<any | null>(null);
   const [payoutAmount, setPayoutAmount] = useState<number>(0);
+  const [payoutChannel, setPayoutChannel] = useState<'MONCASH' | 'NATCASH' | 'CASH'>('MONCASH');
+  const [payoutRef, setPayoutRef] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [payoutError, setPayoutError] = useState<string | null>(null);
+  const [payoutSuccess, setPayoutSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     fetchPayouts();
@@ -31,12 +36,43 @@ export default function PayoutsPage() {
   const handleOpenPayout = (d: any) => {
     setSelectedDriver(d);
     setPayoutAmount(Number(d.wallet?.balance || 0));
+    setPayoutChannel('MONCASH');
+    setPayoutRef('');
+    setPayoutError(null);
   };
 
-  const handleConfirmPayout = () => {
+  const handleConfirmPayout = async () => {
     if (!selectedDriver) return;
-    alert(`Paiement de ${payoutAmount.toLocaleString()} HTG initié vers le compte de ${selectedDriver.name} (MonCash/Natcash). Opération enregistrée.`);
-    setSelectedDriver(null);
+    const maxBalance = Number(selectedDriver.wallet?.balance || 0);
+    if (!selectedDriver.wallet?.id) {
+      setPayoutError('Portefeuille introuvable pour ce livreur.');
+      return;
+    }
+    if (!Number.isFinite(payoutAmount) || payoutAmount <= 0 || payoutAmount > maxBalance) {
+      setPayoutError(`Montant invalide. Entrez entre 1 et ${maxBalance.toLocaleString()} HTG.`);
+      return;
+    }
+
+    setSubmitting(true);
+    setPayoutError(null);
+    try {
+      const res = await processDriverPayout({
+        walletId: selectedDriver.wallet.id,
+        driverId: selectedDriver.driverId,
+        amount: payoutAmount,
+        channel: payoutChannel,
+        reference: payoutRef,
+      });
+      setPayoutSuccess(
+        `Versement de ${payoutAmount.toLocaleString()} HTG effectué pour ${selectedDriver.name} via ${payoutChannel} (Réf: ${res.reference}).`
+      );
+      setSelectedDriver(null);
+      await fetchPayouts();
+    } catch (e: any) {
+      setPayoutError(e?.message || 'Erreur lors du versement.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -76,6 +112,33 @@ export default function PayoutsPage() {
       </div>
 
       <div className="page-container">
+        {payoutSuccess && (
+          <div
+            style={{
+              marginBottom: 16,
+              padding: '12px 16px',
+              borderRadius: 10,
+              background: 'rgba(16, 185, 129, 0.12)',
+              border: '1px solid rgba(16, 185, 129, 0.35)',
+              color: '#065f46',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <span>✓ {payoutSuccess}</span>
+            <button
+              onClick={() => setPayoutSuccess(null)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#065f46', fontWeight: 800 }}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         {/* KPI Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 24 }}>
           <div className="stat-card">
@@ -228,23 +291,73 @@ export default function PayoutsPage() {
               </div>
             </div>
 
-            <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 14 }}>
               <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
                 Montant à reverser (HTG)
               </label>
               <input
                 type="number"
+                min={1}
                 max={Number(selectedDriver.wallet?.balance || 0)}
                 value={payoutAmount}
                 onChange={e => setPayoutAmount(Number(e.target.value))}
+                disabled={submitting}
                 className="form-input"
                 style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border-subtle)', fontWeight: 800 }}
               />
             </div>
 
+            <div style={{ marginBottom: 14 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                Canal de paiement
+              </label>
+              <select
+                value={payoutChannel}
+                onChange={e => setPayoutChannel(e.target.value as 'MONCASH' | 'NATCASH' | 'CASH')}
+                disabled={submitting}
+                className="form-input"
+                style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border-subtle)', fontWeight: 700 }}
+              >
+                <option value="MONCASH">MonCash</option>
+                <option value="NATCASH">Natcash</option>
+                <option value="CASH">Espèces (Cash)</option>
+              </select>
+            </div>
+
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                Numéro de référence (optionnel)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: MC-849201"
+                value={payoutRef}
+                onChange={e => setPayoutRef(e.target.value)}
+                disabled={submitting}
+                className="form-input"
+                style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border-subtle)' }}
+              />
+            </div>
+
+            {payoutError && (
+              <div style={{
+                marginBottom: 14,
+                padding: '9px 12px',
+                borderRadius: 8,
+                background: 'rgba(239, 68, 68, 0.1)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                color: '#dc2626',
+                fontSize: 12,
+                fontWeight: 600,
+              }}>
+                {payoutError}
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
               <button
                 className="btn btn-secondary"
+                disabled={submitting}
                 onClick={() => setSelectedDriver(null)}
                 style={{ fontSize: 13 }}
               >
@@ -252,10 +365,11 @@ export default function PayoutsPage() {
               </button>
               <button
                 className="btn btn-primary"
+                disabled={submitting}
                 onClick={handleConfirmPayout}
                 style={{ fontSize: 13, fontWeight: 700 }}
               >
-                Confirmer le Versement
+                {submitting ? 'Traitement...' : 'Confirmer le Versement'}
               </button>
             </div>
           </div>

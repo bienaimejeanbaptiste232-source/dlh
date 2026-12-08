@@ -18,14 +18,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [user, loading, router]);
 
-  // Route protection for dispatchers
+  // Route protection for dispatchers and finance users
   useEffect(() => {
-    if (!loading && user && user.role === 'DISPATCHER') {
+    if (loading || !user) return;
+
+    if (user.role === 'DISPATCHER') {
       const ADMIN_ONLY_PREFIXES = [
         '/dashboard/finance',
         '/dashboard/settings',
         '/dashboard/pricing',
         '/dashboard/zones',
+        '/dashboard/coverage',
         '/dashboard/dispatchers',
         '/dashboard/merchants',
         '/dashboard/customers',
@@ -35,6 +38,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       );
       if (isRestricted || pathname === '/dashboard') {
         router.replace('/dashboard/dispatch');
+      }
+    } else if (user.role === 'FINANCE') {
+      const FINANCE_ALLOWED_PREFIXES = [
+        '/dashboard/finance',
+        '/dashboard/orders',
+        '/dashboard/packages',
+      ];
+      const isAllowed =
+        pathname === '/dashboard' ||
+        FINANCE_ALLOWED_PREFIXES.some(
+          (prefix) => pathname === prefix || pathname.startsWith(prefix + '/')
+        );
+      if (!isAllowed) {
+        router.replace('/dashboard/finance');
       }
     }
   }, [user, loading, pathname, router]);

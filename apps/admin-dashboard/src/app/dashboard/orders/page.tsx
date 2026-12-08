@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState, useMemo } from 'react';
 import { getOrders, updateOrderStatus, supabase } from '../../../lib/supabase';
+import { exportToCsv } from '../../../lib/exportCsv';
+import { useAuth } from '../../../contexts/AuthContext';
 import {
   IconOrders,
   IconRefresh,
@@ -28,8 +30,11 @@ const STATUS_LABELS: Record<string, { label: string; badgeClass: string; color: 
 };
 
 export default function OrdersPage() {
+  const { user } = useAuth();
+  const canForceOverride = user?.role !== 'DISPATCHER' && user?.role !== 'FINANCE';
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [filterPayment, setFilterPayment] = useState('ALL');
   const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'WEEK'>('ALL');
@@ -59,9 +64,11 @@ export default function OrdersPage() {
     try {
       const data = await getOrders(100);
       setOrders(data);
+      setError(null);
       setLastRefreshed(new Date());
-    } catch (err) {
+    } catch (err: any) {
       console.error('Erreur Supabase:', err);
+      setError(err?.message || 'Impossible de charger les commandes.');
     } finally {
       setLoading(false);
     }
@@ -181,10 +188,10 @@ export default function OrdersPage() {
         return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
       }
       if (sortBy === 'total_desc') {
-        return Number(b.totalAmount || 0) - Number(a.totalAmount || 0);
+        return Number(b.total ?? b.totalAmount ?? 0) - Number(a.total ?? a.totalAmount ?? 0);
       }
       if (sortBy === 'total_asc') {
-        return Number(a.totalAmount || 0) - Number(b.totalAmount || 0);
+        return Number(a.total ?? a.totalAmount ?? 0) - Number(b.total ?? b.totalAmount ?? 0);
       }
       return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
     });
@@ -230,7 +237,31 @@ export default function OrdersPage() {
           </div>
         </div>
 
-        <div className="topbar-actions">
+        <div className="topbar-actions" style={{ display: 'flex', gap: 8 }}>
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={() =>
+              exportToCsv(
+                `commandes-${new Date().toISOString().slice(0, 10)}.csv`,
+                ['N° Commande', 'Date', 'Client', 'Téléphone', 'Marchand', 'Livreur', 'Statut', 'Paiement', 'Total HTG'],
+                filtered.map(o => [
+                  o.orderNumber || o.id?.slice(0, 8) || '',
+                  o.createdAt ? new Date(o.createdAt).toLocaleString('fr-FR') : '',
+                  o.customer ? `${o.customer.firstName || ''} ${o.customer.lastName || ''}`.trim() : '',
+                  o.customer?.phoneNumber || '',
+                  o.merchant?.name || '',
+                  o.driver?.user ? `${o.driver.user.firstName || ''} ${o.driver.user.lastName || ''}`.trim() : '',
+                  o.status || '',
+                  o.paymentMethod || '',
+                  Number(o.total ?? o.totalAmount ?? 0),
+                ])
+              )
+            }
+            disabled={filtered.length === 0}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '7px 14px' }}
+          >
+            <span>⬇ Exporter CSV</span>
+          </button>
           <button
             className="btn btn-sm btn-secondary"
             onClick={fetchOrders}
@@ -243,6 +274,42 @@ export default function OrdersPage() {
       </div>
 
       <div className="page-container">
+        {error && (
+          <div
+            style={{
+              marginBottom: 16,
+              padding: '12px 16px',
+              borderRadius: 10,
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              color: '#dc2626',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            <span>⚠ Erreur de chargement : {error}</span>
+            <button
+              className="btn btn-sm"
+              onClick={fetchOrders}
+              style={{
+                background: '#dc2626',
+                color: '#FFFFFF',
+                border: 'none',
+                borderRadius: 6,
+                padding: '5px 12px',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Réessayer
+            </button>
+          </div>
+        )}
         {/* KPI Metrics Row */}
         <div className="stats-grid" style={{ marginBottom: 24 }}>
           {/* Total Orders */}
@@ -445,7 +512,7 @@ export default function OrdersPage() {
                 <option value="ALL">Tout peman</option>
                 <option value="MONCASH">MonCash</option>
                 <option value="NATCASH">Natcash</option>
-                <option value="CASH">Kach a livrezon</option>
+                <option value="CASH_ON_DELIVERY">Kach a livrezon</option>
               </select>
 
               {/* Search bar */}
@@ -1308,7 +1375,9 @@ export default function OrdersPage() {
                       { key: 'IN_TRANSIT', label: 'En transit', color: '#d946ef' },
                       { key: 'DELIVERED', label: '✓ Livrée avec succès', color: '#10b981' },
                       { key: 'CANCELLED', label: '✕ Annuler la commande', color: '#ef4444' },
-                    ].map(action => (
+                    ]
+                      .filter(action => canForceOverride || (action.key !== 'DELIVERED' && action.key !== 'CANCELLED'))
+                      .map(action => (
                       <button
                         key={action.key}
                         disabled={actionLoading || selectedOrder.status === action.key}

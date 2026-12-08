@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { getTransactions } from '../../../../lib/supabase';
+import { exportToCsv } from '../../../../lib/exportCsv';
 import { IconFinance, IconRefresh } from '../../../../components/Icons';
 
 export default function TransactionsPage() {
@@ -38,7 +39,8 @@ export default function TransactionsPage() {
         (t.description || '').toLowerCase().includes(q) ||
         (t.id || '').toLowerCase().includes(q) ||
         (t.wallet?.user?.firstName || '').toLowerCase().includes(q) ||
-        (t.wallet?.user?.lastName || '').toLowerCase().includes(q)
+        (t.wallet?.user?.lastName || '').toLowerCase().includes(q) ||
+        (t.wallet?.user?.phoneNumber || '').toLowerCase().includes(q)
       );
     })
     .sort((a, b) => {
@@ -54,6 +56,29 @@ export default function TransactionsPage() {
   const totalDebits = transactions
     .filter(t => t.type === 'DEBIT')
     .reduce((s, t) => s + Number(t.amount || 0), 0);
+
+  function handleExportCsv() {
+    exportToCsv(
+      `transactions-${new Date().toISOString().slice(0, 10)}.csv`,
+      ['Date', 'Référence', 'Utilisateur', 'Téléphone', 'Type', 'Montant', 'Devise', 'Source', 'Description'],
+      filtered.map(t => {
+        const userName = t.wallet?.user
+          ? `${t.wallet.user.firstName || ''} ${t.wallet.user.lastName || ''}`.trim()
+          : '';
+        return [
+          t.createdAt ? new Date(t.createdAt).toLocaleString('fr-FR') : '',
+          t.reference || t.id || '',
+          userName || 'Utilisateur Inconnu',
+          t.wallet?.user?.phoneNumber || '',
+          t.type || '',
+          Number(t.amount || 0),
+          t.wallet?.currency || 'HTG',
+          t.source || 'SYSTÈME',
+          t.description || '',
+        ];
+      })
+    );
+  }
 
   return (
     <>
@@ -79,7 +104,15 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        <div className="topbar-actions">
+        <div className="topbar-actions" style={{ display: 'flex', gap: 8 }}>
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}
+          >
+            <span>⬇ Exporter CSV</span>
+          </button>
           <button
             className="btn btn-sm btn-secondary"
             onClick={fetchTx}
@@ -192,6 +225,7 @@ export default function TransactionsPage() {
                   <tr>
                     <th>Date & Heure</th>
                     <th>Référence</th>
+                    <th>Utilisateur</th>
                     <th>Type</th>
                     <th>Montant</th>
                     <th>Source</th>
@@ -201,6 +235,10 @@ export default function TransactionsPage() {
                 <tbody>
                   {filtered.map(t => {
                     const isCredit = t.type === 'CREDIT';
+                    const userName = t.wallet?.user
+                      ? `${t.wallet.user.firstName || ''} ${t.wallet.user.lastName || ''}`.trim()
+                      : '';
+                    const userPhone = t.wallet?.user?.phoneNumber || '';
                     return (
                       <tr key={t.id}>
                         <td className="text-xs text-muted">
@@ -214,6 +252,16 @@ export default function TransactionsPage() {
                         </td>
                         <td className="font-mono text-xs" style={{ fontWeight: 700 }}>
                           {t.reference || t.id?.slice(0, 8)}
+                        </td>
+                        <td>
+                          <div style={{ fontWeight: 700, fontSize: 12, color: 'var(--text-primary)' }}>
+                            {userName || '—'}
+                          </div>
+                          {userPhone && (
+                            <div className="font-mono text-xs" style={{ color: 'var(--text-muted)' }}>
+                              {userPhone}
+                            </div>
+                          )}
                         </td>
                         <td>
                           <span

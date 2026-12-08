@@ -70,6 +70,7 @@ export default function CustomersPage() {
   const [walletType, setWalletType] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
   const [walletNote, setWalletNote] = useState('');
   const [walletSubmitting, setWalletSubmitting] = useState(false);
+  const [walletFreezeLoading, setWalletFreezeLoading] = useState(false);
 
   const fetchCustomers = useCallback(async () => {
     try {
@@ -167,6 +168,27 @@ export default function CustomersPage() {
       alert(`Erreur portefeuille: ${err.message}`);
     } finally {
       setWalletSubmitting(false);
+    }
+  }
+
+  async function handleToggleWalletFreeze() {
+    if (!customerDetail?.wallets?.id) return;
+    setWalletFreezeLoading(true);
+    const nextFrozen = !customerDetail.wallets.isFrozen;
+    try {
+      const { error } = await supabase
+        .from('wallets')
+        .update({ isFrozen: nextFrozen })
+        .eq('id', customerDetail.wallets.id);
+      if (error) throw error;
+      setCustomerDetail((prev: any) =>
+        prev ? { ...prev, wallets: { ...prev.wallets, isFrozen: nextFrozen } } : prev
+      );
+      await fetchCustomers();
+    } catch (err: any) {
+      alert(`Erreur portefeuille: ${err.message}`);
+    } finally {
+      setWalletFreezeLoading(false);
     }
   }
 
@@ -628,31 +650,6 @@ export default function CustomersPage() {
                       <td style={{ padding: '14px 18px', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', gap: 8 }}>
                           <button
-                            onClick={() => handleToggleStatus(customer)}
-                            disabled={actionLoadingId === customer.id}
-                            style={{
-                              padding: '6px 12px',
-                              background: customer.isActive ? 'rgba(239, 68, 68, 0.12)' : 'rgba(34, 197, 94, 0.15)',
-                              border: `1px solid ${customer.isActive ? 'rgba(239, 68, 68, 0.3)' : 'rgba(34, 197, 94, 0.35)'}`,
-                              borderRadius: 8,
-                              color: customer.isActive ? 'var(--danger)' : 'var(--success)',
-                              fontSize: 12,
-                              fontWeight: 700,
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              cursor: 'pointer',
-                            }}
-                            title={customer.isActive ? 'Devalide / Bloke aksè kliyan sa a' : 'Valide / Otorize kliyan sa a'}
-                          >
-                            {actionLoadingId === customer.id
-                              ? '...'
-                              : customer.isActive
-                              ? '🚫 Devalide'
-                              : '✓ Valide'}
-                          </button>
-
-                          <button
                             onClick={() => openCustomerDetails(customer.id)}
                             style={{
                               padding: '6px 12px',
@@ -1048,24 +1045,48 @@ export default function CustomersPage() {
                         </div>
                       </div>
 
-                      <button
-                        className="btn btn-primary"
-                        onClick={() => {
-                          setWalletModalCustomer(customerDetail);
-                          setWalletAmount(500);
-                          setWalletType('CREDIT');
-                          setWalletNote('Ajisteman pa Administrateur');
-                        }}
-                        style={{
-                          background: '#38bdf8',
-                          color: '#000',
-                          fontWeight: 700,
-                          padding: '10px 16px',
-                          borderRadius: 8,
-                        }}
-                      >
-                        Ajiste Balans
-                      </button>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        {customerDetail.wallets?.id && (
+                          <button
+                            className="btn btn-secondary"
+                            disabled={walletFreezeLoading}
+                            onClick={handleToggleWalletFreeze}
+                            style={{
+                              background: customerDetail.wallets.isFrozen ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                              color: customerDetail.wallets.isFrozen ? 'var(--success)' : 'var(--danger)',
+                              border: `1px solid ${customerDetail.wallets.isFrozen ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`,
+                              fontWeight: 700,
+                              padding: '10px 14px',
+                              borderRadius: 8,
+                              cursor: walletFreezeLoading ? 'not-allowed' : 'pointer',
+                            }}
+                          >
+                            {walletFreezeLoading
+                              ? '...'
+                              : customerDetail.wallets.isFrozen
+                              ? '🔓 Deglase Wallet'
+                              : '❄️ Glase Wallet'}
+                          </button>
+                        )}
+                        <button
+                          className="btn btn-primary"
+                          onClick={() => {
+                            setWalletModalCustomer(customerDetail);
+                            setWalletAmount(500);
+                            setWalletType('CREDIT');
+                            setWalletNote('Ajisteman pa Administrateur');
+                          }}
+                          style={{
+                            background: '#38bdf8',
+                            color: '#000',
+                            fontWeight: 700,
+                            padding: '10px 16px',
+                            borderRadius: 8,
+                          }}
+                        >
+                          Ajiste Balans
+                        </button>
+                      </div>
                     </div>
 
                     <h4 style={{ color: '#fff', fontSize: 15, marginBottom: 12, fontWeight: 700 }}>

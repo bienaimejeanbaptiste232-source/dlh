@@ -20,12 +20,12 @@ interface UnassignedOrder {
   orderNumber: string;
   merchantName: string;
   merchantAddress: string;
-  merchantLat: number;
-  merchantLng: number;
+  merchantLat: number | null;
+  merchantLng: number | null;
   customerName: string;
   customerAddress: string;
-  customerLat: number;
-  customerLng: number;
+  customerLat: number | null;
+  customerLng: number | null;
   total: number;
   deliveryFee: number;
   paymentMethod: string;
@@ -43,11 +43,17 @@ interface AvailableDriver {
   rating: number;
   totalDeliveries: number;
   activeOrdersCount: number;
-  currentLat: number;
-  currentLng: number;
-  distanceKm: number;
+  currentLat: number | null;
+  currentLng: number | null;
+  distanceKm: number | null;
   score: number;
   lastLocationUpdate: string;
+}
+
+function toCoord(v: any): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = typeof v === 'number' ? v : parseFloat(v);
+  return !isNaN(n) && n !== 0 ? n : null;
 }
 
 function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -60,16 +66,18 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
 }
 
 function scoreDriver(
-  driverLat: number,
-  driverLng: number,
+  driverLat: number | null,
+  driverLng: number | null,
   ratingAvg: number,
   totalRatings: number,
   activeCount: number,
-  merchantLat: number,
-  merchantLng: number
+  merchantLat: number | null,
+  merchantLng: number | null
 ): number {
-  const dist = haversineKm(driverLat, driverLng, merchantLat, merchantLng);
-  const distScore = Math.max(0, 30 - dist * 4);
+  const distScore =
+    driverLat !== null && driverLng !== null && merchantLat !== null && merchantLng !== null
+      ? Math.max(0, 30 - haversineKm(driverLat, driverLng, merchantLat, merchantLng) * 4)
+      : 0;
   const ratingScore = (ratingAvg / 5.0) * 20;
   const loadScore = Math.max(0, 30 - activeCount * 12);
   const expScore = Math.min(20, totalRatings * 0.2);
@@ -77,7 +85,8 @@ function scoreDriver(
 }
 
 const STATUS_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  CONFIRMED: { label: 'Konfime', color: '#B45309', bg: '#FEF3C7', border: '#FDE68A' },
+  PENDING: { label: 'An Atant', color: '#B45309', bg: '#FEF3C7', border: '#FDE68A' },
+  CONFIRMED: { label: 'Konfime', color: '#047857', bg: '#ECFDF5', border: '#A7F3D0' },
   PREPARING: { label: 'Ap Prepare', color: '#6D28D9', bg: '#EDE9FE', border: '#DDD6FE' },
   READY_FOR_PICKUP: { label: 'Prè pou Ranmase', color: '#1D4ED8', bg: '#DBEAFE', border: '#BFDBFE' },
   RESTAURANT_ACCEPTED: { label: 'Aksepte', color: '#0E7490', bg: '#CFFAFE', border: '#A5F3FC' },
@@ -102,7 +111,7 @@ export default function DispatchPage() {
       .select(`*,
         merchant:merchants(id, name, address, latitude, longitude),
         customer:users!orders_customerId_fkey(id, firstName, lastName, phoneNumber)`)
-      .in('status', ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'RESTAURANT_ACCEPTED'])
+      .in('status', ['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'RESTAURANT_ACCEPTED'])
       .is('driverId', null)
       .order('createdAt', { ascending: true })
       .limit(50);
@@ -114,12 +123,12 @@ export default function DispatchPage() {
       orderNumber: o.orderNumber || o.id.slice(0, 8),
       merchantName: o.merchant?.name || 'Marchand',
       merchantAddress: o.merchant?.address || 'Okap',
-      merchantLat: o.merchantLatitude || o.merchant?.latitude || 19.7594,
-      merchantLng: o.merchantLongitude || o.merchant?.longitude || -72.2008,
+      merchantLat: toCoord(o.merchantLatitude) ?? toCoord(o.merchant?.latitude),
+      merchantLng: toCoord(o.merchantLongitude) ?? toCoord(o.merchant?.longitude),
       customerName: o.customer ? `${o.customer.firstName} ${o.customer.lastName}` : 'Kliyan',
       customerAddress: o.deliveryAddress || 'Adres kliyan',
-      customerLat: o.deliveryLatitude || 19.75,
-      customerLng: o.deliveryLongitude || -72.20,
+      customerLat: toCoord(o.deliveryLatitude),
+      customerLng: toCoord(o.deliveryLongitude),
       total: Number(o.total || o.totalAmount || 0),
       deliveryFee: Number(o.deliveryFee || 0),
       paymentMethod: o.paymentMethod || 'CASH_ON_DELIVERY',
@@ -139,8 +148,8 @@ export default function DispatchPage() {
       .eq('isApproved', true);
 
     if (error) { console.error('Erè loadAvailableDrivers:', error); return; }
-    const mLat = order?.merchantLat || 19.7594;
-    const mLng = order?.merchantLng || -72.2008;
+    const mLat = order?.merchantLat ?? null;
+    const mLng = order?.merchantLng ?? null;
 
     const scored: AvailableDriver[] = await Promise.all(
       (data || []).map(async (d: any) => {
@@ -148,10 +157,14 @@ export default function DispatchPage() {
           .from('orders').select('*', { count: 'exact', head: true })
           .eq('driverId', d.id)
           .in('status', ['DRIVER_ASSIGNED', 'IN_TRANSIT', 'PICKED_UP']);
-        const dLat = d.currentLatitude || 19.7594;
-        const dLng = d.currentLongitude || -72.2008;
+        const dLat = toCoord(d.currentLatitude);
+        const dLng = toCoord(d.currentLongitude);
         const driverRating = Number(d.rating || 5.0);
         const deliveriesCount = Number(d.totalDeliveries || 0);
+        const distanceKm =
+          dLat !== null && dLng !== null && mLat !== null && mLng !== null
+            ? haversineKm(dLat, dLng, mLat, mLng)
+            : null;
         return {
           id: d.id,
           name: d.user ? `${d.user.firstName} ${d.user.lastName}` : 'Chofè',
@@ -163,7 +176,7 @@ export default function DispatchPage() {
           activeOrdersCount: activeCount || 0,
           currentLat: dLat,
           currentLng: dLng,
-          distanceKm: haversineKm(dLat, dLng, mLat, mLng),
+          distanceKm,
           score: scoreDriver(dLat, dLng, driverRating, deliveriesCount, activeCount || 0, mLat, mLng),
           lastLocationUpdate: d.lastLocationUpdate
             ? new Date(d.lastLocationUpdate).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -171,14 +184,45 @@ export default function DispatchPage() {
         };
       })
     );
-    const filtered = scored.filter(d => d.distanceKm <= 7 && d.activeOrdersCount < 3).sort((a, b) => b.score - a.score);
-    setAvailableDrivers(filtered.length > 0 ? filtered : scored.sort((a, b) => a.distanceKm - b.distanceKm));
+    const filtered = scored
+      .filter(d => d.distanceKm !== null && d.distanceKm <= 7 && d.activeOrdersCount < 3)
+      .sort((a, b) => b.score - a.score);
+    const fallbackSorted = [...scored].sort((a, b) => {
+      if (a.distanceKm === null && b.distanceKm === null) return b.score - a.score;
+      if (a.distanceKm === null) return 1;
+      if (b.distanceKm === null) return -1;
+      return a.distanceKm - b.distanceKm;
+    });
+    setAvailableDrivers(filtered.length > 0 ? filtered : fallbackSorted);
   }, []);
+
+  async function confirmOrder(orderId: string) {
+    setErrorMsg('');
+    const { error } = await supabase
+      .from('orders')
+      .update({ status: 'CONFIRMED', updatedAt: new Date().toISOString() })
+      .eq('id', orderId);
+    if (error) {
+      setErrorMsg(`Erè konfimasyon: ${error.message}`);
+      return false;
+    }
+    setSelectedOrder(prev => (prev && prev.id === orderId ? { ...prev, status: 'CONFIRMED' } : prev));
+    await loadUnassigned();
+    setSuccessMsg('Kòmand konfime! Kounye a ou kapab asiyen yon livrè.');
+    return true;
+  }
 
   async function assignDriver(orderId: string, driverId: string, driverName: string) {
     setAssigning(driverId);
     setErrorMsg('');
     const orderNumber = selectedOrder?.orderNumber || orderId.slice(0, 8);
+
+    if (selectedOrder?.status === 'PENDING') {
+      await supabase
+        .from('orders')
+        .update({ status: 'CONFIRMED', updatedAt: new Date().toISOString() })
+        .eq('id', orderId);
+    }
 
     setPendingAssignment({
       orderId,
@@ -654,7 +698,13 @@ export default function DispatchPage() {
             ) : unassigned.map(order => {
               const isSelected = selectedOrder?.id === order.id;
               const isUrgent = order.waitingMinutes >= 10;
-              const delivDist = haversineKm(order.merchantLat, order.merchantLng, order.customerLat, order.customerLng);
+              const delivDist =
+                order.merchantLat !== null &&
+                order.merchantLng !== null &&
+                order.customerLat !== null &&
+                order.customerLng !== null
+                  ? haversineKm(order.merchantLat, order.merchantLng, order.customerLat, order.customerLng)
+                  : null;
               const meta = STATUS_META[order.status] || { label: order.status.replace(/_/g, ' '), color: '#475569', bg: '#F1F5F9', border: '#E2E8F0' };
 
               return (
@@ -724,7 +774,7 @@ export default function DispatchPage() {
                       </div>
 
                       <div style={{ marginTop: 10, fontSize: 12, color: '#64748B' }}>
-                        Distans: <strong style={{ color: '#0F172A' }}>{delivDist} km</strong> &bull;{' '}
+                        Distans: <strong style={{ color: delivDist !== null ? '#0F172A' : '#B45309' }}>{delivDist !== null ? `${delivDist} km` : 'GPS manke'}</strong> &bull;{' '}
                         Peman: <strong style={{ color: '#0F172A' }}>{order.paymentMethod === 'CASH_ON_DELIVERY' ? 'Kach' : order.paymentMethod}</strong>
                       </div>
                     </div>
@@ -805,6 +855,38 @@ export default function DispatchPage() {
                 {availableDrivers.length} livrè disponib &bull; Klase pa pwoksimite
               </div>
 
+              {selectedOrder.status === 'PENDING' && (
+                <div style={{
+                  padding: '10px 18px',
+                  background: '#FFFBEB',
+                  borderBottom: '1px solid #FDE68A',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}>
+                  <span style={{ fontSize: 12, color: '#92400E', fontWeight: 600 }}>
+                    Kòmand sa a poko konfime (PENDING).
+                  </span>
+                  <button
+                    onClick={() => confirmOrder(selectedOrder.id)}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 6,
+                      border: 'none',
+                      background: '#D97706',
+                      color: '#FFFFFF',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    Konfime Kòmand lan
+                  </button>
+                </div>
+              )}
+
               <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
                 {availableDrivers.length === 0 ? (
                   <div style={{ padding: '36px 18px', textAlign: 'center', color: '#64748B', fontSize: 13 }}>
@@ -848,7 +930,7 @@ export default function DispatchPage() {
                       </div>
 
                       <div style={{ fontSize: 12, display: 'flex', gap: 10, flexWrap: 'wrap', color: '#475569' }}>
-                        <span><strong>{driver.distanceKm} km</strong></span>
+                        <span><strong>{driver.distanceKm !== null ? `${driver.distanceKm} km` : 'GPS manke'}</strong></span>
                         <span>&bull;</span>
                         <span>Nòt {driver.rating.toFixed(1)}</span>
                         <span>&bull;</span>
@@ -875,7 +957,11 @@ export default function DispatchPage() {
                         flexShrink: 0,
                       }}
                     >
-                      {assigning === driver.id ? 'Ap voye...' : 'Asiyen'}
+                      {assigning === driver.id
+                        ? 'Ap voye...'
+                        : selectedOrder.status === 'PENDING'
+                        ? 'Konfime & Asiyen'
+                        : 'Asiyen'}
                     </button>
                   </div>
                 ))}
