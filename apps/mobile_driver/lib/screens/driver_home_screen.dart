@@ -41,6 +41,7 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
 
   bool _isAlertShowing = false;
   bool _isStepBubbleExpanded = false;
+  bool _isMissionListExpanded = false;
   Timer? _missionPollTimer;
 
   static final List<LatLng> _demoRoutePoints = [
@@ -67,37 +68,55 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
     DriverSocketService().init(serverUrl: socketUrl, driverId: driverId, userId: userId);
     DriverPushService().init(driverId: driverId);
 
-    ref.read(driverApiProvider).getCurrentMission(driverId, userId: userId).then((realMission) {
-      if (realMission != null && mounted) {
-        if ((realMission.status == 'DRIVER_ASSIGNED' || realMission.status == 'PREPARING' ||
-                realMission.status == 'CONFIRMED' || realMission.status == 'READY_FOR_PICKUP') &&
-            !_isAlertShowing) {
-          _showIncomingMissionAlert(realMission);
-        } else {
-          ref.read(activeMissionProvider.notifier).setMission(realMission);
-        }
+    ref.read(driverApiProvider).getActiveMissions(driverId, userId: userId).then((missions) {
+      if (!mounted || missions.isEmpty) return;
+      ref.read(activeMissionsProvider.notifier).setMissions(missions);
+      final first = missions.first;
+      if ((first.status == 'DRIVER_ASSIGNED' || first.status == 'PREPARING' ||
+              first.status == 'CONFIRMED' || first.status == 'READY_FOR_PICKUP') &&
+          !_isAlertShowing) {
+        _showIncomingMissionAlert(first);
+      } else {
+        ref.read(activeMissionProvider.notifier).setMission(first);
       }
     });
 
     DriverSocketService().onMissionAlert.listen((data) {
-      if (mounted && !_isAlertShowing && ref.read(activeMissionProvider) == null) {
-        _showIncomingMissionAlert(Mission.fromWebSocket(data));
+      if (!mounted) return;
+      final incoming = Mission.fromWebSocket(data);
+      ref.read(activeMissionsProvider.notifier).upsertMission(incoming);
+      if (!_isAlertShowing && ref.read(activeMissionProvider) == null) {
+        _showIncomingMissionAlert(incoming);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Nouvo kòmand #${incoming.orderNumber} ajoute nan lis ou a!'),
+            backgroundColor: DriverConstants.primaryCrimson,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        );
       }
     });
 
-    _missionPollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
-      if (!mounted || _isAlertShowing || ref.read(activeMissionProvider) != null) return;
+    _missionPollTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
+      if (!mounted) return;
       try {
         final p = ref.read(currentDriverProfileProvider);
         final cId = p?.id.isNotEmpty == true ? p!.id : driverId;
         final cUId = p?.userId ?? userId;
         final isDriverOnline = ref.read(driverStatusProvider);
-        final m = await ref.read(driverApiProvider).getCurrentMission(
+        final missions = await ref.read(driverApiProvider).getActiveMissions(
           cId,
           userId: cUId,
           includePendingPackages: isDriverOnline,
         );
-        if (m != null && mounted && !_isAlertShowing && ref.read(activeMissionProvider) == null) {
+        if (!mounted || missions.isEmpty) return;
+        ref.read(activeMissionsProvider.notifier).setMissions(missions);
+
+        final current = ref.read(activeMissionProvider);
+        if (current == null && !_isAlertShowing) {
+          final m = missions.first;
           if (m.status == 'DRIVER_ASSIGNED' || m.status == 'PREPARING' ||
               m.status == 'CONFIRMED' || m.status == 'READY_FOR_PICKUP' ||
               m.status == 'PENDING') {
@@ -658,13 +677,212 @@ class _DriverHomeScreenState extends ConsumerState<DriverHomeScreen>
     SizedBox(width: double.infinity, child: OutlinedButton.icon(style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5), foregroundColor: DriverConstants.textMuted, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))), icon: const Icon(Icons.pause_circle_outline, size: 18), label: const Text('Mete Poz — Hos Lig', style: TextStyle(fontWeight: FontWeight.bold)), onPressed: _toggleOnlineStatus)),
   ]);
 
+  Widget _buildMissionsDropdown(Mission current, List<Mission> allMissions) {
+    final readyToDeliverCount = allMissions.where((m) => m.isPickedUp).length;
+    final toPickupCount = allMissions.length - readyToDeliverCount;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => setState(() => _isMissionListExpanded = !_isMissionListExpanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7ED),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFDBA74)),
+                    ),
+                    child: Text(
+                      '${allMissions.length} Kòmand',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFFEA580C),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Chwazi kòmand pou w trete (#${current.orderNumber})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: DriverConstants.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '$readyToDeliverCount pwal livre · $toPickupCount pou rekipere',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: DriverConstants.textMuted,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    _isMissionListExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: DriverConstants.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_isMissionListExpanded) ...[
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 230),
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.all(8),
+                itemCount: allMissions.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 6),
+                itemBuilder: (ctx, i) {
+                  final m = allMissions[i];
+                  final isSelected = m.orderId == current.orderId;
+                  final mPickedUp = m.isPickedUp;
+                  final badgeColor = mPickedUp ? DriverConstants.neonGreen : DriverConstants.primaryCrimson;
+                  final badgeBg = mPickedUp ? const Color(0xFFECFDF5) : const Color(0xFFFFF7ED);
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      ref.read(activeMissionProvider.notifier).setMission(m);
+                      setState(() => _isMissionListExpanded = false);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: isSelected ? const Color(0xFFF8FAFC) : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSelected ? badgeColor : const Color(0xFFE2E8F0),
+                          width: isSelected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            mPickedUp ? Icons.local_shipping_rounded : Icons.storefront_rounded,
+                            color: badgeColor,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Text(
+                                      '#${m.orderNumber}',
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: DriverConstants.textDark,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: badgeBg,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        mPickedUp ? 'PWAL LIVRE' : 'POU REKIPERE',
+                                        style: TextStyle(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w900,
+                                          color: badgeColor,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${m.customerName} · ${mPickedUp ? m.customerAddress : m.merchantAddress}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: DriverConstants.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '+${m.totalDriverEarnings.toInt()} HTG',
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: DriverConstants.textDark,
+                                ),
+                              ),
+                              if (isSelected)
+                                Icon(Icons.check_circle_rounded, size: 15, color: badgeColor),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   // ─────────────────────────────────────────────────────────────────────────────
   // ACTIVE MISSION PANEL
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildActiveMissionPanel(Mission mission) {
     final isPickedUp = mission.isPickedUp;
     final sc = isPickedUp ? DriverConstants.neonGreen : DriverConstants.primaryCrimson;
+    final allMissions = ref.watch(activeMissionsProvider);
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (allMissions.length > 1) ...[
+        _buildMissionsDropdown(mission, allMissions),
+        const SizedBox(height: 10),
+      ],
       // Step header
       Container(padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(

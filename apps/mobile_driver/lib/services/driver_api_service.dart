@@ -380,39 +380,36 @@ class DriverApiService {
     _rejectedPackageIds.add(packageId);
   }
 
-  /// Rechèche kòmand oswa pake ki ATRIBIYE ba chòfè sa a (oswa pake PENDING si chofè a AN LIG)
-  Future<Mission?> getCurrentMission(
+  /// Rechèche TOUT kòmand oswa pake aktif ki ATRIBIYE ba chòfè sa a (plis pake PENDING si chofè a AN LIG)
+  Future<List<Mission>> getActiveMissions(
     String driverId, {
     String? userId,
     bool includePendingPackages = false,
   }) async {
+    final List<Mission> missions = [];
     try {
       final orFilter = (userId != null && userId.isNotEmpty && userId != driverId)
           ? '&or=(driverId.eq.$driverId,driverId.eq.$userId)'
           : '&driverId=eq.$driverId';
 
-      // 1. Rechèche kòmand boutik/restoran ki atribiye ba chòfè sa a
+      // 1. Rechèche tout kòmand boutik/restoran aktif ki atribiye ba chòfè sa a
       final ordRes = await http.get(
         Uri.parse('$_supabaseUrl/rest/v1/orders'
             '?select=*,merchant:merchants(name,address,phone,latitude,longitude,type),customer:users!orders_customerId_fkey(firstName,lastName,phoneNumber),items:order_items(*)'
             '$orFilter'
             '&status=not.in.(DELIVERED,CANCELLED)'
-            '&order=createdAt.desc&limit=1'),
+            '&order=createdAt.desc&limit=20'),
         headers: _headers,
       ).timeout(const Duration(seconds: 8));
 
       if (ordRes.statusCode == 200) {
         final orders = jsonDecode(ordRes.body) as List;
-        if (orders.isNotEmpty) {
-          final ordMap = orders.first as Map<String, dynamic>;
-          debugPrint('[DriverApi] ✅ Kòmand aktif jwenn nan Supabase: ${ordMap["orderNumber"]} (status: ${ordMap["status"]})');
-          return Mission.fromSupabase(ordMap);
+        for (final raw in orders) {
+          missions.add(Mission.fromSupabase(Map<String, dynamic>.from(raw as Map)));
         }
-      } else {
-        debugPrint('[DriverApi] ⚠️ getCurrentMission Supabase status ${ordRes.statusCode}: ${ordRes.body}');
       }
 
-      // 2. Rechèche pake kourye (`package_deliveries`) ki atribiye ba chòfè sa a
+      // 2. Rechèche tout pake kourye (`package_deliveries`) aktif ki atribiye ba chòfè sa a
       final pkgFilter = (userId != null && userId.isNotEmpty && userId != driverId)
           ? 'or=(courier_id.eq.$driverId,courier_id.eq.$userId)'
           : 'courier_id=eq.$driverId';
@@ -421,21 +418,21 @@ class DriverApiService {
         Uri.parse('$_supabaseUrl/rest/v1/package_deliveries'
             '?$pkgFilter'
             '&status=not.in.(DELIVERED,CANCELLED)'
-            '&order=created_at.desc&limit=1'),
+            '&order=created_at.desc&limit=20'),
         headers: _headers,
       ).timeout(const Duration(seconds: 6));
 
       if (pkgRes.statusCode == 200) {
         final pkgs = jsonDecode(pkgRes.body) as List;
-        if (pkgs.isNotEmpty) {
-          final pkgMap = Map<String, dynamic>.from(pkgs.first as Map);
+        for (final raw in pkgs) {
+          final pkgMap = Map<String, dynamic>.from(raw as Map);
           final pkgId = (pkgMap['id'] ?? '').toString();
           if (pkgId.isNotEmpty) _knownPackageIds.add(pkgId);
-          return Mission.fromPackageSupabase(pkgMap);
+          missions.add(Mission.fromPackageSupabase(pkgMap));
         }
       }
 
-      // 3. Si chòfè a AN LIG, tcheke si gen yon pake PENDING ki poko gen chofè
+      // 3. Si chòfè a AN LIG, tcheke si gen pake PENDING ki poko gen chofè
       if (includePendingPackages) {
         final openPkgRes = await http.get(
           Uri.parse('$_supabaseUrl/rest/v1/package_deliveries'
@@ -450,17 +447,29 @@ class DriverApiService {
             final pkgId = (pkgMap['id'] ?? '').toString();
             if (pkgId.isNotEmpty && !_rejectedPackageIds.contains(pkgId)) {
               _knownPackageIds.add(pkgId);
-              return Mission.fromPackageSupabase(pkgMap);
+              missions.add(Mission.fromPackageSupabase(pkgMap));
             }
           }
         }
       }
-
-      return null;
     } catch (e) {
-      debugPrint('[DriverApi] getCurrentMission error: $e');
-      return null;
+      debugPrint('[DriverApi] getActiveMissions error: $e');
     }
+    return missions;
+  }
+
+  /// Rechèche kòmand oswa pake ki ATRIBIYE ba chòfè sa a (oswa pake PENDING si chofè a AN LIG)
+  Future<Mission?> getCurrentMission(
+    String driverId, {
+    String? userId,
+    bool includePendingPackages = false,
+  }) async {
+    final list = await getActiveMissions(
+      driverId,
+      userId: userId,
+      includePendingPackages: includePendingPackages,
+    );
+    return list.isNotEmpty ? list.first : null;
   }
 
   /// Chaje tout atik ki nan yon kòmand dirèkteman nan tab order_items

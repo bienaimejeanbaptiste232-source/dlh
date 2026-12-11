@@ -48,6 +48,35 @@ final driverStatusProvider = NotifierProvider<DriverStatusNotifier, bool>(() {
   return DriverStatusNotifier();
 });
 
+// Lis tout misyon aktif chofè a genyen
+class ActiveMissionsNotifier extends Notifier<List<Mission>> {
+  @override
+  List<Mission> build() => [];
+
+  void setMissions(List<Mission> missions) {
+    state = missions;
+  }
+
+  void upsertMission(Mission mission) {
+    final idx = state.indexWhere((m) => m.orderId == mission.orderId);
+    if (idx >= 0) {
+      final copy = [...state];
+      copy[idx] = mission;
+      state = copy;
+    } else {
+      state = [mission, ...state];
+    }
+  }
+
+  void removeMission(String orderId) {
+    state = state.where((m) => m.orderId != orderId).toList();
+  }
+}
+
+final activeMissionsProvider = NotifierProvider<ActiveMissionsNotifier, List<Mission>>(() {
+  return ActiveMissionsNotifier();
+});
+
 // État de la mission active
 class ActiveMissionNotifier extends Notifier<Mission?> {
   @override
@@ -55,6 +84,9 @@ class ActiveMissionNotifier extends Notifier<Mission?> {
 
   void setMission(Mission? mission) {
     state = mission;
+    if (mission != null) {
+      ref.read(activeMissionsProvider.notifier).upsertMission(mission);
+    }
   }
 
   Future<bool> progressMission() async {
@@ -70,7 +102,7 @@ class ActiveMissionNotifier extends Notifier<Mission?> {
       // 2. Mete a jou nan Supabase & backend
       final ok = await api.confirmPickup(orderId);
       // 3. Mete a jou eta lokal imedyatman (prezève tout chan pake ak kowòdone yo)
-      state = Mission(
+      final updated = Mission(
         orderId: state!.orderId,
         orderNumber: state!.orderNumber,
         merchantName: state!.merchantName,
@@ -96,21 +128,29 @@ class ActiveMissionNotifier extends Notifier<Mission?> {
         category: state!.category,
         isPackage: state!.isPackage,
       );
+      state = updated;
+      ref.read(activeMissionsProvider.notifier).upsertMission(updated);
       return ok;
     } else if (state!.status == 'PICKED_UP' || state!.status == 'IN_TRANSIT') {
       // 1. Notifier WebSocket backend an tan reyèl
       DriverSocketService().confirmDelivery(orderId);
       // 2. Mete a jou nan Supabase & backend
       final ok = await api.confirmDelivery(orderId);
-      // 3. Fèmen misyon an imedyatman -> retounen nan rada pwòp
-      state = null;
+      // 3. Retire misyon ki fini an epi pase sou pwochen an si gen lòt kòmand aktif
+      ref.read(activeMissionsProvider.notifier).removeMission(orderId);
+      final remaining = ref.read(activeMissionsProvider);
+      state = remaining.isNotEmpty ? remaining.first : null;
       return ok;
     }
     return false;
   }
 
   void clearMission() {
-    state = null;
+    if (state != null) {
+      ref.read(activeMissionsProvider.notifier).removeMission(state!.orderId);
+    }
+    final remaining = ref.read(activeMissionsProvider);
+    state = remaining.isNotEmpty ? remaining.first : null;
   }
 }
 
