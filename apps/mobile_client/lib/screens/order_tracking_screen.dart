@@ -908,6 +908,8 @@ class _ReceiptCard extends StatelessWidget {
     final address = order?.deliveryAddress ?? 'Cap-Haïtien, Ayiti';
     final merchant = order?.merchantName ?? cfg.storeNoun;
     final payment = order?.paymentMethod ?? 'CASH';
+    final pinMatch = RegExp(r'\[PIN:(\d{4})\]').firstMatch(order?.notes ?? '');
+    final securityPin = pinMatch?.group(1);
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -938,6 +940,43 @@ class _ReceiptCard extends StatelessWidget {
         _row(Icons.shopping_bag_rounded, 'Sou-total', '${subtotal.toInt()} HTG'),
         const SizedBox(height: 10),
         _row(Icons.two_wheeler_rounded, 'Frè Livrezon', '${fee.toInt()} HTG'),
+        if (securityPin != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF7ED),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFFDBA74)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.lock_outline_rounded, size: 16, color: Color(0xFFEA580C)),
+                    SizedBox(width: 8),
+                    Text(
+                      'Kòd PIN Sekirite',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF9A3412)),
+                    ),
+                  ],
+                ),
+                Text(
+                  securityPin,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 3,
+                    color: Color(0xFFEA580C),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
           child: Divider(height: 1, color: Color(0xFFF1F5F9)),

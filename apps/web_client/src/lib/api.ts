@@ -533,6 +533,9 @@ export async function createOrder(order: unknown, token: string) {
   const deliveryFee = Number(o.deliveryFee ?? 150)
   const serviceFee = 50.00
   const total = Number(o.totalAmount ?? (subtotal + deliveryFee + serviceFee))
+  const securityPin = String(Math.floor(1000 + Math.random() * 9000))
+  const rawOrderNotes = typeof o.notes === 'string' ? o.notes.trim() : ''
+  const orderNotesWithPin = rawOrderNotes ? `${rawOrderNotes}\n[PIN:${securityPin}]` : `[PIN:${securityPin}]`
 
   let createdId = orderNumber
   let returnedOrder: any = null
@@ -543,7 +546,7 @@ export async function createOrder(order: unknown, token: string) {
       merchantId,
       deliveryAddressId: (o.deliveryAddress as string) || 'Cap-Haïtien, Haïti',
       paymentMethod: payMethodNorm,
-      notes: o.notes,
+      notes: orderNotesWithPin,
       promoCode: o.promoCode,
       items: (o.items as Array<Record<string, unknown>>)?.map(i => ({
         productId: i.productId ?? i.menuItemId ?? i.id,
@@ -650,6 +653,7 @@ export async function createOrder(order: unknown, token: string) {
       total,
       currency: 'HTG',
       deliveryAddress: (o.deliveryAddress as string) || 'Cap-Haïtien, Haïti',
+      notes: orderNotesWithPin,
       deliveryLatitude: Number(o.deliveryLatitude) || 19.7550,
       deliveryLongitude: Number(o.deliveryLongitude) || -72.2050,
       merchantLatitude: Number(o.merchantLatitude) || 19.7594,

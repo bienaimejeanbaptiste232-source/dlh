@@ -3,6 +3,8 @@ import { useEffect, useState, useMemo } from 'react';
 import { getOrders, updateOrderStatus, supabase } from '../../../lib/supabase';
 import { exportToCsv } from '../../../lib/exportCsv';
 import { useAuth } from '../../../contexts/AuthContext';
+import { getAdminCredentials } from '../../../lib/adminAuth';
+import { parsePackageNotes } from '../../../lib/packageMeta';
 import {
   IconOrders,
   IconRefresh,
@@ -31,7 +33,14 @@ const STATUS_LABELS: Record<string, { label: string; badgeClass: string; color: 
 
 export default function OrdersPage() {
   const { user } = useAuth();
+  const isFullAdmin = user?.role === 'SUPER_ADMIN' || user?.role === 'ADMIN';
   const canForceOverride = user?.role !== 'DISPATCHER' && user?.role !== 'FINANCE';
+  const [revealedPins, setRevealedPins] = useState<Record<string, boolean>>({});
+  const [pinAuthTargetId, setPinAuthTargetId] = useState<string | null>(null);
+  const [pinAuthPass, setPinAuthPass] = useState('');
+  const [pinAuthError, setPinAuthError] = useState('');
+  const [pinAuthLoading, setPinAuthLoading] = useState(false);
+
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -95,6 +104,38 @@ export default function OrdersPage() {
       alert('Erreur lors de la mise à jour du statut.');
     } finally {
       setActionLoading(false);
+    }
+  }
+
+  function requestRevealPin(orderId: string) {
+    if (isFullAdmin) {
+      setRevealedPins(prev => ({ ...prev, [orderId]: true }));
+      return;
+    }
+    setPinAuthTargetId(orderId);
+    setPinAuthPass('');
+    setPinAuthError('');
+  }
+
+  async function handleAuthorizePin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pinAuthTargetId) return;
+    setPinAuthLoading(true);
+    setPinAuthError('');
+    try {
+      const creds = await getAdminCredentials();
+      if (pinAuthPass.trim() && pinAuthPass.trim() === (creds.password || 'admin')) {
+        const targetId = pinAuthTargetId;
+        setRevealedPins(prev => ({ ...prev, [targetId]: true }));
+        setPinAuthTargetId(null);
+        setPinAuthPass('');
+      } else {
+        setPinAuthError('Mo pas otorizasyon sistèm nan pa bon!');
+      }
+    } catch {
+      setPinAuthError('Erè verifikasyon otorizasyon sistèm.');
+    } finally {
+      setPinAuthLoading(false);
     }
   }
 
@@ -1428,6 +1469,36 @@ export default function OrdersPage() {
                       {selectedOrder.paymentStatus || 'En attente'}
                     </span>
                     )
+                    {(() => {
+                      const oPin = parsePackageNotes(selectedOrder.notes).pin;
+                      if (!oPin) return null;
+                      return (
+                        <span style={{ marginLeft: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          PIN Sekirite:{' '}
+                          <strong style={{ fontFamily: 'monospace', color: revealedPins[selectedOrder.id] ? '#C2410C' : 'var(--text-muted)' }}>
+                            {revealedPins[selectedOrder.id] ? oPin : '••••'}
+                          </strong>
+                          {!revealedPins[selectedOrder.id] && (
+                            <button
+                              type="button"
+                              onClick={() => requestRevealPin(selectedOrder.id)}
+                              style={{
+                                padding: '2px 8px',
+                                borderRadius: 5,
+                                border: '1px solid #CBD5E1',
+                                background: '#FFFFFF',
+                                color: '#0F172A',
+                                fontSize: 11,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {isFullAdmin ? 'Wè PIN' : 'Mande Otorizasyon Sistèm'}
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <div style={{ color: 'var(--text-muted)' }}>
                     Créée le: {new Date(selectedOrder.createdAt).toLocaleString('fr-FR')}
@@ -1438,6 +1509,90 @@ export default function OrdersPage() {
           </div>
         )}
       </div>
+
+      {pinAuthTargetId && (
+        <div
+          onClick={() => setPinAuthTargetId(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+            padding: 16,
+          }}
+        >
+          <form
+            onClick={e => e.stopPropagation()}
+            onSubmit={handleAuthorizePin}
+            style={{
+              background: '#FFFFFF',
+              borderRadius: 12,
+              width: '100%',
+              maxWidth: 400,
+              padding: 20,
+              border: '1px solid #E2E8F0',
+              boxShadow: '0 20px 44px rgba(15, 23, 42, 0.18)',
+            }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#0F172A', marginBottom: 6 }}>
+              Otorizasyon Sistèm Obligatwa
+            </div>
+            <div style={{ fontSize: 12, color: '#475569', marginBottom: 14, lineHeight: 1.45 }}>
+              Kòd PIN sekirite kliyan an pwoteje. Antre mo pas otorizasyon admin/sistèm nan pou w ka wè l.
+            </div>
+            <input
+              type="password"
+              autoFocus
+              required
+              placeholder="Mo pas otorizasyon sistèm..."
+              value={pinAuthPass}
+              onChange={e => setPinAuthPass(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: 8,
+                border: '1px solid #CBD5E1',
+                fontSize: 13,
+                marginBottom: 10,
+                boxSizing: 'border-box',
+              }}
+            />
+            {pinAuthError && (
+              <div style={{
+                marginBottom: 10,
+                padding: '7px 10px',
+                borderRadius: 7,
+                background: '#FEF2F2',
+                border: '1px solid #FECACA',
+                color: '#DC2626',
+                fontSize: 12,
+                fontWeight: 600,
+              }}>
+                {pinAuthError}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setPinAuthTargetId(null)}
+                style={{ padding: '7px 12px', borderRadius: 7, border: '1px solid #CBD5E1', background: '#FFFFFF', color: '#334155', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                Anile
+              </button>
+              <button
+                type="submit"
+                disabled={pinAuthLoading}
+                style={{ padding: '7px 14px', borderRadius: 7, border: '1px solid #0F172A', background: '#0F172A', color: '#FFFFFF', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}
+              >
+                {pinAuthLoading ? 'Ap verifye...' : 'Otorize & Wè PIN'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </>
   );
 }

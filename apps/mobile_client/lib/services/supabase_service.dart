@@ -475,6 +475,9 @@ class SupabaseService {
 
       final orderNumber = 'HT-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
       final addrStr = deliveryAddress['street'] ?? deliveryAddress['fullAddress'] ?? 'Cap-Haïtien, Haiti';
+      final securityPin = (1000 + DateTime.now().microsecondsSinceEpoch % 9000).toString();
+      final rawNote = (deliveryAddress['note'] ?? '').toString().trim();
+      final orderNotes = rawNote.isNotEmpty ? '$rawNote\n[PIN:$securityPin]' : '[PIN:$securityPin]';
 
       // Asire merchantId a se yon UUID valid nan Supabase
       final validMerchantId = _resolveValidMerchantId(merchantId);
@@ -498,6 +501,7 @@ class SupabaseService {
         'merchantLatitude': merchantLatitude ?? 19.7594,
         'merchantLongitude': merchantLongitude ?? -72.2008,
         'notesForDriver': deliveryAddress['note'],
+        'notes': orderNotes,
       };
 
       final res = await http.post(

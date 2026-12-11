@@ -931,12 +931,22 @@ export default function OrdersPage({
                     {pMeta.clientNotes && <div><strong>Nòt:</strong> {pMeta.clientNotes}</div>}
                   </div>
                 )
-              })() : (
-                <div style={{ fontSize: '0.82rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <div><strong>Boutik:</strong> {item.merchant?.name || 'Boutik'}</div>
-                  <div><strong>Adrès livrezon:</strong> {item.deliveryAddress || '—'}</div>
-                </div>
-              )}
+              })() : (() => {
+                const oMeta = parsePackageNotes(item.notes)
+                return (
+                  <div style={{ fontSize: '0.82rem', color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div><strong>Boutik:</strong> {item.merchant?.name || 'Boutik'}</div>
+                    <div><strong>Adrès livrezon:</strong> {item.deliveryAddress || '—'}</div>
+                    {oMeta.pin && (
+                      <div>
+                        <strong>Kòd PIN Sekirite:</strong>{' '}
+                        <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#0F172A' }}>{oMeta.pin}</span>
+                      </div>
+                    )}
+                    {oMeta.clientNotes && <div><strong>Nòt:</strong> {oMeta.clientNotes}</div>}
+                  </div>
+                )
+              })()}
 
               {driverName && (
                 <div style={{ marginTop: 8, fontSize: '0.82rem', color: '#1D4ED8', fontWeight: 700 }}>

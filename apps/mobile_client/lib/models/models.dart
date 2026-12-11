@@ -231,6 +231,7 @@ class Order {
   final String? deliveryAddress;
   final String? merchantCategory;
   final String? merchantLogoUrl;
+  final String? notes;
   final List<OrderItemModel> items;
 
   Order({
@@ -254,6 +255,7 @@ class Order {
     this.deliveryAddress,
     this.merchantCategory,
     this.merchantLogoUrl,
+    this.notes,
     this.items = const [],
   });
 
@@ -294,6 +296,7 @@ class Order {
       deliveryAddress: json['deliveryAddress']?.toString(),
       merchantCategory: json['merchant']?['category'] ?? json['merchant']?['type'],
       merchantLogoUrl: json['merchant']?['logoUrl'],
+      notes: json['notes']?.toString(),
       items: parsedItems,
     );
   }
@@ -330,6 +333,7 @@ class Order {
       deliveryAddress: json['deliveryAddress']?.toString(),
       merchantCategory: json['merchant']?['category'] ?? json['merchant']?['type'],
       merchantLogoUrl: json['merchant']?['logoUrl'],
+      notes: json['notes']?.toString(),
       items: parsedItems,
     );
   }
