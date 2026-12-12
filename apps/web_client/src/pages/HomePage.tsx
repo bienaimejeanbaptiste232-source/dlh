@@ -112,6 +112,67 @@ function cleanDescription(raw: string | undefined | null): string {
     .trim()
 }
 
+interface ParsedProductDetails {
+  plainText: string
+  specs: Array<{ label: string; value: string }>
+  snippet: string
+}
+
+const SPEC_LABELS: Record<string, string> = {
+  brand: 'Mak',
+  model: 'Modèl',
+  ram: 'RAM',
+  storage: 'Estokaj',
+  condition: 'Kondisyon',
+  warranty: 'Garanti',
+  unit: 'Inite',
+  volume: 'Volim',
+  dosage: 'Dozaj',
+  expiryDate: 'Ekspirasyon',
+  dimensions: 'Dimansyon',
+  transport: 'Transpò',
+  usage: 'Itilizasyon',
+  sizes: 'Gwosè',
+  colors: 'Koulè',
+  portions: 'Pòsyon',
+  accompaniments: 'Akonpayman',
+  extras: 'Sipleman',
+  material: 'Matye',
+  weight: 'Pwa',
+}
+
+function parseProductDetails(raw: string | undefined | null): ParsedProductDetails {
+  if (!raw) return { plainText: '', specs: [], snippet: '' }
+  const s = raw.trim()
+  const specs: Array<{ label: string; value: string }> = []
+  let plainText = ''
+
+  const bracketMetaMatch = s.match(/^\[Meta:(\{[\s\S]*?\})\]\s*([\s\S]*)$/i)
+  if (bracketMetaMatch) {
+    try {
+      const obj = JSON.parse(bracketMetaMatch[1]) as Record<string, unknown>
+      for (const [k, v] of Object.entries(obj)) {
+        if (META_SKIP.has(k) || v === null || v === undefined || v === '' || k === 'variants' || k === 'rx' || k === 'stock') continue
+        const label = SPEC_LABELS[k] || META_LABEL_MAP[k.toLowerCase()]
+        if (!label) continue
+        const val = Array.isArray(v) ? v.filter(Boolean).join(', ') : String(v).trim()
+        if (val) specs.push({ label, value: val })
+      }
+      plainText = (bracketMetaMatch[2] || '').trim()
+    } catch {
+      plainText = cleanDescription(s)
+    }
+  } else {
+    plainText = cleanDescription(s)
+  }
+
+  const snippet = plainText
+    ? plainText
+    : specs.slice(0, 3).map(sp => `${sp.label}: ${sp.value}`).join(' · ')
+
+  return { plainText, specs, snippet }
+}
+
 // ─── Inline SVG Icons (Crisp & High-Performance) ────────────────
 const IconSearch = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" width="18" height="18">
@@ -1491,24 +1552,57 @@ export default function HomePage({
               {/* Divider */}
               <div style={{ height: 1, background: '#F1F5F9', marginBottom: 14 }} />
 
-              {/* Product description */}
-              <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 7 }}>
-                  Deskripsyon Pwodwi
-                </div>
-                <p style={{
-                  margin: 0,
-                  fontSize: '0.875rem',
-                  lineHeight: 1.6,
-                  color: '#334155',
-                  background: '#F8FAFC',
-                  padding: '10px 14px',
-                  borderRadius: 10,
-                  border: '1px solid #E2E8F0'
-                }}>
-                  {cleanDescription(product.description) || `Pwodwi fre ak bon kalite soti nan boutik ${storeName}. Disponib pou livrezon rapid nan tout Cap-Haïtien — livrezon sou lòd kounye a!`}
-                </p>
-              </div>
+              {/* Product description & structured specs */}
+              {(() => {
+                const details = parseProductDetails(product.description)
+                const descText =
+                  details.plainText ||
+                  `Pwodwi fre ak bon kalite soti nan boutik ${storeName}. Disponib pou livrezon rapid nan tout Cap-Haïtien.`
+                return (
+                  <>
+                    {details.specs.length > 0 && (
+                      <div style={{ marginBottom: 14 }}>
+                        <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 7 }}>
+                          Karakteristik Pwodwi a
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
+                          {details.specs.map(sp => (
+                            <div
+                              key={sp.label}
+                              style={{
+                                background: '#F8FAFC',
+                                border: '1px solid #E2E8F0',
+                                borderRadius: 8,
+                                padding: '7px 10px',
+                              }}
+                            >
+                              <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>{sp.label}</div>
+                              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0F172A', marginTop: 2 }}>{sp.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div style={{ marginBottom: 16 }}>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 7 }}>
+                        Deskripsyon Pwodwi
+                      </div>
+                      <p style={{
+                        margin: 0,
+                        fontSize: '0.875rem',
+                        lineHeight: 1.6,
+                        color: '#334155',
+                        background: '#F8FAFC',
+                        padding: '10px 14px',
+                        borderRadius: 10,
+                        border: '1px solid #E2E8F0'
+                      }}>
+                        {descText}
+                      </p>
+                    </div>
+                  </>
+                )
+              })()}
 
               {/* Delivery meta row */}
               <div style={{
@@ -2180,6 +2274,7 @@ export default function HomePage({
                   const qty = getQty(p.id)
                   const cfg = extractPricingConfig(p)
                   const disp = getProductDisplayPrice(cfg)
+                  const prodDetails = parseProductDetails(p.description)
                   return (
                     <div
                       key={p.id}
@@ -2195,6 +2290,20 @@ export default function HomePage({
                       </div>
                       <div className="ma-pc-body">
                         <div className="ma-pc-title">{p.name}</div>
+                        {prodDetails.snippet && (
+                          <div style={{
+                            fontSize: '0.72rem',
+                            color: '#64748B',
+                            lineHeight: 1.35,
+                            marginBottom: 6,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                          }}>
+                            {prodDetails.snippet}
+                          </div>
+                        )}
                         <button
                           type="button"
                           onClick={(e) => {

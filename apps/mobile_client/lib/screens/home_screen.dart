@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/models.dart';
 import '../providers/app_providers.dart';
 import '../services/supabase_service.dart';
+import '../utils/product_meta.dart';
 import '../widgets/doordash_cart_bar.dart';
 import '../widgets/location_picker_sheet.dart';
 
@@ -1202,13 +1203,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 final storeName = m?.name ?? 'Boutik DLH';
                 final storeCode = _formatStoreCode(m?.id ?? p.merchantId ?? '');
                 final imgUrl = p.image ?? '';
+                final pMeta = ProductMeta.parse(p.description);
+                final pPlain = ProductMeta.plainDescription(p.description);
+                final quickSpecs = <String>[
+                  if (pMeta.brand != null && pMeta.brand!.isNotEmpty) pMeta.brand!,
+                  if (pMeta.ram != null && pMeta.ram!.isNotEmpty) pMeta.ram!,
+                  if (pMeta.storage != null && pMeta.storage!.isNotEmpty) pMeta.storage!,
+                  if (pMeta.unit != null && pMeta.unit!.isNotEmpty) pMeta.unit!,
+                  if (pMeta.volume != null && pMeta.volume!.isNotEmpty) pMeta.volume!,
+                  if (pMeta.sizes.isNotEmpty) pMeta.sizes.join('/'),
+                ];
+                final cardSnippet = pPlain.isNotEmpty ? pPlain : quickSpecs.join(' · ');
 
                 return GestureDetector(
-                  onTap: () {
-                    if (m != null) {
-                      context.push('/merchant/${m.id}', extra: m);
-                    }
-                  },
+                  onTap: () => _openProductDetailSheet(context, p, m, merchants),
                   child: Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -1280,7 +1288,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                               children: [
                                 Text(
                                   p.name,
-                                  maxLines: 2,
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 12,
@@ -1289,6 +1297,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                     height: 1.2,
                                   ),
                                 ),
+                                if (cardSnippet.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    cardSnippet,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      color: _kTextMuted,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 4),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -1373,6 +1394,242 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           ),
         );
       },
+    );
+  }
+
+  void _openProductDetailSheet(
+    BuildContext context,
+    MenuItem product,
+    Merchant? merchant,
+    List<Merchant> allMerchants,
+  ) {
+    final pMeta = ProductMeta.parse(product.description);
+    final pPlain = ProductMeta.plainDescription(product.description);
+    final storeName = merchant?.name ?? 'Boutik DLH';
+    final storeCode = _formatStoreCode(merchant?.id ?? product.merchantId ?? '');
+    final specs = <MapEntry<String, String>>[
+      if (pMeta.brand != null && pMeta.brand!.isNotEmpty) MapEntry('Mak', pMeta.brand!),
+      if (pMeta.model != null && pMeta.model!.isNotEmpty) MapEntry('Modèl', pMeta.model!),
+      if (pMeta.ram != null && pMeta.ram!.isNotEmpty) MapEntry('RAM', pMeta.ram!),
+      if (pMeta.storage != null && pMeta.storage!.isNotEmpty) MapEntry('Estokaj', pMeta.storage!),
+      if (pMeta.condition != null && pMeta.condition!.isNotEmpty) MapEntry('Kondisyon', pMeta.condition!),
+      if (pMeta.warranty != null && pMeta.warranty!.isNotEmpty) MapEntry('Garanti', pMeta.warranty!),
+      if (pMeta.unit != null && pMeta.unit!.isNotEmpty) MapEntry('Inite', pMeta.unit!),
+      if (pMeta.volume != null && pMeta.volume!.isNotEmpty) MapEntry('Volim', pMeta.volume!),
+      if (pMeta.dosage != null && pMeta.dosage!.isNotEmpty) MapEntry('Dozaj', pMeta.dosage!),
+      if (pMeta.expiryDate != null && pMeta.expiryDate!.isNotEmpty) MapEntry('Ekspirasyon', pMeta.expiryDate!),
+      if (pMeta.dimensions != null && pMeta.dimensions!.isNotEmpty) MapEntry('Dimansyon', pMeta.dimensions!),
+      if (pMeta.sizes.isNotEmpty) MapEntry('Gwosè', pMeta.sizes.join(', ')),
+      if (pMeta.colors.isNotEmpty) MapEntry('Koulè', pMeta.colors.join(', ')),
+      if (pMeta.portions.isNotEmpty) MapEntry('Pòsyon', pMeta.portions.join(', ')),
+    ];
+
+    int qty = 1;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.72,
+          maxChildSize: 0.92,
+          minChildSize: 0.45,
+          builder: (_, scrollCtrl) => Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 6),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)),
+              ),
+              Expanded(
+                child: ListView(
+                  controller: scrollCtrl,
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                  children: [
+                    if ((product.image ?? '').isNotEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.network(
+                          product.image!,
+                          height: 200,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            height: 160,
+                            color: const Color(0xFFF1F5F9),
+                            child: const Icon(Icons.shopping_bag_outlined, size: 44, color: Color(0xFFCBD5E1)),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        if (merchant != null) {
+                          context.push('/merchant/${merchant.id}', extra: merchant);
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.storefront_rounded, size: 15, color: _kOrange),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                storeName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _kTextDark),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text('#$storeCode', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: _kOrange)),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.chevron_right_rounded, size: 16, color: _kTextMuted),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      product.name,
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _kTextDark),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${product.price.toInt()} HTG',
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _kOrange),
+                    ),
+                    if (specs.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      const Text(
+                        'KARAKTERISTIK PWODWI A',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _kTextMuted, letterSpacing: 0.5),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: specs.map((e) => Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(e.key, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _kTextMuted)),
+                              const SizedBox(height: 2),
+                              Text(e.value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _kTextDark)),
+                            ],
+                          ),
+                        )).toList(),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    const Text(
+                      'DESKRIPSYON PWODWI',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _kTextMuted, letterSpacing: 0.5),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Text(
+                        pPlain.isNotEmpty
+                            ? pPlain
+                            : 'Pwodwi fre ak bon kalite soti nan boutik $storeName. Disponib pou livrezon rapid nan tout Cap-Haïtien.',
+                        style: const TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+                  child: Row(
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              onPressed: qty > 1 ? () => setSheetState(() => qty--) : null,
+                              icon: const Icon(Icons.remove_rounded, size: 18),
+                            ),
+                            Text('$qty', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
+                            IconButton(
+                              onPressed: () => setSheetState(() => qty++),
+                              icon: const Icon(Icons.add_rounded, size: 18, color: _kOrange),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: _kOrange,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            onPressed: () {
+                              final targetMerchant = merchant ?? (allMerchants.isNotEmpty ? allMerchants.first : null);
+                              if (targetMerchant != null) {
+                                for (int k = 0; k < qty; k++) {
+                                  ref.read(cartProvider.notifier).addItem(targetMerchant, product);
+                                }
+                                Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('${qty}x ${product.name} ajoute nan panyen!'),
+                                    backgroundColor: _kOrange,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            },
+                            child: Text(
+                              'Ajoute · ${(product.price * qty).toInt()} HTG',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
