@@ -36,7 +36,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   String searchQuery = '';
   final TextEditingController _searchCtrl = TextEditingController();
   String quickFilter = 'ALL';
+  String activeHomeTab = 'PRODUCTS'; // 'PRODUCTS' | 'STORES'
+  int _shuffleSeed = DateTime.now().millisecondsSinceEpoch;
   Timer? _homeRefreshTimer;
+
+  String _formatStoreCode(String id) {
+    final clean = id.replaceAll('-', '').toUpperCase();
+    if (clean.isEmpty) return 'DLH-0000';
+    return 'DLH-${clean.padRight(4, '0').substring(0, 4)}';
+  }
 
   // User info
   String clientName = 'Kliyan';
@@ -201,138 +209,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                     ),
                   ),
 
-                  // 5. BOUTIK POPILÈ YO (REAL MERCHANTS FROM DATABASE)
+                  // 5. TAB SWITCHER: PWODWI (ALIBABA ALEYATWA) | BOUTIK (APA)
                   SliverToBoxAdapter(
-                    child: _BoutikPopile(
-                      merchantsAsync: merchantsAsync,
-                      onMerchantTap: (m) async {
-                        await context.push('/merchant/${m.id}', extra: m);
-                        if (mounted) _triggerFullRefresh();
-                      },
+                    child: _buildHomeTabBar(productsAsync, merchantsAsync),
+                  ),
+
+                  if (activeHomeTab == 'PRODUCTS') ...[
+                    // 6. ALIBABA RANDOMIZED PRODUCTS GRID
+                    _buildRandomProductsSliver(productsAsync, merchantsAsync),
+
+                    // 7. BOUTIK KI VANN ANPIL ANBA APRES PWODWI YO
+                    SliverToBoxAdapter(
+                      child: _buildTopSellingStoresBottom(merchantsAsync),
                     ),
-                  ),
 
-                  // 6. PWODWI REKÒMANDE YO (REAL PRODUCTS FROM DATABASE)
-                  SliverToBoxAdapter(
-                    child: _PwodwiRekomande(
-                      productsAsync: productsAsync,
-                      merchantsAsync: merchantsAsync,
+                    const SliverToBoxAdapter(
+                      child: _PackageCourierBanner(),
                     ),
-                  ),
-
-                  // 6.5 QUICK SERVICE — Voye Pake (Courier)
-                  const SliverToBoxAdapter(
-                    child: _PackageCourierBanner(),
-                  ),
-
-                  // 7. SECTION HEADER "Tout Biznis yo"
-                  SliverToBoxAdapter(
-                    child: _buildMerchantsHeader(merchantsAsync),
-                  ),
-
-                  // 8. MERCHANT GRID (REAL DATABASE MERCHANTS)
-                  merchantsAsync.when(
-                    skipLoadingOnReload: true,
-                    skipLoadingOnRefresh: true,
-                    loading: () => SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 110),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                          childAspectRatio: 0.72,
-                        ),
-                        delegate: SliverChildBuilderDelegate(
-                          (_, _) => _buildSkeletonCard(),
-                          childCount: 6,
-                        ),
+                  ] else ...[
+                    // BOUTIK POPILÈ YO (REAL MERCHANTS FROM DATABASE)
+                    SliverToBoxAdapter(
+                      child: _BoutikPopile(
+                        merchantsAsync: merchantsAsync,
+                        onMerchantTap: (m) async {
+                          await context.push('/merchant/${m.id}', extra: m);
+                          if (mounted) _triggerFullRefresh();
+                        },
                       ),
                     ),
-                    error: (err, _) => SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.cloud_off_rounded,
-                                  size: 40, color: _kTextMuted),
-                              const SizedBox(height: 8),
-                              const Text('Pa ka chaje biznis yo kounye a',
-                                  style: TextStyle(
-                                      color: _kTextDark,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14)),
-                              const SizedBox(height: 10),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(
-                                    backgroundColor: _kOrange),
-                                onPressed: () => ref.invalidate(
-                                    merchantsProvider(selectedCategory)),
-                                child: const Text('Eseye Ankò',
-                                    style: TextStyle(color: Colors.white)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+
+                    const SliverToBoxAdapter(
+                      child: _PackageCourierBanner(),
                     ),
-                    data: (merchants) {
-                      var filtered = merchants.where((m) {
-                        if (searchQuery.isNotEmpty) {
-                          final q = searchQuery.toLowerCase();
-                          return m.name.toLowerCase().contains(q) ||
-                              m.address.toLowerCase().contains(q);
-                        }
-                        return true;
-                      }).toList();
 
-                      if (quickFilter == 'TOP_RATED') {
-                        filtered =
-                            filtered.where((m) => m.rating >= 4.5).toList();
-                      } else if (quickFilter == 'FAST') {
-                        filtered = filtered
-                            .where((m) => m.avgPrepTimeMinutes <= 25)
-                            .toList();
-                      }
+                    // SECTION HEADER "Tout Biznis yo"
+                    SliverToBoxAdapter(
+                      child: _buildMerchantsHeader(merchantsAsync),
+                    ),
 
-                      if (filtered.isEmpty) {
-                        return SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(32),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.storefront_outlined,
-                                      size: 48, color: _kTextMuted),
-                                  const SizedBox(height: 10),
-                                  const Text(
-                                    'Pa gen okenn biznis nan kategori sa a',
-                                    style: TextStyle(
-                                        color: _kTextDark,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextButton(
-                                    onPressed: () =>
-                                        setState(() => selectedCategory = 'ALL'),
-                                    child: const Text('Gade Tout Biznis yo',
-                                        style: TextStyle(color: _kOrange)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-
-                      return SliverPadding(
+                    // MERCHANT GRID (REAL DATABASE MERCHANTS)
+                    merchantsAsync.when(
+                      skipLoadingOnReload: true,
+                      skipLoadingOnRefresh: true,
+                      loading: () => SliverPadding(
                         padding: const EdgeInsets.fromLTRB(8, 0, 8, 110),
                         sliver: SliverGrid(
                           gridDelegate:
@@ -343,14 +262,114 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                             childAspectRatio: 0.72,
                           ),
                           delegate: SliverChildBuilderDelegate(
-                            (_, i) => _LakayMerchantCard(
-                                merchant: filtered[i]),
-                            childCount: filtered.length,
+                            (_, _) => _buildSkeletonCard(),
+                            childCount: 6,
                           ),
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                      error: (err, _) => SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.cloud_off_rounded,
+                                    size: 40, color: _kTextMuted),
+                                const SizedBox(height: 8),
+                                const Text('Pa ka chaje biznis yo kounye a',
+                                    style: TextStyle(
+                                        color: _kTextDark,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14)),
+                                const SizedBox(height: 10),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                      backgroundColor: _kOrange),
+                                  onPressed: () => ref.invalidate(
+                                      merchantsProvider(selectedCategory)),
+                                  child: const Text('Eseye Ankò',
+                                      style: TextStyle(color: Colors.white)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      data: (merchants) {
+                        var filtered = merchants.where((m) {
+                          if (searchQuery.isNotEmpty) {
+                            final q = searchQuery.toLowerCase();
+                            return m.name.toLowerCase().contains(q) ||
+                                m.address.toLowerCase().contains(q) ||
+                                _formatStoreCode(m.id).toLowerCase().contains(q);
+                          }
+                          return true;
+                        }).toList();
+
+                        if (quickFilter == 'TOP_RATED') {
+                          filtered =
+                              filtered.where((m) => m.rating >= 4.5).toList();
+                        } else if (quickFilter == 'FAST') {
+                          filtered = filtered
+                              .where((m) => m.avgPrepTimeMinutes <= 25)
+                              .toList();
+                        }
+
+                        if (filtered.isEmpty) {
+                          return SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(32),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.storefront_outlined,
+                                        size: 48, color: _kTextMuted),
+                                    const SizedBox(height: 10),
+                                    const Text(
+                                      'Pa gen okenn biznis nan kategori sa a',
+                                      style: TextStyle(
+                                          color: _kTextDark,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextButton(
+                                      onPressed: () =>
+                                          setState(() => selectedCategory = 'ALL'),
+                                      child: const Text('Gade Tout Biznis yo',
+                                          style: TextStyle(color: _kOrange)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
+                        return SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 110),
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              crossAxisSpacing: 8,
+                              mainAxisSpacing: 8,
+                              childAspectRatio: 0.72,
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (_, i) => _LakayMerchantCard(
+                                  merchant: filtered[i]),
+                              childCount: filtered.length,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
 
                   // 9. TRUST BAR (WITH REAL CONTACT ACTION)
                   SliverToBoxAdapter(
@@ -1013,6 +1032,444 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                     fontSize: 11,
                     fontWeight: FontWeight.w800),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHomeTabBar(
+    AsyncValue<List<MenuItem>> productsAsync,
+    AsyncValue<List<Merchant>> merchantsAsync,
+  ) {
+    final prodCount = productsAsync.value?.length ?? 0;
+    final storeCount = merchantsAsync.value?.length ?? 0;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE2E8F0),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => activeHomeTab = 'PRODUCTS'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: activeHomeTab == 'PRODUCTS' ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                    boxShadow: activeHomeTab == 'PRODUCTS'
+                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 4, offset: const Offset(0, 1))]
+                        : null,
+                  ),
+                  child: Text(
+                    'Pwodwi ($prodCount)',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: activeHomeTab == 'PRODUCTS' ? _kOrange : _kTextMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => activeHomeTab = 'STORES'),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: activeHomeTab == 'STORES' ? Colors.white : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                    boxShadow: activeHomeTab == 'STORES'
+                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 4, offset: const Offset(0, 1))]
+                        : null,
+                  ),
+                  child: Text(
+                    'Boutik ($storeCount)',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: activeHomeTab == 'STORES' ? _kOrange : _kTextMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRandomProductsSliver(
+    AsyncValue<List<MenuItem>> productsAsync,
+    AsyncValue<List<Merchant>> merchantsAsync,
+  ) {
+    final merchants = merchantsAsync.value ?? [];
+    final merchantMap = {for (final m in merchants) m.id: m};
+
+    return productsAsync.when(
+      skipLoadingOnReload: true,
+      skipLoadingOnRefresh: true,
+      loading: () => SliverPadding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+        sliver: SliverGrid(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 0.72,
+          ),
+          delegate: SliverChildBuilderDelegate(
+            (_, _) => _buildSkeletonCard(),
+            childCount: 6,
+          ),
+        ),
+      ),
+      error: (_, _) => const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(
+            child: Text('Pa ka chaje pwodwi yo kounye a', style: TextStyle(color: _kTextMuted)),
+          ),
+        ),
+      ),
+      data: (products) {
+        final shuffled = List<MenuItem>.from(products)
+          ..shuffle(math.Random(_shuffleSeed));
+
+        final filtered = shuffled.where((p) {
+          final m = p.merchantId != null ? merchantMap[p.merchantId] : null;
+          if (selectedCategory != 'ALL' && m != null && m.category.toUpperCase() != selectedCategory) {
+            return false;
+          }
+          if (searchQuery.isNotEmpty) {
+            final q = searchQuery.toLowerCase();
+            final matchProd = p.name.toLowerCase().contains(q) || (p.description).toLowerCase().contains(q);
+            final matchStore = m != null &&
+                (m.name.toLowerCase().contains(q) || _formatStoreCode(m.id).toLowerCase().contains(q));
+            return matchProd || matchStore;
+          }
+          return true;
+        }).toList();
+
+        if (filtered.isEmpty) {
+          return SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                children: [
+                  const Icon(Icons.inventory_2_outlined, size: 42, color: _kTextMuted),
+                  const SizedBox(height: 8),
+                  const Text('Pa gen pwodwi ki koresponn ak rechèch ou a',
+                      style: TextStyle(fontWeight: FontWeight.w700, color: _kTextDark)),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      selectedCategory = 'ALL';
+                      searchQuery = '';
+                      _searchCtrl.clear();
+                    }),
+                    child: const Text('Wè Tout Pwodwi yo', style: TextStyle(color: _kOrange)),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 0.69,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (_, i) {
+                final p = filtered[i];
+                final m = p.merchantId != null ? merchantMap[p.merchantId] : null;
+                final storeName = m?.name ?? 'Boutik DLH';
+                final storeCode = _formatStoreCode(m?.id ?? p.merchantId ?? '');
+                final imgUrl = p.image ?? '';
+
+                return GestureDetector(
+                  onTap: () {
+                    if (m != null) {
+                      context.push('/merchant/${m.id}', extra: m);
+                    }
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 56,
+                          child: ClipRRect(
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                imgUrl.isNotEmpty
+                                    ? Image.network(
+                                        imgUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => Container(
+                                          color: const Color(0xFFF1F5F9),
+                                          child: const Icon(Icons.shopping_bag_outlined, color: Color(0xFFCBD5E1), size: 32),
+                                        ),
+                                      )
+                                    : Container(
+                                        color: const Color(0xFFF1F5F9),
+                                        child: const Icon(Icons.shopping_bag_outlined, color: Color(0xFFCBD5E1), size: 32),
+                                      ),
+                                Positioned(
+                                  top: 6,
+                                  right: 6,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.92),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.star_rounded, color: _kStarGold, size: 11),
+                                        const SizedBox(width: 2),
+                                        Text(
+                                          (m?.rating ?? 4.9).toStringAsFixed(1),
+                                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: _kTextDark),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 44,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.name,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                    color: _kTextDark,
+                                    height: 1.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF8FAFC),
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          storeName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: _kTextMuted),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        '#$storeCode',
+                                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: _kOrange),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Spacer(),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${p.price.toInt()} HTG',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w900,
+                                          color: _kOrange,
+                                        ),
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () {
+                                        HapticFeedback.lightImpact();
+                                        final targetMerchant = m ?? (merchants.isNotEmpty ? merchants.first : null);
+                                        if (targetMerchant != null) {
+                                          ref.read(cartProvider.notifier).addItem(targetMerchant, p);
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            SnackBar(
+                                              content: Text('${p.name} ajoute nan panyen!'),
+                                              duration: const Duration(seconds: 1),
+                                              backgroundColor: _kOrange,
+                                              behavior: SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        }
+                                      },
+                                      child: Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: BoxDecoration(
+                                          color: _kOrange,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: const Icon(Icons.add_rounded, color: Colors.white, size: 17),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+              childCount: filtered.length,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTopSellingStoresBottom(AsyncValue<List<Merchant>> merchantsAsync) {
+    final merchants = merchantsAsync.value ?? [];
+    if (merchants.isEmpty) return const SizedBox.shrink();
+    final sorted = List<Merchant>.from(merchants)
+      ..sort((a, b) => b.rating.compareTo(a.rating));
+    final top4 = sorted.take(4).toList();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Boutik ki Vann Anpil',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _kTextDark),
+              ),
+              TextButton(
+                onPressed: () => setState(() => activeHomeTab = 'STORES'),
+                child: const Text('Wè tout boutik →', style: TextStyle(color: _kOrange, fontWeight: FontWeight.w800, fontSize: 12)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 82,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: top4.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, i) {
+                final m = top4[i];
+                final code = _formatStoreCode(m.id);
+                return GestureDetector(
+                  onTap: () => context.push('/merchant/${m.id}', extra: m),
+                  child: Container(
+                    width: 210,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: (m.bannerUrl ?? '').isNotEmpty
+                              ? Image.network(m.bannerUrl!, width: 52, height: 52, fit: BoxFit.cover)
+                              : Container(
+                                  width: 52,
+                                  height: 52,
+                                  color: const Color(0xFFF1F5F9),
+                                  child: const Icon(Icons.storefront_rounded, color: _kTextMuted),
+                                ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                m.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _kTextDark),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF7ED),
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(color: const Color(0xFFFDBA74)),
+                                    ),
+                                    child: Text('#$code', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: _kOrange)),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text('★ ${m.rating.toStringAsFixed(1)}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _kTextMuted)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -2333,7 +2790,18 @@ class _LakayMerchantCard extends ConsumerWidget {
                         letterSpacing: -0.2,
                         height: 1.2,
                       ),
-                      maxLines: 2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '#DLH-${merchant.id.replaceAll('-', '').padRight(4, '0').substring(0, 4).toUpperCase()}',
+                      style: const TextStyle(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                        color: _kOrange,
+                      ),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),

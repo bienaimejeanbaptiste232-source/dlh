@@ -581,6 +581,7 @@ export default function HomePage({
   const [selectedZone, setSelectedZone] = useState('Tout Zòn')
   const [productViewMode, setProductViewMode] = useState<'grid' | 'list'>('grid')
   const [specialNote, setSpecialNote] = useState('')
+  const [activeHomeTab, setActiveHomeTab] = useState<'PRODUCTS' | 'STORES'>('PRODUCTS')
   const [verifiedTooltipId, setVerifiedTooltipId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -646,12 +647,18 @@ export default function HomePage({
 
     Promise.all([
       fetchMerchants(),
-      fetchAllProducts(36)
+      fetchAllProducts(100)
     ])
       .then(([mList, pList]) => {
         if (!active) return
         setMerchants(mList)
-        setAllProducts(pList)
+        // Melanje pwodwi yo de fason aleyatwa (Alibaba discovery style)
+        const shuffled = [...pList]
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+        }
+        setAllProducts(shuffled)
         setLoading(false)
       })
       .catch(err => {
@@ -739,6 +746,36 @@ export default function HomePage({
     }
     return result
   }, [merchants, filterType, search, sortBy, selectedZone])
+
+  const formatStoreCode = (id?: string | null) => {
+    const clean = (id || '').replace(/-/g, '').toUpperCase()
+    return clean ? `DLH-${clean.slice(0, 4)}` : 'DLH-0000'
+  }
+
+  const filteredRandomProducts = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return allProducts.filter(p => {
+      const m = merchants.find(x => x.id === p.merchantId)
+      if (filterType !== 'ALL' && m && m.type !== filterType) return false
+      if (selectedZone !== 'Tout Zòn' && m && getMerchantZone(m) !== selectedZone) return false
+      if (q) {
+        const matchProd = p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)
+        const matchStore = m ? (m.name.toLowerCase().includes(q) || formatStoreCode(m.id).toLowerCase().includes(q)) : false
+        if (!matchProd && !matchStore) return false
+      }
+      return true
+    })
+  }, [allProducts, merchants, filterType, selectedZone, search])
+
+  const topSellingMerchants = useMemo(() => {
+    return [...merchants]
+      .sort((a, b) => {
+        const aScore = ((a as unknown as { totalOrders?: number }).totalOrders ?? 0) * 10 + (a.rating ?? 0)
+        const bScore = ((b as unknown as { totalOrders?: number }).totalOrders ?? 0) * 10 + (b.rating ?? 0)
+        return bScore - aScore
+      })
+      .slice(0, 4)
+  }, [merchants])
 
   // ── Popular / Trending Products (from allProducts) ───────────
   const trendingProducts = useMemo(() => {
@@ -934,7 +971,21 @@ export default function HomePage({
           <div className="ma-store-info-box">
             <div className="ma-store-title-row">
               <div>
-                <h1 className="ma-store-name">{selectedMerchant.name}</h1>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <h1 className="ma-store-name" style={{ margin: 0 }}>{selectedMerchant.name}</h1>
+                  <span style={{
+                    fontFamily: 'monospace',
+                    fontSize: '0.75rem',
+                    fontWeight: 800,
+                    background: '#F1F5F9',
+                    color: '#334155',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: 6,
+                    padding: '2px 8px',
+                  }}>
+                    #{formatStoreCode(selectedMerchant.id)}
+                  </span>
+                </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
                   <IconStar />
                   <span style={{ fontWeight: 800, color: '#0F172A', fontSize: '0.875rem' }}>
@@ -1941,14 +1992,50 @@ export default function HomePage({
         </section>
       )}
 
-      {/* ── 4. Boutik & Restoran Rekòmande (Stores Grid) ── */}
+      {/* ── 4. Onglet Pwodwi (Alibaba Aleyatwa) & Onglet Boutik (Apa) ── */}
       <section ref={listRef} id="merchants-section" style={{ marginBottom: 40 }}>
-        <div className="ma-sec-header" style={{ flexWrap: 'wrap', gap: 12 }}>
-          <h2 className="ma-sec-title">
-            {filterType === 'ALL' ? 'Boutik & Restoran Rekòmande' : getMeta(filterType).label}
-          </h2>
+        {/* Tab Switcher: Pwodwi | Boutik */}
+        <div className="ma-sec-header" style={{ flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+          <div style={{ display: 'inline-flex', background: '#F1F5F9', padding: 4, borderRadius: 12, gap: 4 }}>
+            <button
+              type="button"
+              onClick={() => setActiveHomeTab('PRODUCTS')}
+              style={{
+                padding: '8px 18px',
+                borderRadius: 9,
+                border: 'none',
+                background: activeHomeTab === 'PRODUCTS' ? '#FFFFFF' : 'transparent',
+                color: activeHomeTab === 'PRODUCTS' ? '#FF6000' : '#475569',
+                fontWeight: 800,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+                boxShadow: activeHomeTab === 'PRODUCTS' ? '0 1px 4px rgba(15,23,42,0.08)' : 'none',
+              }}
+            >
+              Pwodwi ({filteredRandomProducts.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveHomeTab('STORES')}
+              style={{
+                padding: '8px 18px',
+                borderRadius: 9,
+                border: 'none',
+                background: activeHomeTab === 'STORES' ? '#FFFFFF' : 'transparent',
+                color: activeHomeTab === 'STORES' ? '#FF6000' : '#475569',
+                fontWeight: 800,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+                boxShadow: activeHomeTab === 'STORES' ? '0 1px 4px rgba(15,23,42,0.08)' : 'none',
+              }}
+            >
+              Boutik ({filteredMerchants.length})
+            </button>
+          </div>
           <div style={{ fontSize: '0.8125rem', color: '#64748B', fontWeight: 700 }}>
-            {filteredMerchants.length} etablisman disponib
+            {activeHomeTab === 'PRODUCTS'
+              ? `${filteredRandomProducts.length} pwodwi tout boutik melanje`
+              : `${filteredMerchants.length} etablisman disponib`}
           </div>
         </div>
 
@@ -2041,8 +2128,236 @@ export default function HomePage({
           })}
         </div>
 
-        {/* Merchants Grid */}
-        {loading ? (
+        {/* Tab Content: Pwodwi (Alibaba Random Feed) OR Boutik (Dedicated Tab) */}
+        {activeHomeTab === 'PRODUCTS' ? (
+          <>
+            {loading ? (
+              <div style={{ textAlign: 'center', padding: '60px 0', color: '#64748B' }}>
+                Chaje pwodwi yo...
+              </div>
+            ) : filteredRandomProducts.length === 0 ? (
+              <div style={{
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: 14,
+                padding: '48px 20px',
+                textAlign: 'center',
+                color: '#64748B'
+              }}>
+                <p style={{ fontWeight: 800, fontSize: '1rem', color: '#1E293B', marginBottom: 8 }}>
+                  Pa gen pwodwi ki koresponn ak rechèch ou a.
+                </p>
+                {(search || filterType !== 'ALL' || selectedZone !== 'Tout Zòn') && (
+                  <button
+                    onClick={() => { setSearch(''); setFilterType('ALL'); setSelectedZone('Tout Zòn') }}
+                    style={{
+                      background: '#FF6000',
+                      color: '#FFFFFF',
+                      border: 'none',
+                      borderRadius: 8,
+                      padding: '8px 18px',
+                      fontWeight: 800,
+                      fontSize: '0.8125rem',
+                      cursor: 'pointer',
+                      marginTop: 8
+                    }}
+                  >
+                    Wè Tout Pwodwi Yo
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))',
+                gap: 14,
+              }}>
+                {filteredRandomProducts.map(p => {
+                  const m = merchants.find(x => x.id === p.merchantId)
+                  const sName = m?.name || getStoreNameForProduct(p)
+                  const sCode = formatStoreCode(m?.id || p.merchantId)
+                  const img = getProductImage(p, m?.type)
+                  const qty = getQty(p.id)
+                  const cfg = extractPricingConfig(p)
+                  const disp = getProductDisplayPrice(cfg)
+                  return (
+                    <div
+                      key={p.id}
+                      className={`ma-pc ${clickedId === p.id ? 'is-clicked' : ''}`}
+                      onClick={() => openProductModal(p, sName)}
+                    >
+                      <div className="ma-pc-media">
+                        <img src={img} alt={p.name} className="ma-pc-img" loading="lazy" />
+                        <div className="ma-pc-rating-pill">
+                          <IconStar />
+                          <span>{m?.rating ? m.rating.toFixed(1) : '4.9'}</span>
+                        </div>
+                      </div>
+                      <div className="ma-pc-body">
+                        <div className="ma-pc-title">{p.name}</div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            if (m) {
+                              setSelectedMerchant(m)
+                              onSelectStore?.(m.id)
+                              window.scrollTo({ top: 0, behavior: 'smooth' })
+                            }
+                          }}
+                          style={{
+                            background: '#F8FAFC',
+                            border: '1px solid #E2E8F0',
+                            borderRadius: 6,
+                            padding: '3px 7px',
+                            fontSize: '0.6875rem',
+                            fontWeight: 700,
+                            color: '#475569',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 4,
+                            marginBottom: 8,
+                            width: '100%',
+                          }}
+                        >
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sName}</span>
+                          <span style={{ fontFamily: 'monospace', color: '#FF6000', fontWeight: 800, flexShrink: 0 }}>#{sCode}</span>
+                        </button>
+                        <div className="ma-pc-foot">
+                          <div className="ma-pc-price-wrap">
+                            <span className="ma-pc-price">{disp.primaryText}</span>
+                          </div>
+                          {qty > 0 ? (
+                            <div
+                              style={{ display: 'flex', alignItems: 'center', gap: 5, background: '#FFF3EB', borderRadius: 8, padding: '2px 5px', border: '1px solid #FF6000' }}
+                              onClick={e => e.stopPropagation()}
+                            >
+                              <button
+                                onClick={() => updateQty(p.id, qty - 1)}
+                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF6000', display: 'flex', padding: 2 }}
+                              >
+                                <IconMinus />
+                              </button>
+                              <span style={{ fontWeight: 900, fontSize: '0.75rem', color: '#FF6000', minWidth: 14, textAlign: 'center' }}>
+                                {qty}
+                              </span>
+                              <button
+                                onClick={() => updateQty(p.id, qty + 1)}
+                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF6000', display: 'flex', padding: 2 }}
+                              >
+                                <IconPlus />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              className="ma-pc-btn"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleAddToCart(p, sName)
+                              }}
+                            >
+                              <IconPlus />
+                              <span>Ajoute</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* Top-selling Stores at bottom after products */}
+            {topSellingMerchants.length > 0 && (
+              <div style={{ marginTop: 36, paddingTop: 24, borderTop: '1px solid #E2E8F0' }}>
+                <div className="ma-sec-header" style={{ marginBottom: 14 }}>
+                  <div>
+                    <h3 className="ma-sec-title" style={{ margin: 0, fontSize: '1.05rem' }}>
+                      Boutik ki Vann Anpil
+                    </h3>
+                    <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: 2 }}>
+                      Kèk boutik popilè ak kòd respektif yo
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="ma-sec-link"
+                    onClick={() => {
+                      setActiveHomeTab('STORES')
+                      listRef.current?.scrollIntoView({ behavior: 'smooth' })
+                    }}
+                  >
+                    Wè tout boutik yo →
+                  </button>
+                </div>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))',
+                  gap: 14,
+                }}>
+                  {topSellingMerchants.map(m => {
+                    const banner = getMerchantBanner(m)
+                    const code = formatStoreCode(m.id)
+                    return (
+                      <div
+                        key={m.id}
+                        onClick={() => {
+                          setSelectedMerchant(m)
+                          onSelectStore?.(m.id)
+                          window.scrollTo({ top: 0, behavior: 'smooth' })
+                        }}
+                        style={{
+                          background: '#FFFFFF',
+                          border: '1px solid #E2E8F0',
+                          borderRadius: 12,
+                          padding: 12,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 12,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <img
+                          src={banner}
+                          alt={m.name}
+                          style={{ width: 54, height: 54, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }}
+                        />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0F172A', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {m.name}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                            <span style={{
+                              fontFamily: 'monospace',
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              background: '#FFF7ED',
+                              color: '#EA580C',
+                              border: '1px solid #FDBA74',
+                              borderRadius: 5,
+                              padding: '1px 6px',
+                            }}>
+                              #{code}
+                            </span>
+                            <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>
+                              ★ {(m.rating ?? 4.9).toFixed(1)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+        /* Merchants Grid (Dedicated Boutik Tab) */
+        loading ? (
           <div style={{ textAlign: 'center', padding: '60px 0', color: '#64748B' }}>
             Chaje etablisman yo...
           </div>
@@ -2160,8 +2475,11 @@ export default function HomePage({
                     )}
                   </div>
                   <div style={{ padding: 14 }}>
-                    <div style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', marginBottom: 3 }}>
-                      {meta.label}
+                    <div style={{ fontSize: '0.6875rem', fontWeight: 800, color: '#64748B', textTransform: 'uppercase', marginBottom: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <span>{meta.label}</span>
+                      <span style={{ fontFamily: 'monospace', color: '#EA580C', background: '#FFF7ED', border: '1px solid #FDBA74', borderRadius: 5, padding: '1px 6px' }}>
+                        #{formatStoreCode(m.id)}
+                      </span>
                     </div>
                     {/* Store Name + Verified Badge */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
@@ -2261,6 +2579,7 @@ export default function HomePage({
               )
             })}
           </div>
+        )
         )}
       </section>
 
