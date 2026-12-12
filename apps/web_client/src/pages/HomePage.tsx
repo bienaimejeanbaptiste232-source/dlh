@@ -1542,7 +1542,42 @@ export default function HomePage({
 
                     {modalCfg.sellingMode === 'WHOLESALE' && (
                       <div style={{ marginTop: 8, padding: '8px 12px', background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: 8, fontSize: '0.75rem', color: '#166534' }}>
-                        🏬 <strong>Vant an gwo (Gwosis):</strong> Kòmann minimòm se {modalCfg.minWholesaleQty || 12} inite.
+                        <strong>Vant an gwo (MOQ):</strong> Kòmann minimòm se {modalCfg.minWholesaleQty || 12} inite.
+                      </div>
+                    )}
+
+                    {((modalCfg.packQuantity && modalCfg.packPrice) || (modalCfg.minWholesaleQty && modalCfg.wholesalePricePerUnit)) && (
+                      <div style={{
+                        marginTop: 10,
+                        padding: '10px 12px',
+                        background: '#FFF7ED',
+                        border: '1px solid #FDBA74',
+                        borderRadius: 10,
+                      }}>
+                        <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#9A3412', textTransform: 'uppercase', marginBottom: 6 }}>
+                          Pri pa Kantite &amp; MOQ
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                          {!modalCfg.allowOnlyPacks && modalCfg.sellingMode !== 'WHOLESALE' && (
+                            <div style={{ background: '#FFFFFF', border: '1px solid #FED7AA', borderRadius: 7, padding: '5px 10px', fontSize: '0.76rem' }}>
+                              <span style={{ color: '#64748B', fontWeight: 600 }}>Pa 1: </span>
+                              <strong style={{ color: '#0F172A' }}>{formatHTG(modalCfg.unitPrice)}</strong>
+                            </div>
+                          )}
+                          {modalCfg.packQuantity && modalCfg.packPrice && (
+                            <div style={{ background: '#FFFFFF', border: '1px solid #FB923C', borderRadius: 7, padding: '5px 10px', fontSize: '0.76rem' }}>
+                              <span style={{ color: '#EA580C', fontWeight: 700 }}>Pa {modalCfg.packQuantity}: </span>
+                              <strong style={{ color: '#EA580C' }}>{formatHTG(modalCfg.packPrice)}</strong>
+                              <span style={{ color: '#64748B', fontSize: '0.7rem' }}> ({formatHTG(Math.round(modalCfg.packPrice / modalCfg.packQuantity))}/in)</span>
+                            </div>
+                          )}
+                          {modalCfg.minWholesaleQty && modalCfg.wholesalePricePerUnit && (
+                            <div style={{ background: '#FFFFFF', border: '1px solid #A7F3D0', borderRadius: 7, padding: '5px 10px', fontSize: '0.76rem' }}>
+                              <span style={{ color: '#059669', fontWeight: 700 }}>MOQ {modalCfg.minWholesaleQty}+: </span>
+                              <strong style={{ color: '#059669' }}>{formatHTG(modalCfg.wholesalePricePerUnit)} / inite</strong>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -2335,6 +2370,25 @@ export default function HomePage({
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sName}</span>
                           <span style={{ fontFamily: 'monospace', color: '#FF6000', fontWeight: 800, flexShrink: 0 }}>#{sCode}</span>
                         </button>
+                        {(cfg.packQuantity && cfg.packPrice) || (cfg.minWholesaleQty && cfg.wholesalePricePerUnit) ? (
+                          <div style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            color: '#EA580C',
+                            background: '#FFF7ED',
+                            border: '1px solid #FDBA74',
+                            borderRadius: 6,
+                            padding: '3px 7px',
+                            marginBottom: 7,
+                            lineHeight: 1.35,
+                          }}>
+                            {cfg.packQuantity && cfg.packPrice
+                              ? (!cfg.allowOnlyPacks && cfg.sellingMode !== 'WHOLESALE'
+                                  ? `Pa 1: ${formatHTG(cfg.unitPrice)} · Pa ${cfg.packQuantity}: ${formatHTG(cfg.packPrice)}`
+                                  : `MOQ ${cfg.packQuantity}+ · ${formatHTG(cfg.packPrice)}`)
+                              : `MOQ ${cfg.minWholesaleQty}+ · ${formatHTG(cfg.wholesalePricePerUnit!)}/in`}
+                          </div>
+                        ) : null}
                         <div className="ma-pc-foot">
                           <div className="ma-pc-price-wrap">
                             <span className="ma-pc-price">{disp.primaryText}</span>

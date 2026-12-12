@@ -1337,6 +1337,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                   ),
                                 ),
                                 const Spacer(),
+                                if (pMeta.hasTieredPricing) ...[
+                                  Container(
+                                    width: double.infinity,
+                                    margin: const EdgeInsets.only(bottom: 4),
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF7ED),
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(color: const Color(0xFFFDBA74)),
+                                    ),
+                                    child: Text(
+                                      (pMeta.packQuantity != null && pMeta.packPrice != null)
+                                          ? ((!pMeta.allowOnlyPacks && pMeta.sellingMode != 'WHOLESALE')
+                                              ? 'Pa 1: ${(pMeta.unitPrice ?? p.price).toInt()}G · Pa ${pMeta.packQuantity}: ${pMeta.packPrice!.toInt()}G'
+                                              : 'MOQ ${pMeta.packQuantity}+ · ${pMeta.packPrice!.toInt()}G')
+                                          : 'MOQ ${pMeta.minWholesaleQty}+ · ${pMeta.wholesalePricePerUnit!.toInt()}G/in',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: _kOrange),
+                                    ),
+                                  ),
+                                ],
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
@@ -1424,7 +1446,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       if (pMeta.portions.isNotEmpty) MapEntry('Pòsyon', pMeta.portions.join(', ')),
     ];
 
-    int qty = 1;
+    int qty = pMeta.minOrderQty;
 
     showModalBottomSheet(
       context: context,
@@ -1511,6 +1533,73 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       '${product.price.toInt()} HTG',
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _kOrange),
                     ),
+                    if (pMeta.hasTieredPricing) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7ED),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFFDBA74)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'PRI PA KANTITE & MOQ',
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF9A3412), letterSpacing: 0.4),
+                            ),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                if (!pMeta.allowOnlyPacks && pMeta.sellingMode != 'WHOLESALE')
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(7),
+                                      border: Border.all(color: const Color(0xFFFED7AA)),
+                                    ),
+                                    child: Text(
+                                      'Pa 1: ${(pMeta.unitPrice ?? product.price).toInt()} HTG',
+                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _kTextDark),
+                                    ),
+                                  ),
+                                if (pMeta.packQuantity != null && pMeta.packPrice != null)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(7),
+                                      border: Border.all(color: _kOrange),
+                                    ),
+                                    child: Text(
+                                      'Pa ${pMeta.packQuantity}: ${pMeta.packPrice!.toInt()} HTG (${(pMeta.packPrice! / pMeta.packQuantity!).round()}G/in)',
+                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _kOrange),
+                                    ),
+                                  ),
+                                if (pMeta.minWholesaleQty != null && pMeta.wholesalePricePerUnit != null)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(7),
+                                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                                    ),
+                                    child: Text(
+                                      'MOQ ${pMeta.minWholesaleQty}+: ${pMeta.wholesalePricePerUnit!.toInt()} HTG/in',
+                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     if (specs.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       const Text(
@@ -1578,7 +1667,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                         child: Row(
                           children: [
                             IconButton(
-                              onPressed: qty > 1 ? () => setSheetState(() => qty--) : null,
+                              onPressed: qty > pMeta.minOrderQty ? () => setSheetState(() => qty--) : null,
                               icon: const Icon(Icons.remove_rounded, size: 18),
                             ),
                             Text('$qty', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900)),
@@ -1616,7 +1705,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                               }
                             },
                             child: Text(
-                              'Ajoute · ${(product.price * qty).toInt()} HTG',
+                              'Ajoute · ${pMeta.calculateTotal(qty, product.price).toInt()} HTG',
                               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900),
                             ),
                           ),

@@ -52,6 +52,14 @@ class ProductMeta {
   final List<String> accompaniments;
   final List<String> extras;
   final Map<String, dynamic> extra;
+  // MOQ & Pri pa Kantite (Inite / Pake / Gwosis)
+  final String sellingMode; // UNIT | PACK | WHOLESALE | HYBRID
+  final double? unitPrice;
+  final int? packQuantity;
+  final double? packPrice;
+  final bool allowOnlyPacks;
+  final int? minWholesaleQty;
+  final double? wholesalePricePerUnit;
 
   const ProductMeta({
     this.type,
@@ -77,7 +85,42 @@ class ProductMeta {
     this.accompaniments = const [],
     this.extras = const [],
     this.extra = const {},
+    this.sellingMode = 'UNIT',
+    this.unitPrice,
+    this.packQuantity,
+    this.packPrice,
+    this.allowOnlyPacks = false,
+    this.minWholesaleQty,
+    this.wholesalePricePerUnit,
   });
+
+  bool get hasTieredPricing =>
+      (packQuantity != null && packPrice != null && packQuantity! > 1) ||
+      (minWholesaleQty != null && wholesalePricePerUnit != null);
+
+  int get minOrderQty {
+    if (sellingMode == 'WHOLESALE' && minWholesaleQty != null && minWholesaleQty! > 1) {
+      return minWholesaleQty!;
+    }
+    if ((sellingMode == 'PACK' || allowOnlyPacks) && packQuantity != null && packQuantity! > 1) {
+      return packQuantity!;
+    }
+    return 1;
+  }
+
+  double calculateTotal(int qty, double fallbackPrice) {
+    final uPrice = unitPrice ?? fallbackPrice;
+    final q = qty < 1 ? 1 : qty;
+    if (minWholesaleQty != null && wholesalePricePerUnit != null && q >= minWholesaleQty!) {
+      return q * wholesalePricePerUnit!;
+    }
+    if (packQuantity != null && packPrice != null && packQuantity! > 0 && q >= packQuantity!) {
+      final packs = q ~/ packQuantity!;
+      final rem = q % packQuantity!;
+      return (packs * packPrice!) + (rem * uPrice);
+    }
+    return q * uPrice;
+  }
 
   static final _metaRegex = RegExp(r'^\[Meta:(\{.*?\})\]\s*', dotAll: true);
 
@@ -111,6 +154,13 @@ class ProductMeta {
           portions: (j['portions'] as List?)?.map((e) => e.toString()).toList() ?? [],
           accompaniments: (j['accompaniments'] as List?)?.map((e) => e.toString()).toList() ?? [],
           extras: (j['extras'] as List?)?.map((e) => e.toString()).toList() ?? [],
+          sellingMode: (j['sellingMode'] ?? 'UNIT').toString().toUpperCase(),
+          unitPrice: (j['unitPrice'] as num?)?.toDouble(),
+          packQuantity: (j['packQuantity'] as num?)?.toInt(),
+          packPrice: (j['packPrice'] as num?)?.toDouble(),
+          allowOnlyPacks: j['allowOnlyPacks'] == true,
+          minWholesaleQty: (j['minWholesaleQty'] as num?)?.toInt(),
+          wholesalePricePerUnit: (j['wholesalePricePerUnit'] as num?)?.toDouble(),
         );
       } catch (_) {}
     }
