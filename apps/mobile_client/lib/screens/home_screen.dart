@@ -1214,6 +1214,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   if (pMeta.sizes.isNotEmpty) pMeta.sizes.join('/'),
                 ];
                 final cardSnippet = pPlain.isNotEmpty ? pPlain : quickSpecs.join(' · ');
+                final uPrice = pMeta.unitPrice ?? p.price;
+                final pUnit = (pMeta.packQuantity != null && pMeta.packPrice != null && pMeta.packQuantity! > 0)
+                    ? (pMeta.packPrice! / pMeta.packQuantity!)
+                    : uPrice;
+                final savePct = (uPrice > 0 && pUnit < uPrice)
+                    ? (((uPrice - pUnit) / uPrice) * 100).round()
+                    : ((uPrice > 0 && pMeta.wholesalePricePerUnit != null && pMeta.wholesalePricePerUnit! < uPrice)
+                        ? (((uPrice - pMeta.wholesalePricePerUnit!) / uPrice) * 100).round()
+                        : 0);
 
                 return GestureDetector(
                   onTap: () => _openProductDetailSheet(context, p, m, merchants),
@@ -1234,53 +1243,50 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          flex: 56,
-                          child: ClipRRect(
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                imgUrl.isNotEmpty
-                                    ? Image.network(
-                                        imgUrl,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => Container(
+                          flex: 54,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(7, 7, 7, 0),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  imgUrl.isNotEmpty
+                                      ? Image.network(
+                                          imgUrl,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => Container(
+                                            color: const Color(0xFFF1F5F9),
+                                            child: const Icon(Icons.shopping_bag_outlined, color: Color(0xFFCBD5E1), size: 32),
+                                          ),
+                                        )
+                                      : Container(
                                           color: const Color(0xFFF1F5F9),
                                           child: const Icon(Icons.shopping_bag_outlined, color: Color(0xFFCBD5E1), size: 32),
                                         ),
-                                      )
-                                    : Container(
-                                        color: const Color(0xFFF1F5F9),
-                                        child: const Icon(Icons.shopping_bag_outlined, color: Color(0xFFCBD5E1), size: 32),
-                                      ),
-                                Positioned(
-                                  top: 6,
-                                  right: 6,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.92),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        const Icon(Icons.star_rounded, color: _kStarGold, size: 11),
-                                        const SizedBox(width: 2),
-                                        Text(
-                                          (m?.rating ?? 4.9).toStringAsFixed(1),
-                                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: _kTextDark),
+                                  if (savePct > 0)
+                                    Positioned(
+                                      top: 6,
+                                      left: 6,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF059669),
+                                          borderRadius: BorderRadius.circular(6),
                                         ),
-                                      ],
+                                        child: Text(
+                                          '-$savePct%',
+                                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                         Expanded(
-                          flex: 44,
+                          flex: 46,
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
                             child: Column(
@@ -1297,6 +1303,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                     height: 1.2,
                                   ),
                                 ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '$storeName · #$storeCode',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: _kTextMuted),
+                                ),
                                 if (cardSnippet.isNotEmpty) ...[
                                   const SizedBox(height: 2),
                                   Text(
@@ -1304,58 +1317,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 10,
-                                      color: _kTextMuted,
+                                      fontSize: 9.5,
+                                      color: Color(0xFF94A3B8),
                                       height: 1.2,
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          storeName,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: _kTextMuted),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        '#$storeCode',
-                                        style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: _kOrange),
-                                      ),
-                                    ],
-                                  ),
-                                ),
                                 const Spacer(),
                                 if (pMeta.hasTieredPricing) ...[
-                                  Container(
-                                    width: double.infinity,
-                                    margin: const EdgeInsets.only(bottom: 4),
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF8FAFC),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                                    ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 3),
                                     child: Text(
                                       (pMeta.packQuantity != null && pMeta.packPrice != null)
                                           ? ((!pMeta.allowOnlyPacks && pMeta.sellingMode != 'WHOLESALE')
-                                              ? 'Pa 1: ${(pMeta.unitPrice ?? p.price).toInt()}G · Pa ${pMeta.packQuantity}: ${pMeta.packPrice!.toInt()}G'
+                                              ? 'Pa 1: ${uPrice.toInt()}G · Pa ${pMeta.packQuantity}: ${pMeta.packPrice!.toInt()}G'
                                               : 'MOQ ${pMeta.packQuantity}+ · ${pMeta.packPrice!.toInt()}G')
                                           : 'MOQ ${pMeta.minWholesaleQty}+ · ${pMeta.wholesalePricePerUnit!.toInt()}G/in',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                                      style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: _kOrange),
                                     ),
                                   ),
                                 ],
@@ -1368,9 +1348,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 13,
+                                          fontSize: 13.5,
                                           fontWeight: FontWeight.w900,
-                                          color: _kOrange,
+                                          color: _kTextDark,
                                         ),
                                       ),
                                     ),

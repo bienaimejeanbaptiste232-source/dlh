@@ -2389,35 +2389,66 @@ export default function HomePage({
                   const cfg = extractPricingConfig(p)
                   const disp = getProductDisplayPrice(cfg)
                   const prodDetails = parseProductDetails(p.description)
+                  const packUnit = cfg.packQuantity && cfg.packPrice ? Math.round(cfg.packPrice / cfg.packQuantity) : cfg.unitPrice
+                  const savePct = cfg.unitPrice > 0 && packUnit < cfg.unitPrice
+                    ? Math.round(((cfg.unitPrice - packUnit) / cfg.unitPrice) * 100)
+                    : (cfg.unitPrice > 0 && cfg.wholesalePricePerUnit && cfg.wholesalePricePerUnit < cfg.unitPrice
+                        ? Math.round(((cfg.unitPrice - cfg.wholesalePricePerUnit) / cfg.unitPrice) * 100)
+                        : 0)
                   return (
                     <div
                       key={p.id}
                       className={`ma-pc ${clickedId === p.id ? 'is-clicked' : ''}`}
                       onClick={() => openProductModal(p, sName)}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        height: '100%',
+                        borderRadius: 12,
+                        border: '1px solid #E2E8F0',
+                        background: '#FFFFFF',
+                        overflow: 'hidden',
+                      }}
                     >
-                      <div className="ma-pc-media">
-                        <img src={img} alt={p.name} className="ma-pc-img" loading="lazy" />
-                        <div className="ma-pc-rating-pill">
-                          <IconStar />
-                          <span>{m?.rating ? m.rating.toFixed(1) : '4.9'}</span>
+                      <div style={{ padding: '8px 8px 0', position: 'relative' }}>
+                        <div style={{
+                          aspectRatio: '1 / 1',
+                          borderRadius: 9,
+                          overflow: 'hidden',
+                          background: '#F8FAFC',
+                          position: 'relative',
+                        }}>
+                          <img src={img} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" />
+                          {savePct > 0 && (
+                            <span style={{
+                              position: 'absolute',
+                              top: 7,
+                              left: 7,
+                              background: '#059669',
+                              color: '#FFFFFF',
+                              fontSize: '0.66rem',
+                              fontWeight: 800,
+                              padding: '2px 7px',
+                              borderRadius: 6,
+                            }}>
+                              -{savePct}%
+                            </span>
+                          )}
                         </div>
                       </div>
-                      <div className="ma-pc-body">
-                        <div className="ma-pc-title">{p.name}</div>
-                        {prodDetails.snippet && (
-                          <div style={{
-                            fontSize: '0.72rem',
-                            color: '#64748B',
-                            lineHeight: 1.35,
-                            marginBottom: 6,
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                          }}>
-                            {prodDetails.snippet}
-                          </div>
-                        )}
+                      <div style={{ padding: '10px 11px 11px', display: 'flex', flexDirection: 'column', flex: 1, gap: 4 }}>
+                        <div style={{
+                          fontSize: '0.86rem',
+                          fontWeight: 700,
+                          color: '#0F172A',
+                          lineHeight: 1.3,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}>
+                          {p.name}
+                        </div>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -2429,94 +2460,105 @@ export default function HomePage({
                             }
                           }}
                           style={{
-                            background: '#F8FAFC',
-                            border: '1px solid #E2E8F0',
-                            borderRadius: 6,
-                            padding: '3px 7px',
-                            fontSize: '0.6875rem',
-                            fontWeight: 700,
-                            color: '#475569',
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            fontSize: '0.7rem',
+                            fontWeight: 600,
+                            color: '#64748B',
                             cursor: 'pointer',
                             textAlign: 'left',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 4,
-                            marginBottom: 8,
-                            width: '100%',
+                            gap: 5,
                           }}
                         >
                           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sName}</span>
                           <span style={{ fontFamily: 'monospace', color: '#FF6000', fontWeight: 800, flexShrink: 0 }}>#{sCode}</span>
                         </button>
-                        {(cfg.packQuantity && cfg.packPrice) || (cfg.minWholesaleQty && cfg.wholesalePricePerUnit) ? (
+                        {prodDetails.snippet && (
                           <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 4,
-                            fontSize: '0.67rem',
-                            fontWeight: 600,
-                            color: '#475569',
-                            background: '#F8FAFC',
-                            border: '1px solid #E2E8F0',
-                            borderRadius: 6,
-                            padding: '4px 7px',
-                            marginBottom: 7,
+                            fontSize: '0.71rem',
+                            color: '#64748B',
                             lineHeight: 1.3,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
                           }}>
-                            {cfg.packQuantity && cfg.packPrice ? (
-                              !cfg.allowOnlyPacks && cfg.sellingMode !== 'WHOLESALE' ? (
-                                <>
-                                  <span>Pa 1: <strong style={{ color: '#0F172A' }}>{formatHTG(cfg.unitPrice)}</strong></span>
-                                  <span style={{ color: '#CBD5E1' }}>|</span>
-                                  <span style={{ color: '#EA580C', fontWeight: 800 }}>Pa {cfg.packQuantity}: {formatHTG(cfg.packPrice)}</span>
-                                </>
-                              ) : (
-                                <span style={{ color: '#0F172A', fontWeight: 700 }}>MOQ {cfg.packQuantity}+ · <strong style={{ color: '#EA580C' }}>{formatHTG(cfg.packPrice)}</strong></span>
-                              )
-                            ) : (
-                              <span style={{ color: '#0F172A', fontWeight: 700 }}>MOQ {cfg.minWholesaleQty}+ · <strong style={{ color: '#EA580C' }}>{formatHTG(cfg.wholesalePricePerUnit!)}/in</strong></span>
-                            )}
+                            {prodDetails.snippet}
                           </div>
-                        ) : null}
-                        <div className="ma-pc-foot">
-                          <div className="ma-pc-price-wrap">
-                            <span className="ma-pc-price">{disp.primaryText}</span>
-                          </div>
-                          {qty > 0 ? (
-                            <div
-                              style={{ display: 'flex', alignItems: 'center', gap: 5, background: '#FFF3EB', borderRadius: 8, padding: '2px 5px', border: '1px solid #FF6000' }}
-                              onClick={e => e.stopPropagation()}
-                            >
-                              <button
-                                onClick={() => updateQty(p.id, qty - 1)}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF6000', display: 'flex', padding: 2 }}
+                        )}
+
+                        <div style={{ marginTop: 'auto', paddingTop: 6 }}>
+                          {(cfg.packQuantity && cfg.packPrice) || (cfg.minWholesaleQty && cfg.wholesalePricePerUnit) ? (
+                            <div style={{
+                              fontSize: '0.68rem',
+                              fontWeight: 600,
+                              color: '#475569',
+                              marginBottom: 4,
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}>
+                              {cfg.packQuantity && cfg.packPrice
+                                ? (!cfg.allowOnlyPacks && cfg.sellingMode !== 'WHOLESALE'
+                                    ? <>Pa 1: <strong style={{ color: '#0F172A' }}>{formatHTG(cfg.unitPrice)}</strong> · <strong style={{ color: '#EA580C' }}>Pa {cfg.packQuantity}: {formatHTG(cfg.packPrice)}</strong></>
+                                    : <>MOQ {cfg.packQuantity}+ · <strong style={{ color: '#EA580C' }}>{formatHTG(cfg.packPrice)}</strong></>)
+                                : <>MOQ {cfg.minWholesaleQty}+ · <strong style={{ color: '#EA580C' }}>{formatHTG(cfg.wholesalePricePerUnit!)}/in</strong></>}
+                            </div>
+                          ) : null}
+
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                            <span style={{ fontSize: '0.96rem', fontWeight: 900, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+                              {disp.primaryText}
+                            </span>
+                            {qty > 0 ? (
+                              <div
+                                style={{ display: 'flex', alignItems: 'center', gap: 4, background: '#FFF7ED', borderRadius: 8, padding: '2px 5px', border: '1px solid #FF6000' }}
+                                onClick={e => e.stopPropagation()}
                               >
-                                <IconMinus />
-                              </button>
-                              <span style={{ fontWeight: 900, fontSize: '0.75rem', color: '#FF6000', minWidth: 14, textAlign: 'center' }}>
-                                {qty}
-                              </span>
+                                <button
+                                  onClick={() => updateQty(p.id, qty - 1)}
+                                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF6000', display: 'flex', padding: 2 }}
+                                >
+                                  <IconMinus />
+                                </button>
+                                <span style={{ fontWeight: 900, fontSize: '0.75rem', color: '#FF6000', minWidth: 14, textAlign: 'center' }}>
+                                  {qty}
+                                </span>
+                                <button
+                                  onClick={() => updateQty(p.id, qty + 1)}
+                                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF6000', display: 'flex', padding: 2 }}
+                                >
+                                  <IconPlus />
+                                </button>
+                              </div>
+                            ) : (
                               <button
-                                onClick={() => updateQty(p.id, qty + 1)}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF6000', display: 'flex', padding: 2 }}
+                                type="button"
+                                aria-label="Ajoute nan panyen"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleAddToCart(p, sName)
+                                }}
+                                style={{
+                                  width: 32,
+                                  height: 32,
+                                  borderRadius: 9,
+                                  border: 'none',
+                                  background: '#FF6000',
+                                  color: '#FFFFFF',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                  flexShrink: 0,
+                                }}
                               >
                                 <IconPlus />
                               </button>
-                            </div>
-                          ) : (
-                            <button
-                              className="ma-pc-btn"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleAddToCart(p, sName)
-                              }}
-                            >
-                              <IconPlus />
-                              <span>Ajoute</span>
-                            </button>
-                          )}
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
