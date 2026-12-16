@@ -1194,7 +1194,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
               crossAxisCount: 2,
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 0.69,
+              childAspectRatio: 0.66,
             ),
             delegate: SliverChildBuilderDelegate(
               (_, i) {
@@ -1204,16 +1204,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 final storeCode = _formatStoreCode(m?.id ?? p.merchantId ?? '');
                 final imgUrl = p.image ?? '';
                 final pMeta = ProductMeta.parse(p.description);
-                final pPlain = ProductMeta.plainDescription(p.description);
-                final quickSpecs = <String>[
-                  if (pMeta.brand != null && pMeta.brand!.isNotEmpty) pMeta.brand!,
-                  if (pMeta.ram != null && pMeta.ram!.isNotEmpty) pMeta.ram!,
-                  if (pMeta.storage != null && pMeta.storage!.isNotEmpty) pMeta.storage!,
-                  if (pMeta.unit != null && pMeta.unit!.isNotEmpty) pMeta.unit!,
-                  if (pMeta.volume != null && pMeta.volume!.isNotEmpty) pMeta.volume!,
-                  if (pMeta.sizes.isNotEmpty) pMeta.sizes.join('/'),
-                ];
-                final cardSnippet = pPlain.isNotEmpty ? pPlain : quickSpecs.join(' · ');
                 final uPrice = pMeta.unitPrice ?? p.price;
                 final pUnit = (pMeta.packQuantity != null && pMeta.packPrice != null && pMeta.packQuantity! > 0)
                     ? (pMeta.packPrice! / pMeta.packQuantity!)
@@ -1294,35 +1284,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                               children: [
                                 Text(
                                   p.name,
-                                  maxLines: 1,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     color: _kTextDark,
-                                    height: 1.2,
+                                    height: 1.25,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
+                                const SizedBox(height: 3),
                                 Text(
                                   '$storeName · #$storeCode',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600, color: _kTextMuted),
                                 ),
-                                if (cardSnippet.isNotEmpty) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    cardSnippet,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 9.5,
-                                      color: Color(0xFF94A3B8),
-                                      height: 1.2,
-                                    ),
-                                  ),
-                                ],
                                 const Spacer(),
                                 if (pMeta.hasTieredPricing) ...[
                                   Padding(

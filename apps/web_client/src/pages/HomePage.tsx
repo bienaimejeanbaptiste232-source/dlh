@@ -2340,8 +2340,33 @@ export default function HomePage({
         {activeHomeTab === 'PRODUCTS' ? (
           <>
             {loading ? (
-              <div style={{ textAlign: 'center', padding: '60px 0', color: '#64748B' }}>
-                Chaje pwodwi yo...
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(185px, 1fr))',
+                gap: 14,
+              }}>
+                {Array.from({ length: 10 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      background: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: 12,
+                      padding: 8,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 10,
+                    }}
+                  >
+                    <div style={{ aspectRatio: '1 / 1', borderRadius: 9, background: '#F1F5F9' }} />
+                    <div style={{ height: 14, width: '78%', borderRadius: 4, background: '#F1F5F9' }} />
+                    <div style={{ height: 10, width: '52%', borderRadius: 4, background: '#F1F5F9' }} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
+                      <div style={{ height: 16, width: '42%', borderRadius: 4, background: '#F1F5F9' }} />
+                      <div style={{ width: 32, height: 32, borderRadius: 9, background: '#F1F5F9' }} />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : filteredRandomProducts.length === 0 ? (
               <div style={{
@@ -2418,7 +2443,14 @@ export default function HomePage({
                           background: '#F8FAFC',
                           position: 'relative',
                         }}>
-                          <img src={img} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" />
+                          <img
+                            src={img}
+                            alt={p.name}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.25s ease' }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLImageElement).style.transform = 'scale(1.04)' }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLImageElement).style.transform = 'scale(1)' }}
+                            loading="lazy"
+                          />
                           {savePct > 0 && (
                             <span style={{
                               position: 'absolute',
@@ -2491,21 +2523,44 @@ export default function HomePage({
 
                         <div style={{ marginTop: 'auto', paddingTop: 6 }}>
                           {(cfg.packQuantity && cfg.packPrice) || (cfg.minWholesaleQty && cfg.wholesalePricePerUnit) ? (
-                            <div style={{
-                              fontSize: '0.68rem',
-                              fontWeight: 600,
-                              color: '#475569',
-                              marginBottom: 4,
-                              whiteSpace: 'nowrap',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                            }}>
-                              {cfg.packQuantity && cfg.packPrice
-                                ? (!cfg.allowOnlyPacks && cfg.sellingMode !== 'WHOLESALE'
-                                    ? <>Pa 1: <strong style={{ color: '#0F172A' }}>{formatHTG(cfg.unitPrice)}</strong> · <strong style={{ color: '#EA580C' }}>Pa {cfg.packQuantity}: {formatHTG(cfg.packPrice)}</strong></>
-                                    : <>MOQ {cfg.packQuantity}+ · <strong style={{ color: '#EA580C' }}>{formatHTG(cfg.packPrice)}</strong></>)
-                                : <>MOQ {cfg.minWholesaleQty}+ · <strong style={{ color: '#EA580C' }}>{formatHTG(cfg.wholesalePricePerUnit!)}/in</strong></>}
-                            </div>
+                            cfg.packQuantity && cfg.packPrice && !cfg.allowOnlyPacks && cfg.sellingMode !== 'WHOLESALE' ? (
+                              <div style={{
+                                display: 'grid',
+                                gridTemplateColumns: '1fr 1fr',
+                                gap: 4,
+                                background: '#F8FAFC',
+                                border: '1px solid #E2E8F0',
+                                borderRadius: 7,
+                                padding: '4px 6px',
+                                marginBottom: 6,
+                                fontSize: '0.67rem',
+                                lineHeight: 1.25,
+                              }}>
+                                <div>
+                                  <div style={{ color: '#64748B', fontWeight: 600 }}>1 inite</div>
+                                  <div style={{ color: '#0F172A', fontWeight: 800 }}>{formatHTG(cfg.unitPrice)}</div>
+                                </div>
+                                <div style={{ borderLeft: '1px solid #E2E8F0', paddingLeft: 6 }}>
+                                  <div style={{ color: '#EA580C', fontWeight: 700 }}>Pa {cfg.packQuantity}</div>
+                                  <div style={{ color: '#EA580C', fontWeight: 800 }}>{formatHTG(cfg.packPrice)}</div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                color: '#0F172A',
+                                background: '#F8FAFC',
+                                border: '1px solid #E2E8F0',
+                                borderRadius: 6,
+                                padding: '3px 7px',
+                                marginBottom: 6,
+                              }}>
+                                {cfg.packQuantity && cfg.packPrice
+                                  ? <>MOQ {cfg.packQuantity}+ · <strong style={{ color: '#EA580C' }}>{formatHTG(cfg.packPrice)}</strong></>
+                                  : <>MOQ {cfg.minWholesaleQty}+ · <strong style={{ color: '#EA580C' }}>{formatHTG(cfg.wholesalePricePerUnit!)}/in</strong></>}
+                              </div>
+                            )
                           ) : null}
 
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
