@@ -1341,11 +1341,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                   Container(
                                     width: double.infinity,
                                     margin: const EdgeInsets.only(bottom: 4),
-                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF7ED),
-                                      borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(color: const Color(0xFFFDBA74)),
+                                      color: const Color(0xFFF8FAFC),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(color: const Color(0xFFE2E8F0)),
                                     ),
                                     child: Text(
                                       (pMeta.packQuantity != null && pMeta.packPrice != null)
@@ -1355,7 +1355,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                           : 'MOQ ${pMeta.minWholesaleQty}+ · ${pMeta.wholesalePricePerUnit!.toInt()}G/in',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w800, color: _kOrange),
+                                      style: const TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
                                     ),
                                   ),
                                 ],
@@ -1534,70 +1534,144 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: _kOrange),
                     ),
                     if (pMeta.hasTieredPricing) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFFDBA74)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'PRI PA KANTITE & MOQ',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF9A3412), letterSpacing: 0.4),
-                            ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                if (!pMeta.allowOnlyPacks && pMeta.sellingMode != 'WHOLESALE')
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(7),
-                                      border: Border.all(color: const Color(0xFFFED7AA)),
-                                    ),
-                                    child: Text(
-                                      'Pa 1: ${(pMeta.unitPrice ?? product.price).toInt()} HTG',
-                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _kTextDark),
-                                    ),
+                      const SizedBox(height: 14),
+                      Builder(
+                        builder: (_) {
+                          final uPrice = pMeta.unitPrice ?? product.price;
+                          final wQty = pMeta.minWholesaleQty ?? 0;
+                          final pQty = pMeta.packQuantity ?? 0;
+                          final isWSelected = wQty > 0 && qty >= wQty && pMeta.wholesalePricePerUnit != null;
+                          final isPSelected = !isWSelected && pQty > 0 && qty >= pQty && pMeta.packPrice != null;
+                          final isUSelected = !isWSelected && !isPSelected;
+                          final packUnit = (pQty > 0 && pMeta.packPrice != null) ? (pMeta.packPrice! / pQty).round() : uPrice.round();
+                          final packSave = uPrice > 0 && packUnit < uPrice ? (((uPrice - packUnit) / uPrice) * 100).round() : 0;
+                          final wSave = (uPrice > 0 && pMeta.wholesalePricePerUnit != null && pMeta.wholesalePricePerUnit! < uPrice)
+                              ? (((uPrice - pMeta.wholesalePricePerUnit!) / uPrice) * 100).round()
+                              : 0;
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'CHWAZI KANTITE & PRI (MOQ)',
+                                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _kTextMuted, letterSpacing: 0.5),
                                   ),
-                                if (pMeta.packQuantity != null && pMeta.packPrice != null)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(7),
-                                      border: Border.all(color: _kOrange),
+                                  if (pMeta.minOrderQty > 1)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        'Min. ${pMeta.minOrderQty} inite',
+                                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: _kTextDark),
+                                      ),
                                     ),
-                                    child: Text(
-                                      'Pa ${pMeta.packQuantity}: ${pMeta.packPrice!.toInt()} HTG (${(pMeta.packPrice! / pMeta.packQuantity!).round()}G/in)',
-                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _kOrange),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  if (!pMeta.allowOnlyPacks && pMeta.sellingMode != 'WHOLESALE')
+                                    GestureDetector(
+                                      onTap: () => setSheetState(() => qty = 1),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                        decoration: BoxDecoration(
+                                          color: isUSelected ? const Color(0xFFFFF7ED) : Colors.white,
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(color: isUSelected ? _kOrange : const Color(0xFFE2E8F0), width: isUSelected ? 1.8 : 1),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            const Text('Pa 1 inite', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: _kTextMuted)),
+                                            const SizedBox(height: 2),
+                                            Text('${uPrice.toInt()} HTG', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _kTextDark)),
+                                            const Text('Pri detay', style: TextStyle(fontSize: 9.5, color: _kTextMuted)),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                if (pMeta.minWholesaleQty != null && pMeta.wholesalePricePerUnit != null)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(7),
-                                      border: Border.all(color: const Color(0xFFA7F3D0)),
+                                  if (pMeta.packQuantity != null && pMeta.packPrice != null)
+                                    GestureDetector(
+                                      onTap: () => setSheetState(() => qty = pMeta.packQuantity!),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                        decoration: BoxDecoration(
+                                          color: isPSelected ? const Color(0xFFFFF7ED) : Colors.white,
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(color: isPSelected ? _kOrange : const Color(0xFFE2E8F0), width: isPSelected ? 1.8 : 1),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text('Pa ${pMeta.packQuantity}', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _kOrange)),
+                                                if (packSave > 0) ...[
+                                                  const SizedBox(width: 5),
+                                                  Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                                    decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(4)),
+                                                    child: Text('-$packSave%', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text('${pMeta.packPrice!.toInt()} HTG', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _kTextDark)),
+                                            Text('$packUnit HTG / inite', style: const TextStyle(fontSize: 9.5, color: _kTextMuted)),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                    child: Text(
-                                      'MOQ ${pMeta.minWholesaleQty}+: ${pMeta.wholesalePricePerUnit!.toInt()} HTG/in',
-                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                                  if (pMeta.minWholesaleQty != null && pMeta.wholesalePricePerUnit != null)
+                                    GestureDetector(
+                                      onTap: () => setSheetState(() => qty = pMeta.minWholesaleQty!),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                        decoration: BoxDecoration(
+                                          color: isWSelected ? const Color(0xFFFFF7ED) : Colors.white,
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(color: isWSelected ? _kOrange : const Color(0xFFE2E8F0), width: isWSelected ? 1.8 : 1),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text('MOQ ${pMeta.minWholesaleQty}+', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _kTextDark)),
+                                                if (wSave > 0) ...[
+                                                  const SizedBox(width: 5),
+                                                  Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                                    decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(4)),
+                                                    child: Text('-$wSave%', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Color(0xFF059669))),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text('${pMeta.wholesalePricePerUnit!.toInt()} HTG', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _kTextDark)),
+                                            const Text('pa inite (an gwo)', style: TextStyle(fontSize: 9.5, color: _kTextMuted)),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
+                                ],
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                     if (specs.isNotEmpty) ...[
