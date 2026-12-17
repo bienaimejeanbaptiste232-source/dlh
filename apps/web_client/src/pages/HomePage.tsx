@@ -239,13 +239,6 @@ const IconMapPin = () => (
   </svg>
 )
 
-const IconTrending = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="#FF6000" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" width="18" height="18">
-    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
-    <polyline points="17 6 23 6 23 12" />
-  </svg>
-)
-
 const IconVerifiedCheck = () => (
   <svg viewBox="0 0 24 24" width="15" height="15" fill="#0284C7">
     <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
@@ -837,22 +830,6 @@ export default function HomePage({
       })
       .slice(0, 4)
   }, [merchants])
-
-  // ── Popular / Trending Products (from allProducts) ───────────
-  const trendingProducts = useMemo(() => {
-    return allProducts.slice(0, 10)
-  }, [allProducts])
-
-  // Duplicated for seamless infinite marquee scrolling (Right to Left)
-  const loopedTrendingProducts = useMemo(() => {
-    if (trendingProducts.length === 0) return []
-    let list = [...trendingProducts]
-    while (list.length < 8) {
-      list = [...list, ...trendingProducts]
-    }
-    return [...list, ...list]
-  }, [trendingProducts])
-
 
   // ── Find merchant name for a product ──────────────────────────
   const getStoreNameForProduct = (prod: Product): string => {
@@ -2008,123 +1985,7 @@ export default function HomePage({
         </div>
       </section>
 
-      {/* ── 3. Pi Popilè Kounye a (Animated Smooth Marquee: Adwat pou Agoch) ── */}
-      {trendingProducts.length > 0 && (
-        <section style={{ marginBottom: 36 }}>
-          <div className="ma-sec-header">
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <IconTrending />
-                <h2 className="ma-sec-title" style={{ margin: 0 }}>Pi Popilè Kounye a</h2>
-                <span style={{
-                  fontSize: '0.6875rem',
-                  fontWeight: 800,
-                  background: '#FFF3EB',
-                  color: '#FF6000',
-                  padding: '2px 8px',
-                  borderRadius: 12,
-                  letterSpacing: '0.3px'
-                }}>
-                  ● An mouvman
-                </span>
-              </div>
-              <div style={{ fontSize: '0.8125rem', color: '#64748B', marginTop: 2 }}>
-                Plat ak pwodwi ki pi popilè jodi a (pase sourit la pou kanpe li)
-              </div>
-            </div>
-            <button
-              className="ma-sec-link"
-              onClick={() => listRef.current?.scrollIntoView({ behavior: 'smooth' })}
-            >
-              Wè tout meni →
-            </button>
-          </div>
-
-          {/* Continuous Infinite Animated Marquee (Right to Left) */}
-          <div className="ma-popular-marquee-container">
-            <div className="ma-popular-marquee-track">
-              {loopedTrendingProducts.map((p, idx) => {
-                const img = getProductImage(p)
-                const qty = getQty(p.id)
-                const sName = getStoreNameForProduct(p)
-                return (
-                  <div
-                    key={`${p.id}-${idx}`}
-                    className={`ma-pc ${clickedId === p.id ? 'is-clicked' : ''}`}
-                    style={{ width: 165, flexShrink: 0 }}
-                    onClick={() => openProductModal(p, sName)}
-                  >
-                    <div
-                      className="ma-pc-media"
-                    >
-                      <img src={img} alt={p.name} className="ma-pc-img" />
-                      {/* Clean Minimal Rating Pill in Top-Right */}
-                      <div className="ma-pc-rating-pill">
-                        <IconStar />
-                        <span>4.9</span>
-                      </div>
-                    </div>
-                    <div className="ma-pc-body">
-                      <div
-                        className="ma-pc-title"
-                      >
-                        {p.name}
-                      </div>
-
-                      <div className="ma-pc-meta-row">
-                        <span>Livrezon Okap</span>
-                        <span>·</span>
-                        <span style={{ color: '#059669', fontWeight: 700 }}>Disponib</span>
-                      </div>
-
-                      <div className="ma-pc-foot">
-                        <div className="ma-pc-price-wrap">
-                          <span className="ma-pc-price">{formatHTG(p.price)}</span>
-                        </div>
-                        {qty > 0 ? (
-                          <div
-                            style={{ display: 'flex', alignItems: 'center', gap: 5, background: '#FFF3EB', borderRadius: 8, padding: '2px 5px', border: '1px solid #FF6000' }}
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <button
-                              onClick={() => updateQty(p.id, qty - 1)}
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF6000', display: 'flex', padding: 2 }}
-                            >
-                              <IconMinus />
-                            </button>
-                            <span style={{ fontWeight: 900, fontSize: '0.75rem', color: '#FF6000', minWidth: 14, textAlign: 'center' }}>
-                              {qty}
-                            </span>
-                            <button
-                              onClick={() => updateQty(p.id, qty + 1)}
-                              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#FF6000', display: 'flex', padding: 2 }}
-                            >
-                              <IconPlus />
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            className="ma-pc-btn"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleAddToCart(p, sName)
-                            }}
-                          >
-                            <IconPlus />
-                            <span>Ajoute</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ── 3.5 Voye yon Pake (Sèvis Kourye Rapid) ── */}
+      {/* ── 3. Voye yon Pake (Sèvis Kourye Rapid) ── */}
       {onSendPackage && (
         <section style={{ marginBottom: 32 }}>
           <div
@@ -2132,7 +1993,8 @@ export default function HomePage({
             role="button"
             tabIndex={0}
             style={{
-              background: 'linear-gradient(135deg, #1E3A5F 0%, #2D5A8E 100%)',
+              background: '#FFFFFF',
+              border: '1px solid #E2E8F0',
               borderRadius: 16,
               padding: '18px 22px',
               display: 'flex',
@@ -2141,15 +2003,15 @@ export default function HomePage({
               gap: 16,
               flexWrap: 'wrap',
               cursor: 'pointer',
-              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.16)',
+              boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <div style={{
                 width: 48, height: 48, borderRadius: 12,
-                background: 'rgba(255,255,255,0.14)',
+                background: '#FFF3EB',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: '#FFFFFF', flexShrink: 0,
+                color: '#FF6000', flexShrink: 0,
               }}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" width={24} height={24}>
                   <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
@@ -2160,20 +2022,20 @@ export default function HomePage({
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
                   <span style={{
-                    background: '#FF6000', color: '#FFFFFF',
+                    background: '#FFF3EB', color: '#FF6000',
                     fontSize: '0.65rem', fontWeight: 900,
                     padding: '2px 8px', borderRadius: 10, letterSpacing: '0.6px',
                   }}>
                     NOUVO SÈVIS
                   </span>
-                  <span style={{ color: '#CBD5E1', fontSize: '0.75rem', fontWeight: 700 }}>
+                  <span style={{ color: '#64748B', fontSize: '0.75rem', fontWeight: 700 }}>
                     Kourye Okap · 30-60 min
                   </span>
                 </div>
-                <div style={{ color: '#FFFFFF', fontSize: '1.1rem', fontWeight: 900 }}>
+                <div style={{ color: '#0F172A', fontSize: '1.1rem', fontWeight: 900 }}>
                   Voye yon Pake — Livrè pase chèche l lakay ou!
                 </div>
-                <div style={{ color: '#CBD5E1', fontSize: '0.8rem' }}>
+                <div style={{ color: '#475569', fontSize: '0.8rem' }}>
                   Dokiman, bwat, rad oswa aparèy? Voye l nenpòt kote nan Cap-Haïtien san deplase.
                 </div>
               </div>
@@ -2709,8 +2571,34 @@ export default function HomePage({
         ) : (
         /* Merchants Grid (Dedicated Boutik Tab) */
         loading ? (
-          <div style={{ textAlign: 'center', padding: '60px 0', color: '#64748B' }}>
-            Chaje etablisman yo...
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))',
+            gap: 18,
+          }}>
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                style={{
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: 14,
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                <div style={{ height: 128, background: '#F1F5F9' }} />
+                <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div style={{ height: 16, width: '68%', borderRadius: 4, background: '#F1F5F9' }} />
+                  <div style={{ height: 12, width: '48%', borderRadius: 4, background: '#F1F5F9' }} />
+                  <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                    <div style={{ height: 22, width: 64, borderRadius: 6, background: '#F1F5F9' }} />
+                    <div style={{ height: 22, width: 78, borderRadius: 6, background: '#F1F5F9' }} />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         ) : filteredMerchants.length === 0 ? (
           <div style={{

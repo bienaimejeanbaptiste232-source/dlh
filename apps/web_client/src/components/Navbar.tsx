@@ -451,7 +451,7 @@ export default function Navbar({ page, onNavigate, onCategoryFilter, activeCateg
                 <span className="ma-nav-brand-main" style={{ fontSize: '1.15rem', fontWeight: 900, color: '#17191C', letterSpacing: '-0.3px', lineHeight: 1.1 }}>
                   DELIVERY
                 </span>
-                <span className="ma-nav-brand-accent" style={{ fontSize: '1.15rem', fontWeight: 900, color: '#E11D48', letterSpacing: '-0.3px', lineHeight: 1.1 }}>
+                <span className="ma-nav-brand-accent" style={{ fontSize: '1.15rem', fontWeight: 900, color: '#FF6000', letterSpacing: '-0.3px', lineHeight: 1.1 }}>
                   LAKAY
                 </span>
               </div>
@@ -735,15 +735,15 @@ export default function Navbar({ page, onNavigate, onCategoryFilter, activeCateg
               gap: 5,
               padding: '6px 12px',
               borderRadius: 20,
-              background: user ? 'rgba(255, 247, 237, 0.92)' : 'linear-gradient(135deg, #FF6000 0%, #FF8A00 100%)',
+              background: user ? 'rgba(255, 247, 237, 0.92)' : '#FF6000',
               backdropFilter: 'blur(12px)',
               WebkitBackdropFilter: 'blur(12px)',
-              border: user ? '1.5px solid rgba(255, 138, 0, 0.6)' : '1px solid rgba(255, 255, 255, 0.4)',
+              border: user ? '1.5px solid rgba(255, 138, 0, 0.6)' : '1px solid #FF6000',
               color: user ? '#EA580C' : '#FFFFFF',
               fontSize: '0.75rem',
               fontWeight: 800,
               cursor: 'pointer',
-              boxShadow: user ? '0 2px 8px rgba(0, 0, 0, 0.08)' : '0 4px 14px rgba(255, 96, 0, 0.4)',
+              boxShadow: user ? '0 2px 8px rgba(0, 0, 0, 0.08)' : '0 4px 12px rgba(255, 96, 0, 0.28)',
               transition: 'all 0.15s ease',
             }}
           >

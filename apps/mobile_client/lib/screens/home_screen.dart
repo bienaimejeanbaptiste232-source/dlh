@@ -38,6 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   final TextEditingController _searchCtrl = TextEditingController();
   String quickFilter = 'ALL';
   String activeHomeTab = 'PRODUCTS'; // 'PRODUCTS' | 'STORES'
+  final GlobalKey _merchantsSectionKey = GlobalKey();
   int _shuffleSeed = DateTime.now().millisecondsSinceEpoch;
   Timer? _homeRefreshTimer;
 
@@ -204,9 +205,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   // 4. HERO BANNER
                   SliverToBoxAdapter(
                     child: _HeroBanner(
-                      onCtaTap: () {
-                        setState(() => selectedCategory = 'RESTAURANT');
+                      onCategoryTap: (cat) {
+                        setState(() => selectedCategory = cat);
                       },
+                      onSendPackageTap: () => context.push('/send-package'),
                     ),
                   ),
 
@@ -232,6 +234,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                     SliverToBoxAdapter(
                       child: _BoutikPopile(
                         merchantsAsync: merchantsAsync,
+                        onSeeAllTap: () {
+                          HapticFeedback.lightImpact();
+                          setState(() {
+                            selectedCategory = 'ALL';
+                            quickFilter = 'ALL';
+                          });
+                          final ctx = _merchantsSectionKey.currentContext;
+                          if (ctx != null) {
+                            Scrollable.ensureVisible(
+                              ctx,
+                              duration: const Duration(milliseconds: 400),
+                              curve: Curves.easeOutCubic,
+                            );
+                          }
+                        },
                         onMerchantTap: (m) async {
                           await context.push('/merchant/${m.id}', extra: m);
                           if (mounted) _triggerFullRefresh();
@@ -245,6 +262,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
                     // SECTION HEADER "Tout Biznis yo"
                     SliverToBoxAdapter(
+                      key: _merchantsSectionKey,
                       child: _buildMerchantsHeader(merchantsAsync),
                     ),
 
@@ -253,14 +271,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       skipLoadingOnReload: true,
                       skipLoadingOnRefresh: true,
                       loading: () => SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(8, 0, 8, 110),
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 110),
                         sliver: SliverGrid(
                           gridDelegate:
                               const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
-                            crossAxisSpacing: 8,
-                            mainAxisSpacing: 8,
-                            childAspectRatio: 0.72,
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 10,
+                            childAspectRatio: 0.78,
                           ),
                           delegate: SliverChildBuilderDelegate(
                             (_, _) => _buildSkeletonCard(),
@@ -352,14 +370,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                         }
 
                         return SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 110),
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 110),
                           sliver: SliverGrid(
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 3,
-                              crossAxisSpacing: 8,
-                              mainAxisSpacing: 8,
-                              childAspectRatio: 0.72,
+                              crossAxisCount: 2,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              childAspectRatio: 0.78,
                             ),
                             delegate: SliverChildBuilderDelegate(
                               (_, i) => _LakayMerchantCard(
@@ -392,45 +410,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 bottom: 12,
                 child: DoorDashCartBar(),
               ),
-
-            // ── FLOATING WHATSAPP SUPPORT BUTTON (DIRECT HELP 24/7) ──────────
-            Positioned(
-              right: 16,
-              bottom: cart.openCarts.isNotEmpty ? 80 : 24,
-              child: Material(
-                elevation: 6,
-                shadowColor: const Color(0x4025D366),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
-                color: const Color(0xFF25D366),
-                child: InkWell(
-                  onTap: () async {
-                    final uri = Uri.parse('https://wa.me/50940553636?text=Bonjou%20Delivery%20Lakay,%20mwen%20bezwen%20yon%20èd%20tanpri');
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(30),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.chat_bubble_rounded, color: Colors.white, size: 20),
-                        SizedBox(width: 8),
-                        Text(
-                          'Sipò WhatsApp',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -2216,15 +2195,72 @@ class _CatItem extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 // HERO BANNER
 // ─────────────────────────────────────────────────────────────────────────────
+class _HeroSlide {
+  final String tag;
+  final String title;
+  final String subtitle;
+  final String cta;
+  final String imageUrl;
+  final IconData fallbackIcon;
+  final String? categoryKey;
+  final bool isPackage;
+
+  const _HeroSlide({
+    required this.tag,
+    required this.title,
+    required this.subtitle,
+    required this.cta,
+    required this.imageUrl,
+    required this.fallbackIcon,
+    this.categoryKey,
+    this.isPackage = false,
+  });
+}
+
 class _HeroBanner extends StatefulWidget {
-  final VoidCallback onCtaTap;
-  const _HeroBanner({required this.onCtaTap});
+  final ValueChanged<String> onCategoryTap;
+  final VoidCallback onSendPackageTap;
+
+  const _HeroBanner({
+    required this.onCategoryTap,
+    required this.onSendPackageTap,
+  });
 
   @override
   State<_HeroBanner> createState() => _HeroBannerState();
 }
 
 class _HeroBannerState extends State<_HeroBanner> {
+  static const _slides = [
+    _HeroSlide(
+      tag: 'LIVREZON RAPID',
+      title: 'Livrezon Manje\nnan kèk minit!',
+      subtitle: 'Restoran prefere w yo tou pre lakay ou',
+      cta: 'Kòmande Kounye',
+      imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80',
+      fallbackIcon: Icons.lunch_dining_rounded,
+      categoryKey: 'RESTAURANT',
+    ),
+    _HeroSlide(
+      tag: 'MAKÈT & FAMASI',
+      title: 'Pwovizyon & Sante\nlivrezon menm jou a',
+      subtitle: 'Supermarché, famasi ak boutik nan Cap-Haïtien',
+      cta: 'Eksplore Makèt',
+      imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400&q=80',
+      fallbackIcon: Icons.local_grocery_store_rounded,
+      categoryKey: 'GROCERY',
+    ),
+    _HeroSlide(
+      tag: 'SÈVIS PAKE 24/7',
+      title: 'Voye yon Pake\ntout kote nan vil la',
+      subtitle: 'Livrè fyab ak swivi an tan reyèl',
+      cta: 'Voye Pake',
+      imageUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?w=400&q=80',
+      fallbackIcon: Icons.local_shipping_rounded,
+      isPackage: true,
+    ),
+  ];
+
   int _dot = 0;
   Timer? _t;
 
@@ -2232,7 +2268,7 @@ class _HeroBannerState extends State<_HeroBanner> {
   void initState() {
     super.initState();
     _t = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted) setState(() => _dot = (_dot + 1) % 3);
+      if (mounted) setState(() => _dot = (_dot + 1) % _slides.length);
     });
   }
 
@@ -2242,17 +2278,28 @@ class _HeroBannerState extends State<_HeroBanner> {
     super.dispose();
   }
 
+  void _handleSlideTap(_HeroSlide slide) {
+    HapticFeedback.lightImpact();
+    if (slide.isPackage) {
+      widget.onSendPackageTap();
+    } else if (slide.categoryKey != null) {
+      widget.onCategoryTap(slide.categoryKey!);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final slide = _slides[_dot];
+
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      height: 150,
+      height: 158,
       decoration: BoxDecoration(
         color: const Color(0xFF1A1A2E),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
+            color: Colors.black.withValues(alpha: 0.16),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -2277,30 +2324,36 @@ class _HeroBannerState extends State<_HeroBanner> {
               top: 0,
               child: SizedBox(
                 width: 160,
-                child: Image.network(
-                  'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&q=80',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFFFF6600), Color(0xFFFF9933)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 350),
+                  child: Image.network(
+                    slide.imageUrl,
+                    key: ValueKey(slide.imageUrl),
+                    fit: BoxFit.cover,
+                    width: 160,
+                    height: 158,
+                    errorBuilder: (_, _, _) => Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFFFF6600), Color(0xFFFF9933)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                       ),
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.lunch_dining_rounded,
-                          color: Colors.white, size: 60),
+                      child: Center(
+                        child: Icon(slide.fallbackIcon,
+                            color: Colors.white, size: 56),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
             Positioned(
-              left: 100,
+              left: 96,
               top: 0,
               bottom: 0,
-              width: 60,
+              width: 64,
               child: Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
@@ -2313,74 +2366,109 @@ class _HeroBannerState extends State<_HeroBanner> {
             ),
             Positioned(
               right: 14,
-              top: 20,
-              bottom: 20,
-              left: 150,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'Livrezon Manje\nnan kèk minit!',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      height: 1.25,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      widget.onCtaTap();
-                    },
-                    child: Container(
+              top: 14,
+              bottom: 24,
+              left: 148,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: Column(
+                  key: ValueKey(_dot),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
+                          horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: _kOrange,
-                        borderRadius: BorderRadius.circular(20),
+                        color: _kOrange.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Kòmande Kounye',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          SizedBox(width: 4),
-                          Icon(Icons.arrow_forward_rounded,
-                              color: Colors.white, size: 13),
-                        ],
+                      child: Text(
+                        slide.tag,
+                        style: const TextStyle(
+                          color: _kOrange,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 5),
+                    Text(
+                      slide.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        height: 1.2,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      slide.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.72),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    GestureDetector(
+                      onTap: () => _handleSlideTap(slide),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: _kOrange,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              slide.cta,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.arrow_forward_rounded,
+                                color: Colors.white, size: 13),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             Positioned(
-              bottom: 10,
+              bottom: 8,
               left: 0,
               right: 0,
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(3, (i) {
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == _dot ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: i == _dot
-                          ? _kOrange
-                          : Colors.white.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(3),
+                children: List.generate(_slides.length, (i) {
+                  return GestureDetector(
+                    onTap: () => setState(() => _dot = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: i == _dot ? 16 : 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i == _dot
+                            ? _kOrange
+                            : Colors.white.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
                     ),
                   );
                 }),
@@ -2399,10 +2487,12 @@ class _HeroBannerState extends State<_HeroBanner> {
 class _BoutikPopile extends ConsumerWidget {
   final AsyncValue<List<Merchant>> merchantsAsync;
   final void Function(Merchant) onMerchantTap;
+  final VoidCallback onSeeAllTap;
 
   const _BoutikPopile({
     required this.merchantsAsync,
     required this.onMerchantTap,
+    required this.onSeeAllTap,
   });
 
   @override
@@ -2442,7 +2532,7 @@ class _BoutikPopile extends ConsumerWidget {
                 ],
               ),
               GestureDetector(
-                onTap: () => HapticFeedback.lightImpact(),
+                onTap: onSeeAllTap,
                 child: const Row(
                   children: [
                     Text(
@@ -2672,266 +2762,6 @@ class _RealBoutikCard extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// PWODWI REKÒMANDE YO — REAL DATABASE PRODUCTS (ZERO FAKE DATA)
-// ─────────────────────────────────────────────────────────────────────────────
-class _PwodwiRekomande extends ConsumerWidget {
-  final AsyncValue<List<MenuItem>> productsAsync;
-  final AsyncValue<List<Merchant>> merchantsAsync;
-
-  const _PwodwiRekomande({
-    required this.productsAsync,
-    required this.merchantsAsync,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Header
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: _kOrange.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.local_offer_rounded,
-                          color: _kOrange, size: 15),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Pwodwi Rekòmande yo',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: _kTextDark,
-                        letterSpacing: -0.3),
-                  ),
-                ],
-              ),
-              GestureDetector(
-                onTap: () => HapticFeedback.lightImpact(),
-                child: const Row(
-                  children: [
-                    Text(
-                      'Wè tout',
-                      style: TextStyle(
-                          color: _kOrange,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700),
-                    ),
-                    SizedBox(width: 2),
-                    Icon(Icons.arrow_forward_ios_rounded,
-                        color: _kOrange, size: 10),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Product Scroll
-        SizedBox(
-          height: 170,
-          child: productsAsync.when(
-            skipLoadingOnReload: true,
-            skipLoadingOnRefresh: true,
-            loading: () => ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: 4,
-              itemBuilder: (_, _) => Container(
-                width: 110,
-                margin: const EdgeInsets.only(right: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    Container(height: 90, color: const Color(0xFFE2E8F0)),
-                    Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Container(height: 10, color: const Color(0xFFF1F5F9)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            error: (_, _) => const SizedBox.shrink(),
-            data: (products) {
-              if (products.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      'Pa gen pwodwi disponib kounye a',
-                      style: TextStyle(color: Colors.grey.shade500, fontSize: 12),
-                    ),
-                  ),
-                );
-              }
-              return ListView.builder(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                itemCount: products.length,
-                itemBuilder: (_, i) {
-                  final p = products[i];
-                  return _RealProductCard(
-                    product: p,
-                    onAddToCart: () {
-                      HapticFeedback.lightImpact();
-                      // Find merchant for this product
-                      final merchants = merchantsAsync.value ?? [];
-                      Merchant? matchedMerchant;
-                      if (p.merchantId != null) {
-                        try {
-                          matchedMerchant = merchants.firstWhere((m) => m.id == p.merchantId);
-                        } catch (_) {}
-                      }
-                      matchedMerchant ??= merchants.isNotEmpty ? merchants.first : null;
-
-                      if (matchedMerchant != null) {
-                        ref.read(cartProvider.notifier).addItem(matchedMerchant, p);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('${p.name} ajoute nan panyen!'),
-                            duration: const Duration(seconds: 1),
-                            backgroundColor: _kOrange,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
-                    },
-                  );
-                },
-              );
-            },
-          ),
-        ),
-
-        const SizedBox(height: 10),
-      ],
-    );
-  }
-}
-
-class _RealProductCard extends StatelessWidget {
-  final MenuItem product;
-  final VoidCallback onAddToCart;
-
-  const _RealProductCard({
-    required this.product,
-    required this.onAddToCart,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final imgUrl = product.image ?? '';
-
-    return Container(
-      width: 115,
-      margin: const EdgeInsets.only(right: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-            child: SizedBox(
-              height: 90,
-              width: double.infinity,
-              child: imgUrl.isNotEmpty
-                  ? Image.network(
-                      imgUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        color: const Color(0xFFF1F5F9),
-                        child: const Icon(Icons.shopping_bag_rounded,
-                            size: 32, color: Color(0xFFCBD5E1)),
-                      ),
-                    )
-                  : Container(
-                      color: const Color(0xFFF1F5F9),
-                      child: const Icon(Icons.shopping_bag_rounded,
-                          size: 32, color: Color(0xFFCBD5E1)),
-                    ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(7, 6, 7, 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: _kTextDark,
-                    height: 1.2,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 5),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '${product.price.toInt()} Gdes',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                        color: _kTextDark,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: onAddToCart,
-                      child: Container(
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: _kOrange,
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                        child: const Icon(Icons.add_shopping_cart_rounded,
-                            color: Colors.white, size: 14),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // TRUST BAR — Security + 24/7 Support + Real Contact
 // ─────────────────────────────────────────────────────────────────────────────
 class _TrustBar extends StatelessWidget {
@@ -3058,7 +2888,7 @@ class _TrustBar extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// LAKAY MERCHANT CARD (REAL 3-column grid)
+// LAKAY MERCHANT CARD (REAL 2-column grid)
 // ─────────────────────────────────────────────────────────────────────────────
 class _LakayMerchantCard extends ConsumerWidget {
   final Merchant merchant;
@@ -3154,14 +2984,14 @@ class _LakayMerchantCard extends ConsumerWidget {
             Expanded(
               flex: 48,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 5, 6, 6),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       merchant.name,
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                         color: _kTextDark,
                         letterSpacing: -0.2,
@@ -3170,27 +3000,27 @@ class _LakayMerchantCard extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(
                       '#DLH-${merchant.id.replaceAll('-', '').padRight(4, '0').substring(0, 4).toUpperCase()}',
                       style: const TextStyle(
-                        fontSize: 8.5,
+                        fontSize: 10,
                         fontWeight: FontWeight.w800,
                         color: _kOrange,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Row(
                       children: [
                         const Icon(Icons.star_rounded,
-                            color: _kStarGold, size: 11),
-                        const SizedBox(width: 2),
+                            color: _kStarGold, size: 13),
+                        const SizedBox(width: 3),
                         Text(
                           merchant.rating.toStringAsFixed(1),
                           style: const TextStyle(
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w900,
                               color: Color(0xFFB45309)),
                         ),
@@ -3200,10 +3030,10 @@ class _LakayMerchantCard extends ConsumerWidget {
                     Text(
                       'Frè $deliveryFee G',
                       style: const TextStyle(
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: FontWeight.w900,
                         color: _kOrange,
-                        letterSpacing: -0.3,
+                        letterSpacing: -0.2,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -3254,7 +3084,7 @@ class _PackageCourierBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       child: GestureDetector(
         onTap: () {
           HapticFeedback.mediumImpact();
@@ -3262,77 +3092,93 @@ class _PackageCourierBanner extends StatelessWidget {
         },
         child: Container(
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF1E3A5F), Color(0xFF2D5A8E)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
-              BoxShadow(color: Color(0x30000000), blurRadius: 12, offset: Offset(0, 4)),
+            border: Border.all(color: const Color(0xFFE2E8F0), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                // Icon seksyon
+                // Icon badge
                 Container(
-                  width: 60,
-                  height: 60,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
+                    color: _kOrange.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.moped_rounded, color: Colors.white, size: 32),
+                  child: const Icon(Icons.moped_rounded,
+                      color: _kOrange, size: 28),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 12),
                 // Tèks seksyon
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF6000),
-                          borderRadius: BorderRadius.circular(10),
+                          color: _kOrange.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
                           'NOUVO SÈVIS',
-                          style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.2),
+                          style: TextStyle(
+                            color: _kOrange,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1.0,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 4),
                       const Text(
                         'Voye yon Pake',
-                        style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900),
+                        style: TextStyle(
+                          color: _kTextDark,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.2,
+                        ),
                       ),
+                      const SizedBox(height: 2),
                       const Text(
                         'Livrè nou ap pran pake w pou livrel — 30-60 min',
-                        style: TextStyle(color: Color(0xFFB3C9E8), fontSize: 11),
+                        style: TextStyle(color: _kTextMuted, fontSize: 11.5),
                       ),
                       const SizedBox(height: 8),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
                         children: [
-                          _badge('📦 Ti & Gwo Pake'),
-                          const SizedBox(width: 6),
-                          _badge('⚡ Rapid'),
-                          const SizedBox(width: 6),
-                          _badge('📍 Tracking'),
+                          _badge(Icons.inventory_2_outlined, 'Ti & Gwo Pake'),
+                          _badge(Icons.bolt_rounded, 'Rapid'),
+                          _badge(Icons.my_location_rounded, 'Tracking'),
                         ],
                       ),
                     ],
                   ),
                 ),
-                // Flèch
+                const SizedBox(width: 8),
+                // CTA Flèch
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF6000),
+                    color: _kOrange,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
+                  child: const Icon(Icons.arrow_forward_rounded,
+                      color: Colors.white, size: 18),
                 ),
               ],
             ),
@@ -3342,14 +3188,29 @@ class _PackageCourierBanner extends StatelessWidget {
     );
   }
 
-  Widget _badge(String text) {
+  Widget _badge(IconData icon, String text) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(10),
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
       ),
-      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: _kOrange),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: const TextStyle(
+              color: _kTextDark,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
