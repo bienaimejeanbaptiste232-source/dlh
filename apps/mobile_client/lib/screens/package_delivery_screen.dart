@@ -59,6 +59,7 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   String _pickupTimeMode = 'NOW'; // NOW | SCHEDULED
   TimeOfDay _scheduledTime = const TimeOfDay(hour: 14, minute: 0);
   bool _isSubmitting = false;
+  bool _showOptionalDetails = false;
   late AnimationController _fadeCtrl;
   late Animation<double> _fadeAnim;
 
@@ -412,164 +413,199 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 40),
             children: [
-              _buildHeroBanner(),
-              const SizedBox(height: 12),
-
               // ─── Auth Banner (shown when not logged in) ───────────
               _buildAuthBanner(),
 
-              const SizedBox(height: 12),
-
               // 1. RAMASAJ (PICKUP)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+              _buildStepCard(
+                step: '1',
+                title: 'Ramasaj (Ekspeditè)',
+                trailing: savedLoc.address.isNotEmpty
+                    ? TextButton.icon(
+                        onPressed: () => setState(() => _pickupCtrl.text = savedLoc.address),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        icon: const Icon(Icons.my_location_rounded, size: 14, color: _kOrange),
+                        label: const Text('Adrès mwen', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _kOrange)),
+                      )
+                    : null,
                 children: [
-                  Expanded(
-                    child: _buildSectionTitle('Kote Pou Pran Pake a', 'Adrès kote livrè a ap pase chèche l', icon: Icons.location_on_outlined),
+                  _buildZoneSelector(
+                    label: 'Zòn Ramasaj',
+                    value: _pickupZone,
+                    onChanged: (v) => setState(() { _pickupZone = v; _pickupStreet = null; }),
                   ),
-                  if (savedLoc.address.isNotEmpty)
-                    TextButton.icon(
-                      onPressed: () {
-                        setState(() => _pickupCtrl.text = savedLoc.address);
-                      },
-                      icon: const Icon(Icons.my_location_rounded, size: 15, color: _kOrange),
-                      label: const Text('Adrès mwen', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _kOrange)),
-                    ),
-                ],
-              ),
-              _buildZoneSelector(
-                label: 'Zòn Ramasaj',
-                value: _pickupZone,
-                onChanged: (v) => setState(() { _pickupZone = v; _pickupStreet = null; }),
-              ),
-              _buildZoneComparisonChips(),
-              const SizedBox(height: 8),
-              _buildStreetSelector(
-                zone: _pickupZone,
-                selectedStreet: _pickupStreet,
-                isPickup: true,
-              ),
-              const SizedBox(height: 10),
-              _buildAddressField(
-                controller: _pickupCtrl,
-                hint: 'Egz: Devan Kay Jòj, Prè legliz...',
-                label: 'Detay adrès anplis (opsyonèl)',
-                icon: Icons.location_on_rounded,
-                iconColor: _kOrange,
-                required: false,
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildTextField(
-                      controller: _senderNameCtrl,
-                      label: 'Non ou',
-                      hint: 'Jean Baptiste',
-                      icon: Icons.person_outline_rounded,
-                      required: false,
-                    ),
+                  _buildZoneComparisonChips(),
+                  const SizedBox(height: 8),
+                  _buildStreetSelector(
+                    zone: _pickupZone,
+                    selectedStreet: _pickupStreet,
+                    isPickup: true,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildTextField(
-                      controller: _senderPhoneCtrl,
-                      label: 'Telefòn ou *',
-                      hint: '509-xxxx-xxxx',
-                      icon: Icons.call_rounded,
-                      keyboardType: TextInputType.phone,
-                      required: true,
-                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Telefòn ou obligatwa' : null,
-                    ),
+                  const SizedBox(height: 10),
+                  _buildAddressField(
+                    controller: _pickupCtrl,
+                    hint: 'Egz: Devan Kay Jòj, Prè legliz...',
+                    label: 'Detay adrès (opsyonèl)',
+                    icon: Icons.location_on_rounded,
+                    iconColor: _kOrange,
+                    required: false,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildTextField(
+                          controller: _senderNameCtrl,
+                          label: 'Non ou',
+                          hint: 'Jean Baptiste',
+                          icon: Icons.person_outline_rounded,
+                          required: false,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildTextField(
+                          controller: _senderPhoneCtrl,
+                          label: 'Telefòn ou *',
+                          hint: '509-xxxx-xxxx',
+                          icon: Icons.call_rounded,
+                          keyboardType: TextInputType.phone,
+                          required: true,
+                          validator: (v) => (v == null || v.trim().isEmpty) ? 'Telefòn ou obligatwa' : null,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
 
               // 2. DESTINASYON (DROPOFF)
-              _buildSectionTitle('Kote Pou Livre Pake a', 'Adrès moun k ap resevwa pake a', icon: Icons.flag_outlined),
-              _buildZoneSelector(
-                label: 'Zòn Livrezon',
-                value: _dropoffZone,
-                onChanged: (v) => setState(() { _dropoffZone = v; _dropoffStreet = null; }),
-              ),
-              const SizedBox(height: 8),
-              _buildStreetSelector(
-                zone: _dropoffZone,
-                selectedStreet: _dropoffStreet,
-                isPickup: false,
-              ),
-              const SizedBox(height: 10),
-              _buildAddressField(
-                controller: _dropoffCtrl,
-                hint: 'Egz: Prè Legliz, Kay koulè ble...',
-                label: 'Detay adrès anplis (opsyonèl)',
-                icon: Icons.flag_rounded,
-                iconColor: const Color(0xFF10B981),
-                required: false,
-              ),
-              const SizedBox(height: 10),
-              _buildTextField(
-                controller: _recipientNameCtrl,
-                label: 'Non Destinatè',
-                hint: 'Egz: Marie Joseph',
-                icon: Icons.person_rounded,
-                required: false,
-              ),
-              const SizedBox(height: 10),
-              _buildTextField(
-                controller: _recipientPhoneCtrl,
-                label: 'Nimewo Telefòn Destinatè *',
-                hint: 'Egz: 509-3344-5566',
-                icon: Icons.phone_rounded,
-                keyboardType: TextInputType.phone,
-                required: true,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Nimewo telefòn obligatwa' : null,
-              ),
-
-              const SizedBox(height: 22),
-
-              // 3. KALITE PAKE
-              _buildSectionTitle('Detay Pake a', 'Chwazi gwosè epi di sa k ladan l', icon: Icons.inventory_2_outlined),
-              _buildSizeSelector(),
-              const SizedBox(height: 10),
-              _buildTextField(
-                controller: _descCtrl,
-                label: 'Sa ki nan pake a (opsyonèl)',
-                hint: 'Egz: Dokiman, 1 pè soulye, bwat manje...',
-                icon: Icons.description_outlined,
-                required: false,
-              ),
-              const SizedBox(height: 10),
-              _buildTextField(
-                controller: _weightCtrl,
-                label: 'Estimasyon pwa (opsyonèl)',
-                hint: 'Egz: 2 kg, 5 lbs',
-                icon: Icons.scale_rounded,
-                required: false,
+              _buildStepCard(
+                step: '2',
+                title: 'Destinasyon (Destinatè)',
+                children: [
+                  _buildZoneSelector(
+                    label: 'Zòn Livrezon',
+                    value: _dropoffZone,
+                    onChanged: (v) => setState(() { _dropoffZone = v; _dropoffStreet = null; }),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildStreetSelector(
+                    zone: _dropoffZone,
+                    selectedStreet: _dropoffStreet,
+                    isPickup: false,
+                  ),
+                  const SizedBox(height: 10),
+                  _buildAddressField(
+                    controller: _dropoffCtrl,
+                    hint: 'Egz: Prè Legliz, Kay koulè ble...',
+                    label: 'Detay adrès (opsyonèl)',
+                    icon: Icons.flag_rounded,
+                    iconColor: _kText,
+                    required: false,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildTextField(
+                          controller: _recipientNameCtrl,
+                          label: 'Non Destinatè',
+                          hint: 'Marie Joseph',
+                          icon: Icons.person_rounded,
+                          required: false,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _buildTextField(
+                          controller: _recipientPhoneCtrl,
+                          label: 'Telefòn *',
+                          hint: '509-3344-5566',
+                          icon: Icons.phone_rounded,
+                          keyboardType: TextInputType.phone,
+                          required: true,
+                          validator: (v) => (v == null || v.trim().isEmpty) ? 'Telefòn obligatwa' : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
 
-              // 4. PEMAN
-              _buildSectionTitle('Lè Ramasaj & Metòd Peman', 'Kijan ak kilè sèvis livrezon an ap fèt', icon: Icons.payments_outlined),
-              _buildPaymentSelector(),
-              const SizedBox(height: 12),
-              _buildTextField(
-                controller: _notesCtrl,
-                label: 'Nòt pou livrè a (opsyonèl)',
-                hint: 'Egz: Rele mwen avan ou rive, pake a frajil...',
-                icon: Icons.sticky_note_2_rounded,
-                required: false,
-                maxLines: 3,
+              // 3. KALITE PAKE & PEMAN
+              _buildStepCard(
+                step: '3',
+                title: 'Pake, Lè & Peman',
+                children: [
+                  _buildSizeSelector(),
+                  const SizedBox(height: 12),
+                  _buildTextField(
+                    controller: _descCtrl,
+                    label: 'Sa ki nan pake a (opsyonèl)',
+                    hint: 'Egz: Dokiman, soulye, bwat manje...',
+                    icon: Icons.description_outlined,
+                    required: false,
+                  ),
+                  const SizedBox(height: 14),
+                  _buildPaymentSelector(),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setState(() => _showOptionalDetails = !_showOptionalDetails),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Icon(
+                            _showOptionalDetails ? Icons.remove_circle_outline_rounded : Icons.add_circle_outline_rounded,
+                            size: 16,
+                            color: _kOrange,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _showOptionalDetails ? 'Kache pwa ak nòt' : 'Ajoute pwa oswa nòt pou livrè a (opsyonèl)',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _kOrange),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_showOptionalDetails) ...[
+                    const SizedBox(height: 8),
+                    _buildTextField(
+                      controller: _weightCtrl,
+                      label: 'Estimasyon pwa (opsyonèl)',
+                      hint: 'Egz: 2 kg, 5 lbs',
+                      icon: Icons.scale_rounded,
+                      required: false,
+                    ),
+                    const SizedBox(height: 10),
+                    _buildTextField(
+                      controller: _notesCtrl,
+                      label: 'Nòt pou livrè a (opsyonèl)',
+                      hint: 'Egz: Rele mwen avan ou rive...',
+                      icon: Icons.sticky_note_2_rounded,
+                      required: false,
+                      maxLines: 2,
+                    ),
+                  ],
+                ],
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 16),
               _buildPriceSummary(),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               _buildSubmitButton(),
             ],
           ),
@@ -719,61 +755,54 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     );
   }
 
-  Widget _buildHeroBanner() {
+  Widget _buildStepCard({
+    required String step,
+    required String title,
+    Widget? trailing,
+    required List<Widget> children,
+  }) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: _kCard,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _kBorder),
       ),
-      child: const Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.local_shipping_outlined, color: _kText, size: 28),
-          SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Voye yon Pake · Cap-Haïtien',
-                  style: TextStyle(color: _kText, fontSize: 15, fontWeight: FontWeight.w800),
+          Row(
+            children: [
+              Container(
+                width: 24,
+                height: 24,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: step == '1' ? _kOrangeLight : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: step == '1' ? const Color(0xFFFDBA74) : const Color(0xFFCBD5E1)),
                 ),
-                SizedBox(height: 2),
-                Text(
-                  'Ramasaj ak livrezon nan 30–60 minit ak kòd PIN sekirite.',
-                  style: TextStyle(color: _kSub, fontSize: 12),
+                child: Text(
+                  step,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: step == '1' ? _kOrange : _kText,
+                  ),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: _kText),
+                ),
+              ),
+              if (trailing != null) trailing,
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(String title, String subtitle, {IconData? icon}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (icon != null) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(icon, size: 18, color: _kOrange),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _kText)),
-                Text(subtitle, style: const TextStyle(fontSize: 12, color: _kSub)),
-              ],
-            ),
-          ),
+          const Divider(height: 20, color: Color(0xFFF1F5F9)),
+          ...children,
         ],
       ),
     );
@@ -961,67 +990,83 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
   }
 
   Widget _buildSizeSelector() {
+    final sizes = PackageSize.values;
     return Column(
-      children: PackageSize.values.map((size) {
-        final isSelected = _selectedSize == size;
-        return GestureDetector(
-          onTap: () {
-            HapticFeedback.selectionClick();
-            setState(() => _selectedSize = size);
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: isSelected ? _kOrangeLight : _kCard,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isSelected ? _kOrange : _kBorder,
-                width: isSelected ? 2 : 1,
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: isSelected ? _kOrange : const Color(0xFFF1F5F9),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(size.icon, color: isSelected ? Colors.white : _kSub, size: 20),
-                ),
-                const SizedBox(width: 12),
+      children: [
+        for (int row = 0; row < 2; row++) ...[
+          if (row > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              for (int col = 0; col < 2; col++) ...[
+                if (col > 0) const SizedBox(width: 8),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(size.label, style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: isSelected ? _kOrange : _kText,
-                      )),
-                      Text(size.desc, style: const TextStyle(fontSize: 11, color: _kSub)),
-                    ],
+                  child: Builder(
+                    builder: (_) {
+                      final size = sizes[row * 2 + col];
+                      final isSelected = _selectedSize == size;
+                      final surcharge = _getSizeSurcharge(size);
+                      return GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _selectedSize = size);
+                        },
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: isSelected ? _kOrangeLight : _kCard,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected ? _kOrange : _kBorder,
+                              width: isSelected ? 1.8 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Icon(size.icon, color: isSelected ? _kOrange : _kSub, size: 18),
+                                  Text(
+                                    surcharge == 0 ? 'Baz' : '+${surcharge.toInt()}G',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: isSelected ? _kOrange : _kSub,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                size.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: isSelected ? _kOrange : _kText,
+                                ),
+                              ),
+                              Text(
+                                size.desc,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 10, color: _kSub),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
-                Text(
-                  _getSizeSurcharge(size) == 0 ? 'Tarif baz' : '+${_getSizeSurcharge(size).toInt()} HTG',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    color: isSelected ? _kOrange : _kSub,
-                  ),
-                ),
-                if (isSelected) ...[
-                  const SizedBox(width: 6),
-                  const Icon(Icons.check_circle_rounded, color: _kOrange, size: 20),
-                ],
               ],
-            ),
+            ],
           ),
-        );
-      }).toList(),
+        ],
+      ],
     );
   }
 
@@ -1297,9 +1342,9 @@ class _PackageDeliveryScreenState extends ConsumerState<PackageDeliveryScreen>
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _kOrangeLight,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _kOrange.withValues(alpha: 0.3)),
+        color: _kCard,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _kBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

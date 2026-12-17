@@ -79,6 +79,7 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
   const [pickupScheduleDay, setPickupScheduleDay] = useState<'Jodi a' | 'Demen'>('Jodi a')
   const [pickupScheduleHour, setPickupScheduleHour] = useState('14:00')
   const [notes, setNotes] = useState('')
+  const [showExtras, setShowExtras] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
   const [createdPkg, setCreatedPkg] = useState<PackageDelivery | null>(null)
@@ -674,9 +675,14 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
         }
         .pkg-size-grid {
           display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 10px;
           margin-bottom: 16px;
+        }
+        @media (max-width: 720px) {
+          .pkg-size-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
         }
         .pkg-pay-grid {
           display: grid;
@@ -1076,28 +1082,16 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
               })}
             </div>
 
-            <div className="pkg-desc-grid">
-              <div>
-                <label className="pkg-label">Sa ki nan pake a *</label>
-                <input
-                  type="text"
-                  className="pkg-input"
-                  required
-                  placeholder="Egz: Dokiman enpòtan, bwat soulye..."
-                  value={description}
-                  onChange={e => setDescription(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="pkg-label">Pwa (opsyonèl)</label>
-                <input
-                  type="text"
-                  className="pkg-input"
-                  placeholder="Egz: 2 kg"
-                  value={weight}
-                  onChange={e => setWeight(e.target.value)}
-                />
-              </div>
+            <div>
+              <label className="pkg-label">Sa ki nan pake a *</label>
+              <input
+                type="text"
+                className="pkg-input"
+                required
+                placeholder="Egz: Dokiman enpòtan, bwat soulye..."
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+              />
             </div>
           </div>
 
@@ -1245,14 +1239,49 @@ export default function PackagePage({ onGoHome, onGoOrders }: PackagePageProps) 
               })}
             </div>
 
-            <label className="pkg-label">Nòt pou livrè a (opsyonèl)</label>
-            <textarea
-              rows={2}
-              className="pkg-textarea"
-              placeholder="Egz: Rele mwen 10 minit anvan ou rive..."
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-            />
+            <button
+              type="button"
+              onClick={() => setShowExtras(v => !v)}
+              style={{
+                background: 'none',
+                border: 'none',
+                padding: '4px 0',
+                color: '#FF6000',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <span>{showExtras ? '− Kache pwa ak nòt' : '+ Ajoute pwa oswa nòt pou livrè a (opsyonèl)'}</span>
+            </button>
+
+            {showExtras && (
+              <div className="pkg-desc-grid" style={{ marginTop: 12 }}>
+                <div>
+                  <label className="pkg-label">Nòt pou livrè a (opsyonèl)</label>
+                  <input
+                    type="text"
+                    className="pkg-input"
+                    placeholder="Egz: Rele mwen 10 minit anvan ou rive..."
+                    value={notes}
+                    onChange={e => setNotes(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="pkg-label">Pwa (opsyonèl)</label>
+                  <input
+                    type="text"
+                    className="pkg-input"
+                    placeholder="Egz: 2 kg"
+                    value={weight}
+                    onChange={e => setWeight(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
