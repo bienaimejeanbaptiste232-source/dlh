@@ -270,6 +270,7 @@ class _MoncashWebViewScreenState extends State<MoncashWebViewScreen> {
       status: 'CONFIRMED',
     );
     await _supabase.saveLocalOrder(updated);
+    await _supabase.updateOrderStatus(widget.order.id, 'CONFIRMED', paymentStatus: 'PAID');
 
     await Future.delayed(const Duration(milliseconds: 1800));
 

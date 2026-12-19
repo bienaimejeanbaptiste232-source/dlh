@@ -177,28 +177,19 @@ export class PaymentService {
       try {
         moncashStatus = await this.moncash.verifyByOrderId(moncashOrderId);
       } catch (err: any) {
-        this.logger.warn(`[Payment] Note vérification MonCash | orderId=${dto.orderId}: ${err?.message}`);
-        if (dto.transactionId && dto.transactionId.trim().length > 0) {
-          moncashStatus = {
-            payment: {
-              message: 'successful',
-              transaction_id: dto.transactionId.trim(),
-              reference: moncashOrderId,
-            },
-          };
-        } else {
-          return {
-            status: 'PENDING',
-            isPending: true,
-            orderId: dto.orderId,
-            message: 'Peman an poko konfime sou MonCash. Tanpri antre PIN ou sou paj Digicel la oswa antre Kòd Tranzaksyon an.',
-          };
-        }
+        this.logger.warn(`[Payment] MonCash verifyByOrderId poko konfime | orderId=${dto.orderId}: ${err?.message}`);
+        return {
+          status: 'PENDING',
+          verified: false,
+          isPending: true,
+          orderId: dto.orderId,
+          message: 'Peman an poko konfime sou MonCash. Tanpri fini peye sou paj Digicel la oswa verifye kòd tranzaksyon an.',
+        };
       }
     }
 
     const isSuccess = moncashStatus?.payment?.message?.toLowerCase() === 'successful';
-    const transactionId = moncashStatus?.payment?.transaction_id || `MC-${Date.now().toString().slice(-8)}`;
+    const transactionId = moncashStatus?.payment?.transaction_id || (isSuccess ? `MC-${Date.now().toString().slice(-8)}` : null);
     const payer = moncashStatus?.payment?.payer;
 
     if (!payment) {
@@ -229,6 +220,9 @@ export class PaymentService {
         order.status = OrderStatus.CONFIRMED;
         await this.orderRepo.save(order);
       }
+
+      // Sync Supabase orders table if configured
+      await this.syncSupabaseOrderPaid(dto.orderId);
     } else {
       payment.status = PS.FAILED;
       payment.rawGatewayResponse = JSON.stringify({
@@ -252,7 +246,8 @@ export class PaymentService {
     );
 
     return {
-      status: isSuccess ? 'confirmed' : 'failed',
+      status: isSuccess ? 'PAID' : 'FAILED',
+      verified: isSuccess,
       transactionId: isSuccess ? transactionId : null,
       payer: isSuccess ? payer : null,
       orderId: dto.orderId,
@@ -260,6 +255,29 @@ export class PaymentService {
         ? 'Paiement MonCash confirmé avec succès !'
         : `Paiement refusé : ${moncashStatus.payment?.message}`,
     };
+  }
+
+  private async syncSupabaseOrderPaid(orderId: string): Promise<void> {
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY;
+    if (!supabaseUrl || !supabaseKey) return;
+    try {
+      await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({
+          paymentStatus: 'PAID',
+          status: 'CONFIRMED',
+        }),
+      });
+    } catch (err: any) {
+      this.logger.warn(`[Payment] Supabase order sync skipped for ${orderId}: ${err?.message}`);
+    }
   }
 
   // ── 3. Statut d'un paiement ──────────────────────────────────────────────

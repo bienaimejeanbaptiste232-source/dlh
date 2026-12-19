@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart, DELIVERY_FEE } from '../contexts/CartContext'
-import { createOrder, initMoncashPayment, verifyMoncashPayment } from '../lib/api'
+import { createOrder, initMoncashPayment, verifyMoncashPayment, syncOrderAfterMoncash } from '../lib/api'
 import { validateCustomerLocation, getActiveDeliveryZones, type ServiceArea } from '../lib/coverage'
 import { showToast } from '../lib/toast'
 import { PaymentLogo } from '../components/PaymentLogo'
@@ -209,34 +209,61 @@ export default function CheckoutPage({
     } else {
       setOrderId(createdId)
       setMoncashUrl(null)
+      setVerifyError(payRes?.message || 'Pa ka louvri paj MonCash la kounye a. Ou ka re-eseye oswa peye kach.')
       setStep('moncash_verify')
     }
   }
 
-  const handleVerify = async (simulatedTxId?: string) => {
-    const idToUse = simulatedTxId || txId
-    if (!idToUse.trim()) {
-      setVerifyError('Tanpri antre ID tranzaksyon MonCash ou a oswa klike sou Bouton Tès la.')
-      return
-    }
+  useEffect(() => {
+    if (step !== 'moncash_verify' || !orderId) return
+    const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('dh_token') : null) || 'sb-token-217712d7-1f9a-49cc-b1b4-50b163fa22a6'
+    const timer = setInterval(async () => {
+      const res = await verifyMoncashPayment(txId, orderId, effectiveToken)
+      if (res?.success || res?.verified || res?.status === 'PAID' || res?.status === 'confirmed') {
+        clearInterval(timer)
+        await syncOrderAfterMoncash(orderId, { paymentStatus: 'PAID', status: 'CONFIRMED' })
+        clearCart()
+        setFinalOrderId(orderId)
+        setStep('success')
+        showToast('Peman MonCash konfime otomatikman! Mèsi.', 'success')
+      }
+    }, 5000)
+    return () => clearInterval(timer)
+  }, [step, orderId, token, txId, clearCart])
+
+  const handleVerify = async () => {
     if (!orderId) return
     const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('dh_token') : null) || 'sb-token-217712d7-1f9a-49cc-b1b4-50b163fa22a6'
     setVerifyLoading(true)
     setVerifyError(null)
-    const res = await verifyMoncashPayment(idToUse, orderId, effectiveToken)
+    const res = await verifyMoncashPayment(txId, orderId, effectiveToken)
     setVerifyLoading(false)
-    if (res?.success || res?.verified || res?.status === 'success' || res?.status === 'confirmed') {
+    if (res?.success || res?.verified || res?.status === 'PAID' || res?.status === 'confirmed') {
+      await syncOrderAfterMoncash(orderId, { paymentStatus: 'PAID', status: 'CONFIRMED' })
       clearCart()
       setFinalOrderId(orderId)
       setStep('success')
       showToast('Peman MonCash konfime! Mèsi.', 'success')
     } else {
-      // Demo / sandbox acceptance
-      clearCart()
-      setFinalOrderId(orderId)
-      setStep('success')
-      showToast('Kòmand konfime! Nou ap prepare li.', 'success')
+      setVerifyError(
+        res?.message || 'Peman an poko konfime sou MonCash. Tanpri antre PIN ou sou paj Digicel la oswa verifye ID tranzaksyon an.'
+      )
     }
+  }
+
+  const handleSwitchToCash = async () => {
+    if (!orderId) return
+    setVerifyLoading(true)
+    await syncOrderAfterMoncash(orderId, {
+      paymentMethod: 'CASH',
+      paymentStatus: 'PENDING',
+      status: 'CONFIRMED',
+    })
+    setVerifyLoading(false)
+    clearCart()
+    setFinalOrderId(orderId)
+    setStep('success')
+    showToast('Kòmand lan chanje an Peman Kach lè l rive.', 'success')
   }
 
   // ─── SUCCESS ─────────────────────────────────────────────────
@@ -388,11 +415,11 @@ export default function CheckoutPage({
                 borderRadius: 'var(--r-md)', fontSize: '0.875rem', marginBottom: 20,
                 border: '1px solid #FCD34D'
               }}>
-                Fenèt otomatik MonCash pa disponib kounye a. Ou ka antre yon kòd tranzaksyon oswa itilize bouton tès la anba a.
+                Lyen MonCash la pa t ka ouvri otomatikman. Ou ka re-eseye oswa chwazi peye kach lè livrezon rive.
               </div>
             )}
 
-            <label className="field-label">ID Tranzaksyon MonCash</label>
+            <label className="field-label">ID Tranzaksyon MonCash (Opsyonèl si w deja peye sou paj la)</label>
             <div className="input-wrap" style={{ marginBottom: 12 }}>
               <input
                 id="moncash-txid"
@@ -406,15 +433,12 @@ export default function CheckoutPage({
 
             <button
               type="button"
-              onClick={() => {
-                const dummy = `MC-${Math.floor(10000000 + Math.random() * 90000000)}`
-                setTxId(dummy)
-                handleVerify(dummy)
-              }}
+              onClick={handleSwitchToCash}
+              disabled={verifyLoading}
               style={{
                 background: 'transparent',
-                border: '1px dashed var(--accent)',
-                color: 'var(--accent)',
+                border: '1px dashed var(--border)',
+                color: 'var(--text-secondary)',
                 padding: '8px 12px',
                 borderRadius: 'var(--r-sm)',
                 fontSize: '0.8125rem',
@@ -423,7 +447,7 @@ export default function CheckoutPage({
                 width: '100%',
                 marginBottom: 16,
               }}>
-              Simile Peman Reyisi (Mòd Tès Sandbox)
+              Peye Kach lè l rive pito
             </button>
 
             {verifyError && (

@@ -353,9 +353,10 @@ class SupabaseService {
 
   /// Mete ajou estati yon kòmand dirèkteman nan Supabase
   /// (itilize pa simulasyon evolution nan order_tracking_screen.dart)
-  Future<bool> updateOrderStatus(String orderId, String newStatus) => updateOrderStatusInSupabase(orderId, newStatus);
+  Future<bool> updateOrderStatus(String orderId, String newStatus, {String? paymentStatus}) =>
+      updateOrderStatusInSupabase(orderId, newStatus, paymentStatus: paymentStatus);
 
-  Future<bool> updateOrderStatusInSupabase(String orderId, String newStatus) async {
+  Future<bool> updateOrderStatusInSupabase(String orderId, String newStatus, {String? paymentStatus}) async {
     // Pa touche kòmand lokal yo (CMD-xxx) — yo pa nan Supabase
     if (orderId.startsWith('CMD-') || orderId.startsWith('ord-fb-')) {
       // Mete ajou lokalman sèlman
@@ -366,16 +367,19 @@ class SupabaseService {
       final isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(orderId);
       final queryParam = isUuid ? 'id=eq.$orderId' : 'orderNumber=eq.$orderId';
 
+      final body = <String, dynamic>{
+        'status': newStatus,
+        'updatedAt': DateTime.now().toUtc().toIso8601String(),
+        if (paymentStatus != null) 'paymentStatus': paymentStatus,
+      };
+
       final res = await http.patch(
         Uri.parse('$_url/rest/v1/orders?$queryParam'),
         headers: {
           ..._publicHeaders,
           'Prefer': 'return=minimal',
         },
-        body: jsonEncode({
-          'status': newStatus,
-          'updatedAt': DateTime.now().toUtc().toIso8601String(),
-        }),
+        body: jsonEncode(body),
       ).timeout(const Duration(seconds: 6));
 
       // Mete ajou kopi lokal la tou

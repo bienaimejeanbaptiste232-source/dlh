@@ -109,6 +109,7 @@ class ApiService {
 
   // ─── MONCASH PAYMENTS ──────────────────────────────────────
   static const List<String> _backendCandidates = [
+    'https://delivery-haiti-api.onrender.com/api/v1',
     'http://localhost:4000/api/v1',
     'http://127.0.0.1:4000/api/v1',
     'http://10.233.230.178:4000/api/v1',
@@ -142,6 +143,12 @@ class ApiService {
           final res = jsonDecode(response.body);
           return res['data'] ?? res;
         }
+        try {
+          final err = jsonDecode(response.body);
+          if (err is Map<String, dynamic> && err['message'] != null) {
+            return {'error': true, 'message': err['message'].toString()};
+          }
+        } catch (_) {}
       } catch (_) {
         // eseye pwochen url
       }
@@ -170,6 +177,12 @@ class ApiService {
           final res = jsonDecode(response.body);
           return res['data'] ?? res;
         }
+        try {
+          final err = jsonDecode(response.body);
+          if (err is Map<String, dynamic> && err['message'] != null) {
+            return {'error': true, 'message': err['message'].toString()};
+          }
+        } catch (_) {}
       } catch (_) {
         // eseye pwochen url
       }

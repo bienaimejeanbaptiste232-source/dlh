@@ -24,7 +24,15 @@ export const getBackendHost = (): string => {
   return 'localhost'
 }
 
-export const getBackendBaseUrl = (): string => `http://${getBackendHost()}:4000`
+export const getBackendBaseUrl = (): string => {
+  const envUrl = (import.meta as any)?.env?.VITE_API_URL
+  if (envUrl) return String(envUrl).replace(/\/+$/, '')
+  const host = getBackendHost()
+  if (host === 'localhost' || host === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    return `http://${host}:4000`
+  }
+  return 'https://delivery-haiti-api.onrender.com'
+}
 export const getApiBase = (): string => `${getBackendBaseUrl()}/api/v1`
 export const API_BASE = getApiBase()
 
@@ -868,9 +876,12 @@ export async function initMoncashPayment(orderId: string, amount: number, token:
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ orderId, amount }),
     })
-    if (res.ok) return res.json()
-  } catch { /* offline */ }
-  return null
+    const data = await res.json().catch(() => null)
+    if (res.ok) return data
+    return { success: false, message: data?.message || 'Pa ka lanse peman MonCash la.' }
+  } catch {
+    return { success: false, message: 'Pa ka konekte ak sèvè peman an.' }
+  }
 }
 
 export async function verifyMoncashPayment(transactionId: string, orderId: string, token: string) {
@@ -878,11 +889,50 @@ export async function verifyMoncashPayment(transactionId: string, orderId: strin
     const res = await fetch(`${API_BASE}/payments/moncash/verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ transactionId, orderId }),
+      body: JSON.stringify({
+        orderId,
+        ...(transactionId && transactionId.trim() ? { transactionId: transactionId.trim() } : {}),
+      }),
     })
-    if (res.ok) return res.json()
-  } catch { /* offline */ }
-  return { success: true, verified: true }
+    const data = await res.json().catch(() => null)
+    if (res.ok && data) {
+      const inner = data.data ?? data
+      return {
+        ...inner,
+        success: inner.status === 'PAID' || inner.verified === true || inner.status === 'confirmed',
+      }
+    }
+    return {
+      success: false,
+      verified: false,
+      message: data?.message || 'Peman an poko konfime sou MonCash.',
+    }
+  } catch {
+    return {
+      success: false,
+      verified: false,
+      isPending: true,
+      message: 'Pa ka konekte ak sèvè a pou verifye peman an.',
+    }
+  }
+}
+
+export async function syncOrderAfterMoncash(
+  orderId: string,
+  updates: { paymentStatus?: string; status?: string; paymentMethod?: string },
+) {
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_SERVICE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify(updates),
+    })
+  } catch { /* ignore */ }
 }
 
 // ── Package Delivery (Voye yon Pake / Kourye) ───────────────────

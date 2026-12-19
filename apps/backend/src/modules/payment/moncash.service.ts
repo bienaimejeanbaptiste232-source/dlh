@@ -49,8 +49,15 @@ export interface InitiatePaymentResult {
 export class MoncashService {
   private readonly logger = new Logger(MoncashService.name);
 
-  // Environnement basé sur NODE_ENV
-  private readonly isProduction = process.env.NODE_ENV === 'production';
+  // Environnement basé sur MONCASH_MODE ou NODE_ENV
+  private readonly isProduction =
+    (process.env.MONCASH_MODE || '').toLowerCase() === 'production' ||
+    ((process.env.MONCASH_MODE || '').toLowerCase() !== 'sandbox' &&
+      process.env.NODE_ENV === 'production');
+
+  get mode(): 'production' | 'sandbox' {
+    return this.isProduction ? 'production' : 'sandbox';
+  }
 
   private get apiHost(): string {
     return this.isProduction
