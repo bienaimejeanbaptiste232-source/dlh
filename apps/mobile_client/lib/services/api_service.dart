@@ -137,7 +137,7 @@ class ApiService {
             if (amount != null && amount > 0) 'amount': amount,
             if (orderNumber != null) 'orderNumber': orderNumber,
           }),
-        ).timeout(const Duration(seconds: 8));
+        ).timeout(Duration(seconds: base.startsWith('https://') ? 20 : 3));
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           final res = jsonDecode(response.body);
@@ -171,7 +171,7 @@ class ApiService {
             'orderId': orderId,
             if (transactionId != null && transactionId.isNotEmpty) 'transactionId': transactionId,
           }),
-        ).timeout(const Duration(seconds: 10));
+        ).timeout(Duration(seconds: base.startsWith('https://') ? 20 : 3));
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           final res = jsonDecode(response.body);

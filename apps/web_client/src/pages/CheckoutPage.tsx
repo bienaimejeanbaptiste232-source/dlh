@@ -85,6 +85,18 @@ export default function CheckoutPage({
 
   useEffect(() => {
     getActiveDeliveryZones().then(setActiveZones).catch(() => {})
+    try {
+      const saved = localStorage.getItem('dh_pending_moncash')
+      if (saved) {
+        const parsed = JSON.parse(saved)
+        if (parsed?.orderId) {
+          setOrderId(parsed.orderId)
+          if (parsed.confirmedOrder) setConfirmedOrder(parsed.confirmedOrder)
+          if (parsed.moncashUrl) setMoncashUrl(parsed.moncashUrl)
+          setStep('moncash_verify')
+        }
+      }
+    } catch { /* ignore */ }
   }, [])
 
   useEffect(() => {
@@ -135,10 +147,6 @@ export default function CheckoutPage({
     const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('dh_token') : null) || 'sb-token-217712d7-1f9a-49cc-b1b4-50b163fa22a6'
 
     setLoading(true); setError(null)
-    // Ouvri onglet MonCash la senkronize nan moman klik la pou navigatè a pa bloke l
-    const moncashPopup = payMethod === 'moncash' && typeof window !== 'undefined'
-      ? window.open('about:blank', '_blank')
-      : null
 
     const currentItems = [...items]
     const currentSubtotal = subtotal
@@ -206,18 +214,20 @@ export default function CheckoutPage({
       payRes?.data?.paymentUrl
 
     if (redirectUrl) {
+      try {
+        localStorage.setItem(
+          'dh_pending_moncash',
+          JSON.stringify({ orderId: createdId, confirmedOrder: summary, moncashUrl: redirectUrl }),
+        )
+      } catch { /* ignore */ }
       setMoncashUrl(redirectUrl)
       setOrderId(createdId)
-      if (moncashPopup && !moncashPopup.closed) {
-        moncashPopup.location.href = redirectUrl
-      } else {
-        window.open(redirectUrl, '_blank', 'noopener,noreferrer')
-      }
       setStep('moncash_verify')
-    } else {
-      if (moncashPopup && !moncashPopup.closed) {
-        moncashPopup.close()
+      const opened = window.open(redirectUrl, '_blank', 'noopener,noreferrer')
+      if (!opened || opened.closed || typeof opened.closed === 'undefined') {
+        window.location.assign(redirectUrl)
       }
+    } else {
       setOrderId(createdId)
       setMoncashUrl(null)
       setVerifyError(payRes?.message || 'Pa ka louvri paj MonCash la kounye a. Ou ka re-eseye oswa peye kach.')
@@ -232,6 +242,7 @@ export default function CheckoutPage({
       const res = await verifyMoncashPayment(txId, orderId, effectiveToken)
       if (res?.success || res?.verified || res?.status === 'PAID' || res?.status === 'confirmed') {
         clearInterval(timer)
+        try { localStorage.removeItem('dh_pending_moncash') } catch { /* ignore */ }
         await syncOrderAfterMoncash(orderId, { paymentStatus: 'PAID', status: 'CONFIRMED' })
         clearCart()
         setFinalOrderId(orderId)
@@ -250,6 +261,7 @@ export default function CheckoutPage({
     const res = await verifyMoncashPayment(txId, orderId, effectiveToken)
     setVerifyLoading(false)
     if (res?.success || res?.verified || res?.status === 'PAID' || res?.status === 'confirmed') {
+      try { localStorage.removeItem('dh_pending_moncash') } catch { /* ignore */ }
       await syncOrderAfterMoncash(orderId, { paymentStatus: 'PAID', status: 'CONFIRMED' })
       clearCart()
       setFinalOrderId(orderId)
@@ -265,6 +277,7 @@ export default function CheckoutPage({
   const handleSwitchToCash = async () => {
     if (!orderId) return
     setVerifyLoading(true)
+    try { localStorage.removeItem('dh_pending_moncash') } catch { /* ignore */ }
     await syncOrderAfterMoncash(orderId, {
       paymentMethod: 'CASH',
       paymentStatus: 'PENDING',

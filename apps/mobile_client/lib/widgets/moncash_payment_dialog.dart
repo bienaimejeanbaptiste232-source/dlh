@@ -69,12 +69,19 @@ class _MoncashWebViewScreenState extends State<MoncashWebViewScreen> {
   Future<void> _openInBrowser() async {
     try {
       final uri = Uri.parse(widget.redirectUrl);
-      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      bool launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!launched) {
-        await launchUrl(uri, mode: LaunchMode.platformDefault);
+        launched = await launchUrl(uri, mode: LaunchMode.platformDefault);
+      }
+      if (!launched && mounted) {
+        setState(() => _showEmbeddedWebView = true);
+        _initEmbeddedWebView();
       }
     } catch (_) {
-      // Si ouvèti ekstèn lan gen pwoblèm, itilizatè a ka klike bouton an ankò
+      if (mounted) {
+        setState(() => _showEmbeddedWebView = true);
+        _initEmbeddedWebView();
+      }
     }
   }
 

@@ -1,65 +1,37 @@
 import { Injectable, Logger, HttpException, HttpStatus } from '@nestjs/common';
 import * as https from 'https';
-import * as http from 'http';
 
-// ─── Types ─────────────────────────────────────────────────────────────────
-
-export interface MoncashTokenResponse {
-  access_token: string;
-  token_type: string;
-  expires_in: number;
-  scope: string;
-  jti: string;
-}
-
-export interface MoncashPaymentInitResponse {
-  mode: string;
-  path: string;
-  payment_token: {
-    expired: string;
-    created: string;
-    token: string;
-  };
-  timestamp: number;
-  status: number;
-}
-
-export interface MoncashTransactionStatus {
-  payment: {
-    reference: string;           // orderId que vous avez envoyé
-    transaction_id: string;      // ID MonCash unique
-    cost: number;
-    message: string;             // "successful" | "failed" | "pending"
-    payer: string;               // numéro Moncash du payeur
-  };
-  timestamp: number;
-  status: number;
-}
-
-export interface InitiatePaymentResult {
-  redirectUrl: string;
+export interface MoncashInitResult {
   paymentToken: string;
+  redirectUrl: string;
   tokenExpiresAt: string;
-  moncashOrderRef: string;
+  mode: 'sandbox' | 'production';
 }
 
-// ─── Service ────────────────────────────────────────────────────────────────
+export interface MoncashPaymentDetails {
+  reference?: string;
+  transaction_id?: string;
+  cost?: number;
+  message?: string;
+  payer?: string;
+}
 
 @Injectable()
 export class MoncashService {
   private readonly logger = new Logger(MoncashService.name);
 
-  // Environnement basé sur MONCASH_MODE, MONCASH_ENV, ou NODE_ENV
-  private readonly isProduction = (() => {
-    const explicitMode = (process.env.MONCASH_MODE || process.env.MONCASH_ENV || '').toLowerCase();
-    if (explicitMode === 'production') return true;
-    if (explicitMode === 'sandbox') return false;
-    // Si le clientId sandbox Digicel est utilisé sans mode explicite, rester en sandbox
+  private cachedToken: string | null = null;
+  private tokenExpiresAt = 0;
+
+  private get isProduction(): boolean {
+    const explicit = (process.env.MONCASH_MODE || process.env.MONCASH_ENV || '').toLowerCase();
+    if (explicit === 'production') return true;
+    if (explicit === 'sandbox') return false;
     if (process.env.MONCASH_CLIENT_ID === '2b689e2271e4f5911c431023b26eebd6') return false;
     return process.env.NODE_ENV === 'production';
-  })();
+  }
 
-  get mode(): 'production' | 'sandbox' {
+  get mode(): 'sandbox' | 'production' {
     return this.isProduction ? 'production' : 'sandbox';
   }
 
@@ -75,42 +47,26 @@ export class MoncashService {
       : 'https://sandbox.moncashbutton.digicelgroup.com/Moncash-middleware';
   }
 
-  // Cache du token OAuth (évite d'en redemander un à chaque appel)
-  private cachedToken: string | null = null;
-  private tokenExpiresAt: number = 0;
-
-  // ── 1. Authentification OAuth2 ───────────────────────────────────────────
-
-  /**
-   * Récupère un Bearer token via client_credentials.
-   * Le token est mis en cache jusqu'à 60 secondes avant son expiration.
-   * Les credentials ne transitent JAMAIS vers le client mobile.
-   */
   async getAccessToken(): Promise<string> {
     const now = Date.now();
-
-    // Retourner le token en cache s'il est encore valide (marge 60s)
-    if (this.cachedToken && now < this.tokenExpiresAt - 60_000) {
+    if (this.cachedToken && now < this.tokenExpiresAt - 15_000) {
       return this.cachedToken;
     }
 
     const clientId = process.env.MONCASH_CLIENT_ID;
     const clientSecret = process.env.MONCASH_SECRET;
-
     if (!clientId || !clientSecret) {
       throw new HttpException(
-        'MonCash credentials manquants dans la configuration serveur',
+        'MonCash credentials manquants (MONCASH_CLIENT_ID / MONCASH_SECRET)',
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
 
-    // Encodage Base64 des credentials (Basic Auth)
     const credentials = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+    const body = 'grant_type=client_credentials&scope=read%2Cwrite';
 
     try {
-      // IMPORTANT: MonCash requiert scope=read,write sinon → invalid_scope
-      const body = 'grant_type=client_credentials&scope=read%2Cwrite';
-      const response = await this.httpsPost<MoncashTokenResponse>(
+      const res = await this.httpsPost<{ access_token: string; expires_in: number }>(
         this.apiHost,
         '/Api/oauth/token',
         body,
@@ -121,46 +77,35 @@ export class MoncashService {
         },
       );
 
-      this.cachedToken = response.access_token;
-      // expires_in est en secondes
-      this.tokenExpiresAt = now + response.expires_in * 1000;
-
-      this.logger.log(`[MonCash] Token OAuth obtenu, expire dans ${response.expires_in}s`);
+      this.cachedToken = res.access_token;
+      this.tokenExpiresAt = now + (res.expires_in || 59) * 1000;
+      this.logger.log(`[MonCash:${this.mode}] OAuth token OK (expires_in=${res.expires_in}s)`);
       return this.cachedToken;
-    } catch (err) {
+    } catch (err: any) {
       this.cachedToken = null;
       this.tokenExpiresAt = 0;
-      this.logger.error('[MonCash] Échec obtention token OAuth', err);
+      this.logger.error(`[MonCash:${this.mode}] OAuth failed: ${err?.message || err}`);
       throw new HttpException(
-        'Impossible de contacter MonCash. Réessayez.',
+        'Pa ka kontakte sèvè MonCash la kounye a. Tanpri re-eseye.',
         HttpStatus.BAD_GATEWAY,
       );
     }
   }
 
-  // ── 2. Initiation du paiement ────────────────────────────────────────────
-
-  /**
-   * Crée une demande de paiement MonCash.
-   * @param orderId  Votre référence interne unique (UUID de la commande)
-   * @param amount   Montant en HTG
-   * @returns URL de redirection vers la page MonCash + token
-   *
-   * SÉCURITÉ :
-   * - orderId doit être unique par tentative de paiement
-   * - amount est toujours calculé côté serveur, jamais accepté tel quel du client
-   */
-  async initiatePayment(orderId: string, amount: number): Promise<InitiatePaymentResult> {
-    if (amount <= 0) {
-      throw new HttpException('Montant invalide', HttpStatus.BAD_REQUEST);
+  async createPayment(orderId: string, amount: number): Promise<MoncashInitResult> {
+    if (!amount || amount <= 0) {
+      throw new HttpException('Montant invalide pour MonCash', HttpStatus.BAD_REQUEST);
     }
 
     const token = await this.getAccessToken();
-
-    const payload = JSON.stringify({ orderId, amount });
+    const cleanOrderId = orderId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || `ORD${Date.now()}`;
+    const payload = JSON.stringify({ orderId: cleanOrderId, amount: Math.round(amount) });
 
     try {
-      const response = await this.httpsPost<MoncashPaymentInitResponse>(
+      const res = await this.httpsPost<{
+        mode?: string;
+        payment_token?: { token: string; expired: string };
+      }>(
         this.apiHost,
         '/Api/v1/CreatePayment',
         payload,
@@ -171,148 +116,96 @@ export class MoncashService {
         },
       );
 
-      if (!response.payment_token?.token) {
-        throw new Error('Token de paiement absent dans la réponse MonCash');
+      const paymentToken = res?.payment_token?.token;
+      if (!paymentToken) {
+        throw new Error('Missing payment_token in MonCash response');
       }
 
-      const redirectUrl = `${this.gatewayBase}/Payment/Redirect?token=${response.payment_token.token}`;
-
-      this.logger.log(`[MonCash] Paiement initié | orderId=${orderId} | amount=${amount} HTG`);
+      const redirectUrl = `${this.gatewayBase}/Payment/Redirect?token=${encodeURIComponent(paymentToken)}`;
+      this.logger.log(`[MonCash:${this.mode}] Payment created | orderId=${cleanOrderId} | amount=${amount}`);
 
       return {
+        paymentToken,
         redirectUrl,
-        paymentToken: response.payment_token.token,
-        tokenExpiresAt: response.payment_token.expired,
-        moncashOrderRef: orderId,
+        tokenExpiresAt: res.payment_token?.expired || '',
+        mode: this.mode,
       };
-    } catch (err) {
-      this.logger.error(`[MonCash] Échec initiation paiement | orderId=${orderId}`, err);
+    } catch (err: any) {
+      this.logger.error(`[MonCash:${this.mode}] CreatePayment failed: ${err?.message || err}`);
       throw new HttpException(
-        'Erreur lors de la création du paiement MonCash',
+        'Erè pandan kreyasyon lyen MonCash la.',
         HttpStatus.BAD_GATEWAY,
       );
     }
   }
 
-  // ── 3. Vérification server-to-server ────────────────────────────────────
-
-  /**
-   * Vérifie le statut d'une transaction par orderId.
-   *
-   * RÈGLE DE SÉCURITÉ CRITIQUE :
-   * Ne jamais confirmer un paiement sur la base du redirect URL seul.
-   * Toujours appeler cette méthode après le retour utilisateur.
-   */
-  async verifyByOrderId(orderId: string): Promise<MoncashTransactionStatus> {
+  async retrieveByOrderId(orderId: string): Promise<{ payment?: MoncashPaymentDetails }> {
     const token = await this.getAccessToken();
-
-    try {
-      const response = await this.httpsPost<MoncashTransactionStatus>(
-        this.apiHost,
-        '/Api/v1/Payment/getPaymentByOrderId',
-        JSON.stringify({ orderId }),
-        {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-      );
-
-      this.logger.log(
-        `[MonCash] Vérification | orderId=${orderId} | status=${response.payment?.message}`,
-      );
-
-      return response;
-    } catch (err) {
-      this.logger.error(`[MonCash] Échec vérification | orderId=${orderId}`, err);
-      throw new HttpException(
-        'Impossible de vérifier le statut du paiement',
-        HttpStatus.BAD_GATEWAY,
-      );
-    }
+    return this.httpsPost(
+      this.apiHost,
+      '/Api/v1/RetrieveOrderPayment',
+      JSON.stringify({ orderId }),
+      {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+    );
   }
 
-  /**
-   * Vérifie le statut d'une transaction par transactionId MonCash.
-   */
-  async verifyByTransactionId(transactionId: string): Promise<MoncashTransactionStatus> {
+  async retrieveByTransactionId(transactionId: string): Promise<{ payment?: MoncashPaymentDetails }> {
     const token = await this.getAccessToken();
-
-    try {
-      const response = await this.httpsPost<MoncashTransactionStatus>(
-        this.apiHost,
-        '/Api/v1/Payment/getPaymentByTransId',
-        JSON.stringify({ transactionId }),
-        {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-      );
-
-      this.logger.log(
-        `[MonCash] Vérif par transId=${transactionId} | status=${response.payment?.message}`,
-      );
-
-      return response;
-    } catch (err) {
-      this.logger.error(`[MonCash] Échec vérification transId=${transactionId}`, err);
-      throw new HttpException(
-        'Impossible de vérifier le statut du paiement',
-        HttpStatus.BAD_GATEWAY,
-      );
-    }
+    return this.httpsPost(
+      this.apiHost,
+      '/Api/v1/RetrieveTransactionPayment',
+      JSON.stringify({ transactionId }),
+      {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+    );
   }
 
-  // ── 4. Helper HTTP sécurisé ──────────────────────────────────────────────
-
-  /**
-   * Effectue une requête HTTPS POST vers l'API MonCash.
-   * Toujours en HTTPS, timeout de 15 secondes, TLS strict en production.
-   */
   private httpsPost<T>(
-    host: string,
+    hostname: string,
     path: string,
     body: string,
     headers: Record<string, string>,
   ): Promise<T> {
     return new Promise((resolve, reject) => {
-      const options: https.RequestOptions = {
-        hostname: host,
-        path,
-        method: 'POST',
-        headers: {
-          ...headers,
-          'Content-Length': Buffer.byteLength(body),
+      const req = https.request(
+        {
+          hostname,
+          port: 443,
+          path,
+          method: 'POST',
+          headers: {
+            ...headers,
+            'Content-Length': Buffer.byteLength(body),
+          },
+          timeout: 15_000,
         },
-        // En production, valider le certificat TLS. En sandbox, tolérer les certs auto-signés.
-        rejectUnauthorized: this.isProduction,
-        timeout: 15_000, // 15 secondes max
-      };
-
-      const req = https.request(options, (res) => {
-        let data = '';
-        res.on('data', (chunk) => (data += chunk));
-        res.on('end', () => {
-          try {
-            if (res.statusCode && res.statusCode >= 400) {
-              reject(
-                new Error(`MonCash HTTP ${res.statusCode}: ${data}`),
-              );
-              return;
+        (res) => {
+          let data = '';
+          res.on('data', (chunk) => (data += chunk));
+          res.on('end', () => {
+            if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+              try {
+                resolve(JSON.parse(data) as T);
+              } catch {
+                reject(new Error(`Invalid JSON from MonCash: ${data.slice(0, 200)}`));
+              }
+            } else {
+              reject(new Error(`MonCash HTTP ${res.statusCode}: ${data.slice(0, 300)}`));
             }
-            resolve(JSON.parse(data) as T);
-          } catch {
-            reject(new Error(`Réponse MonCash non-JSON: ${data}`));
-          }
-        });
-      });
-
+          });
+        },
+      );
       req.on('timeout', () => {
         req.destroy();
-        reject(new Error('Timeout MonCash (15s)'));
+        reject(new Error('MonCash request timeout'));
       });
-
       req.on('error', reject);
       req.write(body);
       req.end();
