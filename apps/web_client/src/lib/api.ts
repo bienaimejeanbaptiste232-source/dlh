@@ -26,7 +26,12 @@ export const getBackendHost = (): string => {
 
 export const getBackendBaseUrl = (): string => {
   const envUrl = (import.meta as any)?.env?.VITE_API_URL
-  if (envUrl) return String(envUrl).replace(/\/+$/, '')
+  if (envUrl) {
+    return String(envUrl)
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/\/api\/v1$/, '')
+  }
   const host = getBackendHost()
   if (host === 'localhost' || host === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
     return `http://${host}:4000`
