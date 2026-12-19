@@ -49,11 +49,15 @@ export interface InitiatePaymentResult {
 export class MoncashService {
   private readonly logger = new Logger(MoncashService.name);
 
-  // Environnement basé sur MONCASH_MODE ou NODE_ENV
-  private readonly isProduction =
-    (process.env.MONCASH_MODE || '').toLowerCase() === 'production' ||
-    ((process.env.MONCASH_MODE || '').toLowerCase() !== 'sandbox' &&
-      process.env.NODE_ENV === 'production');
+  // Environnement basé sur MONCASH_MODE, MONCASH_ENV, ou NODE_ENV
+  private readonly isProduction = (() => {
+    const explicitMode = (process.env.MONCASH_MODE || process.env.MONCASH_ENV || '').toLowerCase();
+    if (explicitMode === 'production') return true;
+    if (explicitMode === 'sandbox') return false;
+    // Si le clientId sandbox Digicel est utilisé sans mode explicite, rester en sandbox
+    if (process.env.MONCASH_CLIENT_ID === '2b689e2271e4f5911c431023b26eebd6') return false;
+    return process.env.NODE_ENV === 'production';
+  })();
 
   get mode(): 'production' | 'sandbox' {
     return this.isProduction ? 'production' : 'sandbox';

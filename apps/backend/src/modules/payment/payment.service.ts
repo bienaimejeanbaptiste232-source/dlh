@@ -49,15 +49,20 @@ export class PaymentService {
    * - L'orderId envoyé à MonCash = UUID interne de la commande
    */
   async initiatePayment(userId: string, dto: InitiatePaymentDto) {
-    let order = await this.orderRepo.findOne({
-      where: { id: dto.orderId },
-      relations: ['customer'],
-    });
+    let order: Order | null = null;
+    try {
+      order = await this.orderRepo.findOne({
+        where: { id: dto.orderId },
+        relations: ['customer'],
+      });
+    } catch (err: any) {
+      this.logger.warn(`[Payment] orderRepo.findOne skipped (${dto.orderId}): ${err?.message}`);
+    }
 
     let amount = dto.amount ?? 50;
 
     if (!order) {
-      this.logger.warn(`[Payment] Commande non trouvée dans SQLite locale (Supabase order) | orderId=${dto.orderId}`);
+      this.logger.warn(`[Payment] Commande non trouvée dans la BD locale (Supabase order) | orderId=${dto.orderId}`);
       try {
         const merchant = await this.dataSource.getRepository('merchants').findOne({ where: {} }).catch(() => null);
         const address = await this.dataSource.getRepository('addresses').findOne({ where: {} }).catch(() => null);
@@ -91,9 +96,14 @@ export class PaymentService {
     }
 
     // 2. Vérifier idempotence : pas de paiement déjà réussi
-    const existingPayment = await this.paymentRepo.findOne({
-      where: { orderId: dto.orderId },
-    });
+    let existingPayment: Payment | null = null;
+    try {
+      existingPayment = await this.paymentRepo.findOne({
+        where: { orderId: dto.orderId },
+      });
+    } catch (err: any) {
+      this.logger.warn(`[Payment] paymentRepo.findOne skipped (${dto.orderId}): ${err?.message}`);
+    }
 
     if (existingPayment?.status === PS.PAID) {
       throw new ConflictException('Cette commande a déjà été payée');
@@ -147,8 +157,14 @@ export class PaymentService {
    * Appelé APRÈS le retour de la page MonCash (callback).
    */
   async verifyAndConfirmPayment(userId: string, dto: VerifyPaymentDto) {
-    let order = await this.orderRepo.findOne({ where: { id: dto.orderId } });
-    let payment = await this.paymentRepo.findOne({ where: { orderId: dto.orderId } });
+    let order: Order | null = null;
+    let payment: Payment | null = null;
+    try {
+      order = await this.orderRepo.findOne({ where: { id: dto.orderId } });
+      payment = await this.paymentRepo.findOne({ where: { orderId: dto.orderId } });
+    } catch (err: any) {
+      this.logger.warn(`[Payment] DB lookup skipped in verify (${dto.orderId}): ${err?.message}`);
+    }
 
     // Si déjà confirmé, retourner directement (idempotence)
     if (payment?.status === PS.PAID) {
@@ -213,12 +229,16 @@ export class PaymentService {
         moncashResponse: moncashStatus,
       });
 
-      await this.paymentRepo.save(payment);
+      await this.paymentRepo.save(payment).catch((err) =>
+        this.logger.warn(`[Payment] paymentRepo.save skipped: ${err?.message}`),
+      );
 
       if (order) {
         order.paymentStatus = PS.PAID;
         order.status = OrderStatus.CONFIRMED;
-        await this.orderRepo.save(order);
+        await this.orderRepo.save(order).catch((err) =>
+          this.logger.warn(`[Payment] orderRepo.save skipped: ${err?.message}`),
+        );
       }
 
       // Sync Supabase orders table if configured
@@ -230,7 +250,9 @@ export class PaymentService {
         failReason: moncashStatus?.payment?.message,
         failedAt: new Date().toISOString(),
       });
-      await this.paymentRepo.save(payment);
+      await this.paymentRepo.save(payment).catch((err) =>
+        this.logger.warn(`[Payment] paymentRepo.save (failed) skipped: ${err?.message}`),
+      );
     }
 
     // Audit
@@ -259,7 +281,10 @@ export class PaymentService {
 
   private async syncSupabaseOrderPaid(orderId: string): Promise<void> {
     const supabaseUrl = process.env.SUPABASE_URL;
-    const supabaseKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY;
+    const supabaseKey =
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_SERVICE_KEY ||
+      process.env.SUPABASE_ANON_KEY;
     if (!supabaseUrl || !supabaseKey) return;
     try {
       await fetch(`${supabaseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`, {

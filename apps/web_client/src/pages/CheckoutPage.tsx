@@ -135,6 +135,10 @@ export default function CheckoutPage({
     const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('dh_token') : null) || 'sb-token-217712d7-1f9a-49cc-b1b4-50b163fa22a6'
 
     setLoading(true); setError(null)
+    // Ouvri onglet MonCash la senkronize nan moman klik la pou navigatè a pa bloke l
+    const moncashPopup = payMethod === 'moncash' && typeof window !== 'undefined'
+      ? window.open('about:blank', '_blank')
+      : null
 
     const currentItems = [...items]
     const currentSubtotal = subtotal
@@ -204,9 +208,16 @@ export default function CheckoutPage({
     if (redirectUrl) {
       setMoncashUrl(redirectUrl)
       setOrderId(createdId)
-      window.open(redirectUrl, '_blank', 'noopener,noreferrer')
+      if (moncashPopup && !moncashPopup.closed) {
+        moncashPopup.location.href = redirectUrl
+      } else {
+        window.open(redirectUrl, '_blank', 'noopener,noreferrer')
+      }
       setStep('moncash_verify')
     } else {
+      if (moncashPopup && !moncashPopup.closed) {
+        moncashPopup.close()
+      }
       setOrderId(createdId)
       setMoncashUrl(null)
       setVerifyError(payRes?.message || 'Pa ka louvri paj MonCash la kounye a. Ou ka re-eseye oswa peye kach.')
