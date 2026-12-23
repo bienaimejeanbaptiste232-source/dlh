@@ -198,18 +198,46 @@ export async function validateCustomerLocation(locationText: string): Promise<{
   const { areas, pricing: pricingMap } = await getClientCoverage();
   const clean = normalizeText(locationText);
 
-  // Look for matching zone using normalized text
-  let matchedArea = areas.find(a => {
-    const aNorm = normalizeText(a.name);
-    const krNorm = normalizeText(a.nameKr || '');
-    const codeNorm = normalizeText(a.code || '');
-    return (
-      aNorm.includes(clean) ||
-      clean.includes(aNorm) ||
-      (krNorm && (krNorm.includes(clean) || clean.includes(krNorm))) ||
-      (codeNorm && clean.includes(codeNorm))
-    );
-  });
+  // Prioritize exact match and most specific area type (ZONE > COMMUNAL_SECTION > COMMUNE > ARRONDISSEMENT > DEPARTMENT)
+  const TYPE_PRIORITY: Record<ServiceArea['type'], number> = {
+    ZONE: 5,
+    COMMUNAL_SECTION: 4,
+    COMMUNE: 3,
+    ARRONDISSEMENT: 2,
+    DEPARTMENT: 1,
+  };
+
+  const candidates = areas
+    .map(a => {
+      const aNorm = normalizeText(a.name);
+      const krNorm = normalizeText(a.nameKr || '');
+      const codeNorm = normalizeText(a.code || '');
+      let score = 0;
+
+      if (aNorm === clean || (krNorm && krNorm === clean) || (codeNorm && codeNorm === clean)) {
+        score = 1000;
+      } else if (aNorm && clean.includes(aNorm)) {
+        score = 100 + aNorm.length;
+      } else if (krNorm && clean.includes(krNorm)) {
+        score = 100 + krNorm.length;
+      } else if (aNorm && aNorm.includes(clean) && clean.length >= 3) {
+        score = 50 + clean.length;
+      } else if (krNorm && krNorm.includes(clean) && clean.length >= 3) {
+        score = 50 + clean.length;
+      } else if (codeNorm && clean.includes(codeNorm)) {
+        score = 80;
+      }
+
+      if (score === 0) return null;
+      return {
+        area: a,
+        score: score + TYPE_PRIORITY[a.type] * 200,
+      };
+    })
+    .filter((item): item is { area: ServiceArea; score: number } => item !== null)
+    .sort((a, b) => b.score - a.score);
+
+  let matchedArea = candidates[0]?.area;
 
   // Default to Centre-Ville Okap if generic "Cap-Haïtien", "Okap", "Tout Zòn", "Sant Vil"
   if (!matchedArea && (clean.includes('cap') || clean.includes('okap') || clean.includes('tout zon') || clean.includes('sant vil') || clean.includes('centre ville'))) {

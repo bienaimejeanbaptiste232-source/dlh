@@ -135,6 +135,7 @@ export default function CheckoutPage({
   const uniqueRestaurantId = items[0]?.restaurantId || '0bdb1352-ac29-4b2b-8cc5-89091bee384a'
 
   const handlePlaceOrder = async () => {
+    if (loading) return
     if (!address.trim()) { setError('Tanpri antre adrès livrezon ou.'); return }
 
     // Enforce hierarchical coverage & pricing validation
@@ -758,11 +759,14 @@ export default function CheckoutPage({
             className="btn-place-order"
             onClick={handlePlaceOrder}
             disabled={loading}>
-            {loading
-              ? <><div className="spinner" /><span>Chajman...</span></>
-              : payMethod === 'moncash'
-                ? <>Pase Kòmand — MonCash</>
-                : <>Pase Kòmand — Cash</>}
+            <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              {loading && <span className="spinner" />}
+              <span>
+                {loading
+                  ? (payMethod === 'moncash' ? 'N ap konekte ak MonCash (ka pran ~30s)...' : 'Chajman...')
+                  : (payMethod === 'moncash' ? 'Pase Kòmand — MonCash' : 'Pase Kòmand — Cash')}
+              </span>
+            </span>
           </button>
         </div>
       </div>

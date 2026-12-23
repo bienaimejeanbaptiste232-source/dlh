@@ -41,6 +41,8 @@ export default function CoveragePage() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedDeptId, setSelectedDeptId] = useState<string>('dept-nord');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
   const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
     'dept-nord': true,
     'arr-cap-haitien': true,
@@ -124,30 +126,42 @@ export default function CoveragePage() {
     setExpandedNodes(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
-  // Toggle area activation with parent rule enforcement
+  // Toggle area activation with automatic parent activation when enabling a child zone
   const handleToggleActive = async (area: ServiceArea) => {
     setActionLoading(area.id);
     const newActive = !area.isActive;
 
-    // Check if activating a child whose parent is inactive
-    if (newActive && area.parentId) {
-      const parent = areas.find(a => a.id === area.parentId);
-      if (parent && !parent.isActive) {
-        showToast(
-          `⚠️ Atansyon: Zòn "${area.name}" make aktif, men li pap disponib pou kliyan paske paran li "${parent.name}" inaktif!`,
-          'warning'
-        );
-      }
-    }
-
     try {
-      const { success, updatedAreas } = await toggleAreaActive(area.id, newActive, areas);
+      let areasToSave = areas;
+      const activatedParents: string[] = [];
+
+      if (newActive) {
+        const ancestors = getAreaAncestors(area, areas);
+        const inactiveAncestorIds = new Set(ancestors.filter(a => !a.isActive).map(a => a.id));
+        if (inactiveAncestorIds.size > 0) {
+          areasToSave = areas.map(a =>
+            inactiveAncestorIds.has(a.id)
+              ? { ...a, isActive: true, updatedAt: new Date().toISOString() }
+              : a
+          );
+          ancestors.filter(a => !a.isActive).forEach(a => activatedParents.push(a.name));
+        }
+      }
+
+      const { success, updatedAreas } = await toggleAreaActive(area.id, newActive, areasToSave);
       if (success) {
         setAreas(updatedAreas);
-        showToast(
-          `Estati ${area.name} mete ajou (${newActive ? 'Aktive' : 'Dezaktive'}).`,
-          'success'
-        );
+        if (activatedParents.length > 0) {
+          showToast(
+            `Zòn "${area.name}" aktive ansanm ak paran li yo (${activatedParents.join(' → ')}) pou kliyan ka itilize l imedyatman.`,
+            'success'
+          );
+        } else {
+          showToast(
+            `Estati "${area.name}" mete ajou (${newActive ? 'Aktive' : 'Dezaktive'}).`,
+            'success'
+          );
+        }
       } else {
         showToast('Erè pandan anrejistreman estati a.', 'error');
       }
@@ -672,6 +686,105 @@ export default function CoveragePage() {
             </div>
           </div>
         )}
+
+        {/* Quick Zone Search & 1-Click Activation Bar */}
+        <div
+          style={{
+            background: '#FFFFFF',
+            borderRadius: 14,
+            border: '1px solid #E2E8F0',
+            padding: 16,
+            marginBottom: 20,
+            boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: '#1E293B' }}>
+              Kontwòl Rapid Zòn Yo (Aktive / Dezaktive nan 1 klik)
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Chèche yon zòn oswa komin..."
+                style={{
+                  padding: '7px 12px',
+                  borderRadius: 8,
+                  border: '1px solid #CBD5E1',
+                  fontSize: 13,
+                  minWidth: 220,
+                }}
+              />
+              {(['ALL', 'ACTIVE', 'INACTIVE'] as const).map(f => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setStatusFilter(f)}
+                  className={`btn btn-sm ${statusFilter === f ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ fontSize: 12, fontWeight: 700 }}
+                >
+                  {f === 'ALL' ? 'Tout' : f === 'ACTIVE' ? 'Aktif' : 'Inaktif'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 }}>
+            {areas
+              .filter(a => a.type === 'ZONE' || (searchQuery.trim().length > 0 && a.type !== 'DEPARTMENT'))
+              .filter(a => {
+                const q = searchQuery.trim().toLowerCase();
+                if (q) {
+                  const match =
+                    a.name.toLowerCase().includes(q) ||
+                    (a.nameKr || '').toLowerCase().includes(q) ||
+                    (a.code || '').toLowerCase().includes(q);
+                  if (!match) return false;
+                }
+                const eff = isAreaEffectivelyActive(a, areas).isAvailable;
+                if (statusFilter === 'ACTIVE') return eff;
+                if (statusFilter === 'INACTIVE') return !eff;
+                return true;
+              })
+              .map(zone => {
+                const eff = isAreaEffectivelyActive(zone, areas);
+                return (
+                  <div
+                    key={zone.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      border: `1px solid ${eff.isAvailable ? '#A7F3D0' : '#E2E8F0'}`,
+                      background: eff.isAvailable ? '#F0FDF4' : '#F8FAFC',
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {zone.name}
+                      </div>
+                      <div style={{ fontSize: 11, color: eff.isAvailable ? '#047857' : '#64748B', fontWeight: 600 }}>
+                        {eff.isAvailable ? '● Aktif pou kliyan' : '○ Dezaktive'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={actionLoading === zone.id}
+                      onClick={() => handleToggleActive(zone)}
+                      className={`btn btn-sm ${eff.isAvailable ? 'btn-secondary' : 'btn-primary'}`}
+                      style={{ fontSize: 11, fontWeight: 800, flexShrink: 0 }}
+                    >
+                      {actionLoading === zone.id ? '...' : eff.isAvailable ? 'Dezaktive' : 'Aktive'}
+                    </button>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
 
         {/* Main Hierarchical Tree View */}
         <div
