@@ -43,6 +43,7 @@ export default function CoveragePage() {
   const [selectedDeptId, setSelectedDeptId] = useState<string>('dept-nord');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const [typeFilter, setTypeFilter] = useState<'ZONE_COMMUNE' | 'ALL' | 'ZONE' | 'COMMUNE' | 'ARRONDISSEMENT' | 'DEPARTMENT'>('ZONE_COMMUNE');
   const [expandedNodes, setExpandedNodes] = useState<Record<string, boolean>>({
     'dept-nord': true,
     'arr-cap-haitien': true,
@@ -727,12 +728,36 @@ export default function CoveragePage() {
                   {f === 'ALL' ? 'Tout' : f === 'ACTIVE' ? 'Aktif' : 'Inaktif'}
                 </button>
               ))}
+              <select
+                value={typeFilter}
+                onChange={e => setTypeFilter(e.target.value as any)}
+                style={{
+                  padding: '6px 10px',
+                  borderRadius: 8,
+                  border: '1px solid #CBD5E1',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  background: '#FFFFFF',
+                  color: '#1E293B',
+                }}
+              >
+                <option value="ZONE_COMMUNE">Zòn &amp; Komin</option>
+                <option value="ALL">Tout Nivo Yo</option>
+                <option value="ZONE">Zòn Sèlman</option>
+                <option value="COMMUNE">Komin Sèlman</option>
+                <option value="ARRONDISSEMENT">Awondisman Sèlman</option>
+                <option value="DEPARTMENT">Depatman Sèlman</option>
+              </select>
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 10, maxHeight: 340, overflowY: 'auto', paddingRight: 4 }}>
             {areas
-              .filter(a => a.type === 'ZONE' || (searchQuery.trim().length > 0 && a.type !== 'DEPARTMENT'))
+              .filter(a => {
+                if (searchQuery.trim().length > 0 || typeFilter === 'ALL') return true;
+                if (typeFilter === 'ZONE_COMMUNE') return a.type === 'ZONE' || a.type === 'COMMUNE';
+                return a.type === typeFilter;
+              })
               .filter(a => {
                 const q = searchQuery.trim().toLowerCase();
                 if (q) {
