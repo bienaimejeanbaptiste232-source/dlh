@@ -94,9 +94,11 @@ const EXACT_MATCH_HREFS = new Set([
 interface SidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
+export default function Sidebar({ isOpen = false, onClose, collapsed = false, onToggleCollapse }: SidebarProps) {
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
@@ -129,23 +131,51 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   };
 
   return (
-    <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
-      <div className="sidebar-logo" style={{ justifyContent: 'space-between' }}>
+    <aside className={`sidebar ${isOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
+      <div className="sidebar-logo" style={{ justifyContent: collapsed ? 'center' : 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img
             src="/logo.png"
             alt="Delivery Lakay"
-            style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: 6, background: '#FFFFFF', padding: '1px 2px' }}
+            style={{ width: 32, height: 32, objectFit: 'contain', borderRadius: 6, background: '#FFFFFF', padding: '1px 2px', flexShrink: 0 }}
           />
-          <div className="sidebar-logo-text">
-            <h1>Delivery Lakay</h1>
-            <span style={{ color: isDispatcher ? '#4F46E5' : 'var(--text-muted)' }}>
-              {isDispatcher ? 'DISPATCH CONSOLE' : 'ADMIN CONSOLE'}
-            </span>
-          </div>
+          {!collapsed && (
+            <div className="sidebar-logo-text">
+              <h1>Delivery Lakay</h1>
+              <span style={{ color: isDispatcher ? '#4F46E5' : 'var(--text-muted)' }}>
+                {isDispatcher ? 'DISPATCH CONSOLE' : 'ADMIN CONSOLE'}
+              </span>
+            </div>
+          )}
         </div>
 
-        {onClose && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          {onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              className="sidebar-collapse-btn"
+              title={collapsed ? 'Ouvri meni an' : 'Pliye meni an'}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 28,
+                height: 28,
+                borderRadius: 7,
+                background: 'var(--surface-3)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-secondary)',
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              {collapsed ? '»' : '«'}
+            </button>
+          )}
+
+          {onClose && (
           <button
             onClick={onClose}
             className="sidebar-close-btn"
@@ -166,12 +196,13 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             <IconX size={16} />
           </button>
         )}
+        </div>
       </div>
 
       <nav className="sidebar-nav">
         {navSections.map((section) => (
           <div key={section.section}>
-            <div className="nav-section-label">{section.section}</div>
+            {!collapsed && <div className="nav-section-label">{section.section}</div>}
             {section.items.map((item) => {
               const isActive =
                 pathname === item.href ||
@@ -182,13 +213,15 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                   key={item.href}
                   href={item.href}
                   onClick={() => onClose?.()}
+                  title={item.label}
                   className={`nav-item ${isActive ? 'active' : ''}`}
+                  style={collapsed ? { justifyContent: 'center', padding: '10px 8px' } : undefined}
                 >
                   <span className="nav-item-icon">
                     <Icon size={18} color={isActive ? '#4F46E5' : '#475569'} />
                   </span>
-                  <span>{item.label}</span>
-                  {(item as any).badge && (
+                  {!collapsed && <span>{item.label}</span>}
+                  {!collapsed && (item as any).badge && (
                     <span
                       className="nav-badge"
                       style={{
@@ -228,10 +261,12 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               }}
             />
           </div>
-          <div className="sidebar-user-info">
-            <div className="name">{user?.firstName} {user?.lastName}</div>
-            <div className="role">{(user?.role && roleLabel[user.role]) || user?.role || 'Admin'}</div>
-          </div>
+          {!collapsed && (
+            <div className="sidebar-user-info">
+              <div className="name">{user?.firstName} {user?.lastName}</div>
+              <div className="role">{(user?.role && roleLabel[user.role]) || user?.role || 'Admin'}</div>
+            </div>
+          )}
           <button
             onClick={handleLogout}
             title="DÃ©connexion"

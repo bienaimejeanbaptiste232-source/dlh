@@ -321,6 +321,21 @@ input, select, textarea { font-family: inherit; }
 }
 
 /* â”€â”€ Main Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+.sidebar.collapsed {
+  width: 68px;
+}
+
+.admin-shell.sidebar-is-collapsed .main-content {
+  margin-left: 68px;
+  width: calc(100% - 68px);
+}
+
+@media (max-width: 1024px) {
+  .sidebar-collapse-btn {
+    display: none !important;
+  }
+}
+
 .main-content {
   flex: 1;
   margin-left: var(--sidebar-width);
@@ -1017,7 +1032,22 @@ tbody td {
 
 /* â”€â”€ Responsive Breakpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @media (max-width: 1024px) {
-  .main-content {
+  .sidebar.collapsed {
+  width: 68px;
+}
+
+.admin-shell.sidebar-is-collapsed .main-content {
+  margin-left: 68px;
+  width: calc(100% - 68px);
+}
+
+@media (max-width: 1024px) {
+  .sidebar-collapse-btn {
+    display: none !important;
+  }
+}
+
+.main-content {
     margin-left: 0 !important;
     width: 100% !important;
   }
@@ -1045,7 +1075,22 @@ tbody td {
     box-shadow: 0 0 50px rgba(15, 23, 42, 0.25) !important;
   }
 
-  .main-content {
+  .sidebar.collapsed {
+  width: 68px;
+}
+
+.admin-shell.sidebar-is-collapsed .main-content {
+  margin-left: 68px;
+  width: calc(100% - 68px);
+}
+
+@media (max-width: 1024px) {
+  .sidebar-collapse-btn {
+    display: none !important;
+  }
+}
+
+.main-content {
     margin-left: 0 !important;
     width: 100% !important;
     min-width: 0 !important;

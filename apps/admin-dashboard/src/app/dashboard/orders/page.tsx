@@ -670,28 +670,28 @@ export default function OrdersPage() {
                   <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ background: 'var(--surface-3)', borderBottom: '1px solid var(--border-subtle)' }}>
-                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 6px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           COMMANDE
                         </th>
-                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 6px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           CLIENT
                         </th>
-                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 6px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           MARCHAND
                         </th>
-                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 6px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           LIVREUR
                         </th>
-                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 6px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           PAIEMENT
                         </th>
-                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'right' }}>
+                        <th style={{ padding: '10px 6px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'right' }}>
                           MONTANT
                         </th>
-                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'center' }}>
+                        <th style={{ padding: '10px 6px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'center' }}>
                           STATUT
                         </th>
-                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'right' }}>
+                        <th style={{ padding: '10px 6px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'right' }}>
                           ACTIONS
                         </th>
                       </tr>
@@ -732,7 +732,7 @@ export default function OrdersPage() {
                             onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.02)')}
                             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                           >
-                            <td style={{ padding: '10px 10px' }}>
+                            <td style={{ padding: '10px 6px' }}>
                               <button
                                 onClick={() => setSelectedOrder(order)}
                                 style={{
@@ -754,7 +754,7 @@ export default function OrdersPage() {
                               </div>
                             </td>
 
-                            <td style={{ padding: '10px 10px' }}>
+                            <td style={{ padding: '10px 6px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                                 <div
                                   style={{

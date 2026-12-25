@@ -11,6 +11,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('dlh_admin_sidebar_collapsed') === '1') {
+        setSidebarCollapsed(true);
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('dlh_admin_sidebar_collapsed', next ? '1' : '0');
+      } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!loading && !user) {
@@ -79,7 +98,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     : 'A';
 
   return (
-    <div className="admin-shell">
+    <div className={`admin-shell ${sidebarCollapsed ? 'sidebar-is-collapsed' : ''}`}>
       {/* Mobile Backdrop */}
       {sidebarOpen && (
         <div
@@ -88,8 +107,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         />
       )}
 
-      {/* Sidebar with mobile toggle props */}
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      {/* Sidebar with mobile + desktop collapse toggle props */}
+      <Sidebar
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={toggleSidebarCollapsed}
+      />
 
       <main className="main-content">
         {/* Sleek Mobile Header (Only visible on <= 1024px) */}
