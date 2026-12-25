@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState, useEffect } from 'react';
 import {
   getDispatchers,
@@ -38,7 +38,7 @@ export default function DispatchersManagementPage() {
       const list = await getDispatchers();
       setDispatchers(list);
     } catch (err: any) {
-      console.error('ErÃ¨ chajman dispatchers:', err);
+      console.error('Erè chajman dispatchers:', err);
     } finally {
       setLoading(false);
     }
@@ -55,7 +55,7 @@ export default function DispatchersManagementPage() {
         phone,
         password,
       });
-      setSuccessMsg(`âœ… Kont dispatch pou "${created.fullName}" kreye avÃ¨k siksÃ¨!`);
+      setSuccessMsg(`✅ Kont dispatch pou "${created.fullName}" kreye avèk siksè!`);
       setFullName('');
       setUsername('');
       setPhone('+509');
@@ -63,7 +63,7 @@ export default function DispatchersManagementPage() {
       setModalOpen(false);
       await loadList();
     } catch (err: any) {
-      setErrorMsg(err.message || 'ErÃ¨ pandan kreyasyon kont dispatch la.');
+      setErrorMsg(err.message || 'Erè pandan kreyasyon kont dispatch la.');
     } finally {
       setSaving(false);
     }
@@ -74,7 +74,7 @@ export default function DispatchersManagementPage() {
       await updateDispatcher(dispatcher.id, { isActive: !dispatcher.isActive });
       await loadList();
     } catch (err: any) {
-      alert(`ErÃ¨: ${err.message}`);
+      alert(`Erè: ${err.message}`);
     }
   }
 
@@ -84,19 +84,19 @@ export default function DispatchersManagementPage() {
     setUpdatingPass(true);
     try {
       await updateDispatcher(editPassModalOpen.id, { password: newPassword.trim() });
-      setSuccessMsg(`âœ… Nouvo modpas anrejistre pou ${editPassModalOpen.fullName}.`);
+      setSuccessMsg(`✅ Nouvo modpas anrejistre pou ${editPassModalOpen.fullName}.`);
       setEditPassModalOpen(null);
       setNewPassword('');
       await loadList();
     } catch (err: any) {
-      alert(`ErÃ¨: ${err.message}`);
+      alert(`Erè: ${err.message}`);
     } finally {
       setUpdatingPass(false);
     }
   }
 
   async function handleDelete(dispatcher: DispatcherAccount) {
-    if (!window.confirm(`Ãˆske ou sÃ¨ten ou vle efase kont dispatch "${dispatcher.fullName}" (${dispatcher.username})?`)) {
+    if (!window.confirm(`Èske ou sèten ou vle efase kont dispatch "${dispatcher.fullName}" (${dispatcher.username})?`)) {
       return;
     }
     try {
@@ -104,7 +104,7 @@ export default function DispatchersManagementPage() {
       await loadList();
       setSuccessMsg(`Kont "${dispatcher.fullName}" efase.`);
     } catch (err: any) {
-      alert(`ErÃ¨ pandan sipresyon: ${err.message}`);
+      alert(`Erè pandan sipresyon: ${err.message}`);
     }
   }
 
@@ -113,17 +113,17 @@ export default function DispatchersManagementPage() {
 
   return (
     <div className="dashboard-content" style={{ maxWidth: 1140, margin: '0 auto', padding: '24px 20px 60px' }}>
-      {/* â”€â”€ Top Header â”€â”€ */}
+      {/* ── Top Header ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 28 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-            <span style={{ fontSize: '1.75rem' }}>ðŸŽ§</span>
+            <span style={{ fontSize: '1.75rem' }}>🎧</span>
             <h1 style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.4px' }}>
-              Ekip Dispatch (OpÃ©rateurs & Gestionnaires)
+              Ekip Dispatch (Opérateurs & Gestionnaires)
             </h1>
           </div>
           <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-            Kreye epi jere kont itilizatÃ¨ limite ki responsab asiyasyon kÃ²mand sou teren an.
+            Kreye epi jere kont itilizatè limite ki responsab asiyasyon kòmand sou teren an.
           </p>
         </div>
 
@@ -147,12 +147,12 @@ export default function DispatchersManagementPage() {
             gap: 8,
           }}
         >
-          <span>âž•</span>
+          <span>➕</span>
           <span>Kreye Nouvo Dispatcher</span>
         </button>
       </div>
 
-      {/* â”€â”€ Stat Cards â”€â”€ */}
+      {/* ── Stat Cards ── */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
@@ -161,7 +161,7 @@ export default function DispatchersManagementPage() {
       }}>
         <div style={{ background: 'var(--card-bg, #FFFFFF)', border: '1px solid var(--border)', borderRadius: 16, padding: '18px 20px' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-            Total OperatÃ¨ Dispatch
+            Total Operatè Dispatch
           </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: 4 }}>
             {dispatchers.length}
@@ -170,7 +170,7 @@ export default function DispatchersManagementPage() {
 
         <div style={{ background: 'var(--card-bg, #FFFFFF)', border: '1px solid var(--border)', borderRadius: 16, padding: '18px 20px' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#16A34A' }}>
-            OperatÃ¨ Aktif
+            Operatè Aktif
           </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#16A34A', marginTop: 4 }}>
             {activeCount}
@@ -179,7 +179,7 @@ export default function DispatchersManagementPage() {
 
         <div style={{ background: 'var(--card-bg, #FFFFFF)', border: '1px solid var(--border)', borderRadius: 16, padding: '18px 20px' }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-            OperatÃ¨ Inaktif
+            Operatè Inaktif
           </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text-muted)', marginTop: 4 }}>
             {inactiveCount}
@@ -187,7 +187,7 @@ export default function DispatchersManagementPage() {
         </div>
       </div>
 
-      {/* â”€â”€ Alerts â”€â”€ */}
+      {/* ── Alerts ── */}
       {successMsg && (
         <div style={{
           background: '#F0FDF4',
@@ -207,12 +207,12 @@ export default function DispatchersManagementPage() {
             onClick={() => setSuccessMsg('')}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#166534', fontWeight: 800 }}
           >
-            âœ•
+            ✕
           </button>
         </div>
       )}
 
-      {/* â”€â”€ Dispatchers List / Table â”€â”€ */}
+      {/* ── Dispatchers List / Table ── */}
       <div style={{
         background: 'var(--card-bg, #FFFFFF)',
         border: '1px solid var(--border)',
@@ -229,7 +229,7 @@ export default function DispatchersManagementPage() {
           alignItems: 'center',
         }}>
           <h2 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-            Lis OperatÃ¨ ki gen AksÃ¨ Dispatch
+            Lis Operatè ki gen Aksè Dispatch
           </h2>
           <button
             onClick={loadList}
@@ -257,12 +257,12 @@ export default function DispatchersManagementPage() {
           </div>
         ) : dispatchers.length === 0 ? (
           <div style={{ padding: '60px 20px', textAlign: 'center' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: 10 }}>ðŸŽ§</div>
+            <div style={{ fontSize: '2.5rem', marginBottom: 10 }}>🎧</div>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 6px' }}>
-              Pa gen okenn kont dispatch ki kreye ankÃ²
+              Pa gen okenn kont dispatch ki kreye ankò
             </h3>
             <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', maxWidth: 440, margin: '0 auto 20px' }}>
-              Klike sou bouton ki anba a pou kreye premye operatÃ¨ ki pral jere asiyasyon kÃ²mand yo.
+              Klike sou bouton ki anba a pou kreye premye operatè ki pral jere asiyasyon kòmand yo.
             </p>
             <button
               onClick={() => setModalOpen(true)}
@@ -277,7 +277,7 @@ export default function DispatchersManagementPage() {
                 cursor: 'pointer',
               }}
             >
-              âž• Kreye Premye Dispatcher a
+              ➕ Kreye Premye Dispatcher a
             </button>
           </div>
         ) : (
@@ -285,10 +285,10 @@ export default function DispatchersManagementPage() {
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
               <thead>
                 <tr style={{ background: 'var(--surface-subtle, #F8FAFC)', borderBottom: '1px solid var(--border)' }}>
-                  <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>OperatÃ¨</th>
-                  <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>Non ItilizatÃ¨ (Username)</th>
-                  <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>TelefÃ²n</th>
-                  <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>WÃ²l & AksÃ¨</th>
+                  <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>Operatè</th>
+                  <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>Non Itilizatè (Username)</th>
+                  <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>Telefòn</th>
+                  <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>Wòl & Aksè</th>
                   <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)' }}>Eta</th>
                   <th style={{ padding: '14px 18px', fontWeight: 800, color: 'var(--text-secondary)', textAlign: 'right' }}>Aksyon</th>
                 </tr>
@@ -335,7 +335,7 @@ export default function DispatchersManagementPage() {
                     </td>
 
                     <td style={{ padding: '14px 18px', color: 'var(--text-secondary)' }}>
-                      {d.phone || 'â€”'}
+                      {d.phone || '—'}
                     </td>
 
                     <td style={{ padding: '14px 18px' }}>
@@ -392,7 +392,7 @@ export default function DispatchersManagementPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          ðŸ”‘ Modpas
+                          🔑 Modpas
                         </button>
 
                         <button
@@ -408,7 +408,7 @@ export default function DispatchersManagementPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          ðŸ—‘ï¸
+                          🗑️
                         </button>
                       </div>
                     </td>
@@ -420,7 +420,7 @@ export default function DispatchersManagementPage() {
         )}
       </div>
 
-      {/* â”€â”€ Information Card on Dispatch Permissions â”€â”€ */}
+      {/* ── Information Card on Dispatch Permissions ── */}
       <div style={{
         background: 'var(--card-bg, #FFFFFF)',
         border: '1px solid var(--border)',
@@ -429,37 +429,37 @@ export default function DispatchersManagementPage() {
         boxShadow: 'var(--shadow-xs)',
       }}>
         <div style={{ fontWeight: 800, fontSize: '0.9375rem', color: 'var(--text-primary)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>ðŸ›¡ï¸</span>
-          <span>RÃ¨g & Limitasyon Sekirite Kont Dispatch yo</span>
+          <span>🛡️</span>
+          <span>Règ & Limitasyon Sekirite Kont Dispatch yo</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 12 }}>
           <div style={{ background: '#F0FDF4', padding: '14px 16px', borderRadius: 12, border: '1px solid #BBF7D0' }}>
             <div style={{ color: '#166534', fontWeight: 800, fontSize: '0.8125rem', marginBottom: 4 }}>
-              âœ… Sa yo ka fÃ¨ (Otorizasyon):
+              ✅ Sa yo ka fè (Otorizasyon):
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.8125rem', color: '#166534', lineHeight: 1.6 }}>
-              <li>Asiyen kÃ²mand bay livreur sou Centre Dispatch.</li>
+              <li>Asiyen kòmand bay livreur sou Centre Dispatch.</li>
               <li>Swiv pozisyon livreur yo sou Carte en direct.</li>
-              <li>WÃ¨ lis livreur ki disponib ak nimewo telefÃ²n yo.</li>
-              <li>Verifye estati kÃ²mand an kous yo.</li>
+              <li>Wè lis livreur ki disponib ak nimewo telefòn yo.</li>
+              <li>Verifye estati kòmand an kous yo.</li>
             </ul>
           </div>
 
           <div style={{ background: '#FEF2F2', padding: '14px 16px', borderRadius: 12, border: '1px solid #FECACA' }}>
             <div style={{ color: '#991B1B', fontWeight: 800, fontSize: '0.8125rem', marginBottom: 4 }}>
-              ðŸ”’ Sa yo PA ka fÃ¨ (Restriksyon):
+              🔒 Sa yo PA ka fè (Restriksyon):
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: '0.8125rem', color: '#991B1B', lineHeight: 1.6 }}>
-              <li>Pa gen aksÃ¨ sou Finans, Retraits, ni Payouts.</li>
-              <li>Pa gen aksÃ¨ sou chanje Tarification ni Pri km.</li>
-              <li>Pa gen aksÃ¨ sou chanje Modpas Admin prensipal la.</li>
-              <li>Pa gen aksÃ¨ sou jesyon machann ni konfigirasyon sistÃ¨m.</li>
+              <li>Pa gen aksè sou Finans, Retraits, ni Payouts.</li>
+              <li>Pa gen aksè sou chanje Tarification ni Pri km.</li>
+              <li>Pa gen aksè sou chanje Modpas Admin prensipal la.</li>
+              <li>Pa gen aksè sou jesyon machann ni konfigirasyon sistèm.</li>
             </ul>
           </div>
         </div>
       </div>
 
-      {/* â”€â”€ MODAL: KREYE YON NOUVO DISPATCHER â”€â”€ */}
+      {/* ── MODAL: KREYE YON NOUVO DISPATCHER ── */}
       {modalOpen && (
         <div style={{
           position: 'fixed',
@@ -483,26 +483,26 @@ export default function DispatchersManagementPage() {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>
-                âž• Nouvo OperatÃ¨ Dispatch
+                ➕ Nouvo Operatè Dispatch
               </h2>
               <button
                 onClick={() => setModalOpen(false)}
                 style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: 'var(--text-muted)' }}
               >
-                âœ•
+                ✕
               </button>
             </div>
 
             {errorMsg && (
               <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#B91C1C', padding: '10px 14px', borderRadius: 10, fontSize: '0.8125rem', fontWeight: 700, marginBottom: 16 }}>
-                âš ï¸ {errorMsg}
+                ⚠️ {errorMsg}
               </div>
             )}
 
             <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  Non KonplÃ¨ *
+                  Non Konplè *
                 </label>
                 <input
                   type="text"
@@ -516,7 +516,7 @@ export default function DispatchersManagementPage() {
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  Non ItilizatÃ¨ (Username pou l konekte) *
+                  Non Itilizatè (Username pou l konekte) *
                 </label>
                 <input
                   type="text"
@@ -533,7 +533,7 @@ export default function DispatchersManagementPage() {
 
               <div>
                 <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  Nimewo TelefÃ²n
+                  Nimewo Telefòn
                 </label>
                 <input
                   type="text"
@@ -550,7 +550,7 @@ export default function DispatchersManagementPage() {
                 </label>
                 <input
                   type="password"
-                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -597,7 +597,7 @@ export default function DispatchersManagementPage() {
         </div>
       )}
 
-      {/* â”€â”€ MODAL: CHANJE MODPAS DISPATCHER â”€â”€ */}
+      {/* ── MODAL: CHANJE MODPAS DISPATCHER ── */}
       {editPassModalOpen && (
         <div style={{
           position: 'fixed',

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../contexts/AuthContext';
@@ -36,7 +36,7 @@ export default function RootPage() {
         borderTopColor: '#4F46E5',
         animation: 'spin 0.8s linear infinite'
       }} />
-      <p style={{ marginTop: 16, color: '#64748B', fontSize: '0.95rem', fontWeight: 600 }}>Chargement de Delivery HaÃ¯ti Admin...</p>
+      <p style={{ marginTop: 16, color: '#64748B', fontSize: '0.95rem', fontWeight: 600 }}>Chargement de Delivery Haïti Admin...</p>
       <style jsx>{`
         @keyframes spin {
           to { transform: rotate(360deg); }

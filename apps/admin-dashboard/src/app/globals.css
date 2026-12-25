@@ -1,16 +1,16 @@
 /* =============================================
-   DELIVERY HAITI â€“ Admin Dashboard
+   DELIVERY HAITI – Admin Dashboard
    Design System & Global Styles (Light Web Client Theme)
    ============================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@600;700;800;900&display=swap');
 
-/* â”€â”€ CSS Design Tokens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── CSS Design Tokens ─────────────────────── */
 :root {
   --font-inter: 'Inter', system-ui, -apple-system, sans-serif;
   --font-display: 'Outfit', 'Inter', system-ui, sans-serif;
 
-  /* Brand Colors (Indigo & Blue Pro â€” Stripe / Linear Theme) */
+  /* Brand Colors (Indigo & Blue Pro — Stripe / Linear Theme) */
   --crimson:        #4F46E5;
   --crimson-deep:   #4338CA;
   --orange:         #2563EB;
@@ -26,7 +26,7 @@
   --accent-600: #3B82F6;
   --gold-500:   #F59E0B;
 
-  /* Neutral Light Palette â€” Clean & High Contrast */
+  /* Neutral Light Palette — Clean & High Contrast */
   --gray-950: #0F172A;
   --gray-900: #1E293B;
   --gray-850: #334155;
@@ -51,7 +51,7 @@
   --info:    #3B82F6;
   --info-bg: rgba(59, 130, 246, 0.10);
 
-  /* Surfaces â€” Clean Slate Light */
+  /* Surfaces — Clean Slate Light */
   --surface-0: #F8FAFC;
   --surface-1: #FFFFFF;
   --surface-2: #FFFFFF;
@@ -99,7 +99,7 @@
   --transition-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* â”€â”€ Reset & Base â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Reset & Base ──────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -125,20 +125,20 @@ a { color: inherit; text-decoration: none; }
 button { cursor: pointer; font-family: inherit; border: none; background: none; }
 input, select, textarea { font-family: inherit; }
 
-/* â”€â”€ Scrollbar Styling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Scrollbar Styling ─────────────────────── */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
 
-/* â”€â”€ Admin Shell Layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Admin Shell Layout ────────────────────── */
 .admin-shell {
   display: flex;
   min-height: 100vh;
   background: var(--surface-0);
 }
 
-/* â”€â”€ Sidebar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Sidebar ───────────────────────────────── */
 .sidebar {
   width: var(--sidebar-width);
   background: #FFFFFF;
@@ -320,7 +320,7 @@ input, select, textarea { font-family: inherit; }
   font-weight: 600;
 }
 
-/* â”€â”€ Main Content â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Main Content ──────────────────────────── */
 .sidebar.collapsed {
   width: 68px;
 }
@@ -349,7 +349,7 @@ input, select, textarea { font-family: inherit; }
   overflow-x: hidden;
 }
 
-/* â”€â”€ Topbar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Topbar ────────────────────────────────── */
 .topbar {
   height: var(--topbar-height);
   background: rgba(255, 255, 255, 0.88);
@@ -417,7 +417,7 @@ input, select, textarea { font-family: inherit; }
   border: 2px solid #FFFFFF;
 }
 
-/* â”€â”€ Page Container â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Page Container ────────────────────────── */
 .page-container {
   flex: 1;
   padding: 20px 24px;
@@ -451,7 +451,7 @@ input, select, textarea { font-family: inherit; }
   padding: 10px 12px;
 }
 
-/* â”€â”€ Stats Grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Stats Grid ────────────────────────────── */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -549,7 +549,7 @@ input, select, textarea { font-family: inherit; }
 .stat-card-trend.up { background: var(--success-bg); color: #047857; }
 .stat-card-trend.down { background: var(--danger-bg); color: #B91C1C; }
 
-/* â”€â”€ Data Table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Data Table ────────────────────────────── */
 .data-table-wrapper {
   background: #FFFFFF;
   border: 1px solid var(--border-subtle);
@@ -648,7 +648,7 @@ tbody td {
   vertical-align: middle;
 }
 
-/* â”€â”€ Status Badges â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Status Badges ─────────────────────────── */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -690,7 +690,7 @@ tbody td {
   border: 1px solid rgba(59, 130, 246, 0.25);
 }
 
-/* â”€â”€ Buttons â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Buttons ───────────────────────────────── */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -743,7 +743,7 @@ tbody td {
   font-size: 12px;
 }
 
-/* â”€â”€ Cards & Panels â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Cards & Panels ────────────────────────── */
 .card {
   background: #FFFFFF;
   border: 1px solid var(--border-subtle);
@@ -766,7 +766,7 @@ tbody td {
   color: var(--text-primary);
 }
 
-/* â”€â”€ Progress Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Progress Bar ──────────────────────────── */
 .progress-bar {
   width: 100%;
   height: 7px;
@@ -781,7 +781,7 @@ tbody td {
   transition: width 0.4s ease;
 }
 
-/* â”€â”€ Login Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Login Page ────────────────────────────── */
 .login-page {
   min-height: 100vh;
   display: flex;
@@ -905,7 +905,7 @@ tbody td {
   margin-bottom: 16px;
 }
 
-/* â”€â”€ Animations â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Animations ────────────────────────────── */
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(20px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -933,7 +933,7 @@ tbody td {
   animation: spin 0.8s linear infinite;
 }
 
-/* â”€â”€ Live Status Indicator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Live Status Indicator ─────────────────── */
 .live-dot {
   display: inline-block;
   width: 8px;
@@ -952,7 +952,7 @@ tbody td {
   animation: pulse-ring 1.5s ease-out infinite;
 }
 
-/* â”€â”€ Driver Avatar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Driver Avatar ─────────────────────────── */
 .driver-avatar {
   width: 36px;
   height: 36px;
@@ -966,7 +966,7 @@ tbody td {
   color: white;
 }
 
-/* â”€â”€ Order Number â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Order Number ──────────────────────────── */
 .order-number {
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
@@ -974,7 +974,7 @@ tbody td {
   font-weight: 700;
 }
 
-/* â”€â”€ Revenue Chart Area â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Revenue Chart Area ────────────────────── */
 .chart-wrapper {
   height: 200px;
   display: flex;
@@ -1009,7 +1009,7 @@ tbody td {
   font-weight: 600;
 }
 
-/* â”€â”€ Mobile Topbar & Backdrop â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Mobile Topbar & Backdrop ──────────────── */
 .mobile-topbar {
   display: none;
   background: #FFFFFF;
@@ -1030,7 +1030,7 @@ tbody td {
   animation: fadeIn 0.2s ease-out;
 }
 
-/* â”€â”€ Responsive Breakpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Responsive Breakpoints ────────────────── */
 @media (max-width: 1024px) {
   .sidebar.collapsed {
   width: 68px;
@@ -1160,7 +1160,7 @@ tbody td {
   }
 }
 
-/* â”€â”€ Mobile Card Feed & Desktop Table Dual Mode â”€â”€ */
+/* ── Mobile Card Feed & Desktop Table Dual Mode ── */
 .desktop-table-view {
   display: block;
 }
@@ -1199,19 +1199,19 @@ tbody td {
   }
 }
 
-/* â”€â”€ Leaflet Clean Map Styling â”€â”€â”€â”€â”€â”€â”€ */
+/* ── Leaflet Clean Map Styling ─────── */
 .leaflet-container {
   background: #F1F5F9 !important;
   font-family: inherit;
 }
 
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ══════════════════════════════════════════════════════════════════════════
    HIGH-END LUXURY FINTECH & ENTERPRISE ADMIN DESIGN SYSTEM ("EXPENSIVE" TIER)
    Inspired by Stripe Dashboard, Mercury Bank & Linear App
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ══════════════════════════════════════════════════════════════════════════ */
 
-/* â”€â”€ Rich Background & Crisp Typography â”€â”€ */
+/* ── Rich Background & Crisp Typography ── */
 body {
   background: #F8FAFD !important;
   color: #0F172A !important;
@@ -1221,7 +1221,7 @@ body {
   background: #F8FAFD !important;
 }
 
-/* â”€â”€ Expensive Elevated Sidebar â”€â”€ */
+/* ── Expensive Elevated Sidebar ── */
 .sidebar {
   background: #FFFFFF !important;
   border-right: 1px solid rgba(226, 232, 240, 0.8) !important;
@@ -1251,7 +1251,7 @@ body {
   box-shadow: inset 3px 0 0 #4F46E5;
 }
 
-/* â”€â”€ Luxury Topbar â”€â”€ */
+/* ── Luxury Topbar ── */
 .topbar {
   background: rgba(255, 255, 255, 0.85) !important;
   backdrop-filter: blur(16px) !important;
@@ -1260,7 +1260,7 @@ body {
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.015) !important;
 }
 
-/* â”€â”€ Premium Stat Cards (Fintech Stripe-Style) â”€â”€ */
+/* ── Premium Stat Cards (Fintech Stripe-Style) ── */
 .stat-card {
   background: #FFFFFF !important;
   border: 1px solid rgba(226, 232, 240, 0.9) !important;
@@ -1297,7 +1297,7 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
 }
 
-/* â”€â”€ Expensive Data Tables & Cards â”€â”€ */
+/* ── Expensive Data Tables & Cards ── */
 .data-table-wrapper, .admin-card, .chart-card {
   background: #FFFFFF !important;
   border: 1px solid rgba(226, 232, 240, 0.9) !important;
@@ -1344,7 +1344,7 @@ tbody tr:hover {
   background: #F8FAFC !important;
 }
 
-/* â”€â”€ Controls, Inputs & Badges â”€â”€ */
+/* ── Controls, Inputs & Badges ── */
 .search-input {
   background: #F8FAFC !important;
   border: 1px solid #E2E8F0 !important;
@@ -1376,7 +1376,7 @@ tbody tr:hover {
   box-shadow: 0 6px 20px rgba(79, 70, 229, 0.35) !important;
 }
 
-/* â”€â”€ Modern Status Badges (Pill style) â”€â”€ */
+/* ── Modern Status Badges (Pill style) ── */
 .badge-status, .status-badge {
   border-radius: 20px !important;
   padding: 4px 12px !important;
@@ -1388,14 +1388,14 @@ tbody tr:hover {
 }
 
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-   COMPREHENSIVE RESPONSIVE SYSTEM â€” Admin Dashboard
+/* ══════════════════════════════════════════════════════════════════════════
+   COMPREHENSIVE RESPONSIVE SYSTEM — Admin Dashboard
    Breakpoints: 1280px tablet, 1024px sidebar-collapse, 768px mobile, 540px small
-   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+   ══════════════════════════════════════════════════════════════════════════ */
 
-/* â”€â”€ 1. LARGE TABLET (1024pxâ€“1280px) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── 1. LARGE TABLET (1024px–1280px) ─────────────────────────── */
 @media (max-width: 1280px) {
-  /* KPI grids: 4 col â†’ 2Ã—2 */
+  /* KPI grids: 4 col → 2×2 */
   .stat-card-grid-4,
   [style*="gridTemplateColumns: 'repeat(4, 1fr)'"],
   [style*="repeat(4, 1fr)"] {
@@ -1412,9 +1412,9 @@ tbody tr:hover {
   }
 }
 
-/* â”€â”€ 2. TABLET / SIDEBAR COLLAPSE (â‰¤1024px) â€” already handled, extend it â”€â”€ */
+/* ── 2. TABLET / SIDEBAR COLLAPSE (≤1024px) — already handled, extend it ── */
 @media (max-width: 1024px) {
-  /* Dashboard KPI: 2Ã—2 grid */
+  /* Dashboard KPI: 2×2 grid */
   [style*="repeat(4, 1fr)"] {
     grid-template-columns: repeat(2, 1fr) !important;
   }
@@ -1435,7 +1435,7 @@ tbody tr:hover {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important;
   }
 
-  /* Charts grid: 2 â†’ 1 col */
+  /* Charts grid: 2 → 1 col */
   .dashboard-charts-grid {
     grid-template-columns: 1fr !important;
   }
@@ -1449,7 +1449,7 @@ tbody tr:hover {
   .finance-tabs::-webkit-scrollbar { display: none; }
 }
 
-/* â”€â”€ 3. MOBILE (â‰¤768px) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── 3. MOBILE (≤768px) ─────────────────────────────────────── */
 @media (max-width: 768px) {
   /* Page padding */
   .page-container {
@@ -1473,7 +1473,7 @@ tbody tr:hover {
     gap: 6px !important;
   }
 
-  /* KPI cards: 2Ã—2 â†’ 1 col on very small */
+  /* KPI cards: 2×2 → 1 col on very small */
   [style*="repeat(4, 1fr)"] {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 10px !important;
@@ -1523,7 +1523,7 @@ tbody tr:hover {
     gap: 12px !important;
   }
 
-  /* Inline grids with repeat(3,1fr) â†’ 1 col */
+  /* Inline grids with repeat(3,1fr) → 1 col */
   [style*="repeat(3, 1fr)"] {
     grid-template-columns: repeat(2, 1fr) !important;
   }
@@ -1606,7 +1606,7 @@ tbody tr:hover {
   }
 }
 
-/* â”€â”€ 4. SMALL PHONES (â‰¤540px) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── 4. SMALL PHONES (≤540px) ───────────────────────────────── */
 @media (max-width: 540px) {
   .page-container {
     padding: 10px 10px 32px !important;
@@ -1664,7 +1664,7 @@ tbody tr:hover {
   }
 }
 
-/* â”€â”€ 5. UTILITY: Safe horizontal scroll on all chip rows â”€â”€â”€â”€â”€â”€â”€ */
+/* ── 5. UTILITY: Safe horizontal scroll on all chip rows ─────── */
 .chips-scroll-row {
   display: flex !important;
   gap: 6px !important;
@@ -1676,7 +1676,7 @@ tbody tr:hover {
 }
 .chips-scroll-row::-webkit-scrollbar { display: none; }
 
-/* â”€â”€ 6. Touch-friendly tap targets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── 6. Touch-friendly tap targets ──────────────────────────── */
 @media (max-width: 768px) {
   button, .btn, .nav-item {
     min-height: 36px !important;
@@ -1692,7 +1692,7 @@ tbody tr:hover {
 }
 
 
-/* â”€â”€ 7. Automatic 2-Column Split Collapse on Mobile (<= 860px) â”€â”€ */
+/* ── 7. Automatic 2-Column Split Collapse on Mobile (<= 860px) ── */
 @media (max-width: 860px) {
   [style*="gridTemplateColumns: '1fr 1fr'"],
   [style*="grid-template-columns: 1fr 1fr"] {
@@ -1701,7 +1701,7 @@ tbody tr:hover {
 }
 
 
-/* â”€â”€ 8. Sidebar Close Button Visibility â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ── 8. Sidebar Close Button Visibility ─────────────────────── */
 .sidebar-close-btn {
   display: none !important;
 }

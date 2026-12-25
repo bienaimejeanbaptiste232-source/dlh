@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getAdminCredentials } from '../../../lib/adminAuth';
@@ -48,7 +48,7 @@ export default function SettingsSecurityPage() {
         }));
       }
     } catch (e: any) {
-      console.warn('ErÃ¨ chajman paramÃ¨t sekirite:', e);
+      console.warn('Erè chajman paramèt sekirite:', e);
     } finally {
       setLoading(false);
     }
@@ -60,12 +60,12 @@ export default function SettingsSecurityPage() {
     setSuccessMsg('');
 
     if (!currentPassword) {
-      setErrorMsg('Tanpri antre modpas aktyÃ¨l la pou konfime idantite ou.');
+      setErrorMsg('Tanpri antre modpas aktyèl la pou konfime idantite ou.');
       return;
     }
 
     if (!newUsername.trim() || newUsername.trim().length < 3) {
-      setErrorMsg('Non itilizatÃ¨ a dwe gen omwen 3 karaktÃ¨.');
+      setErrorMsg('Non itilizatè a dwe gen omwen 3 karaktè.');
       return;
     }
 
@@ -75,7 +75,7 @@ export default function SettingsSecurityPage() {
     }
 
     if (newPassword.length < 4) {
-      setErrorMsg('Nouvo modpas la dwe gen omwen 4 karaktÃ¨.');
+      setErrorMsg('Nouvo modpas la dwe gen omwen 4 karaktè.');
       return;
     }
 
@@ -87,7 +87,7 @@ export default function SettingsSecurityPage() {
     setSaving(true);
     try {
       await changeCredentials(currentPassword, newUsername.trim(), newPassword.trim());
-      setSuccessMsg('âœ… Modpas ak non itilizatÃ¨ a chanje avÃ¨k siksÃ¨! Ou ka itilize yo kounye a ni lokalman ni lÃ¨ ou an liy.');
+      setSuccessMsg('✅ Modpas ak non itilizatè a chanje avèk siksè! Ou ka itilize yo kounye a ni lokalman ni lè ou an liy.');
       setCurrentUsername(newUsername.trim());
       setCurrentPassword('');
       setNewPassword('');
@@ -97,7 +97,7 @@ export default function SettingsSecurityPage() {
         timeStyle: 'short',
       }));
     } catch (err: any) {
-      setErrorMsg(err.message || 'ErÃ¨ pandan anrejistreman nouvo idantifyan yo.');
+      setErrorMsg(err.message || 'Erè pandan anrejistreman nouvo idantifyan yo.');
     } finally {
       setSaving(false);
     }
@@ -105,7 +105,7 @@ export default function SettingsSecurityPage() {
 
   return (
     <div className="dashboard-content" style={{ maxWidth: 1040, margin: '0 auto', padding: '24px 20px 60px' }}>
-      {/* â”€â”€ Header â”€â”€ */}
+      {/* ── Header ── */}
       <div style={{ marginBottom: 28 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
           <div style={{
@@ -122,16 +122,16 @@ export default function SettingsSecurityPage() {
           </div>
           <div>
             <h1 style={{ fontSize: '1.65rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.4px' }}>
-              ParamÃ¨tres & Sekirite Kont Admin
+              Paramètres & Sekirite Kont Admin
             </h1>
             <p style={{ margin: '4px 0 0 0', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-              Jere aksÃ¨ ak idantifyan administratÃ¨ pou konekte ni lokalman ni an liy
+              Jere aksè ak idantifyan administratè pou konekte ni lokalman ni an liy
             </p>
           </div>
         </div>
       </div>
 
-      {/* â”€â”€ Status Banner Cards â”€â”€ */}
+      {/* ── Status Banner Cards ── */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
@@ -147,7 +147,7 @@ export default function SettingsSecurityPage() {
           boxShadow: 'var(--shadow-xs)',
         }}>
           <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: '0.5px' }}>
-            Non ItilizatÃ¨ AktyÃ¨l
+            Non Itilizatè Aktyèl
           </div>
           <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#4F46E5', marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
             <span>{currentUsername}</span>
@@ -163,7 +163,7 @@ export default function SettingsSecurityPage() {
             </span>
           </div>
           <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 4 }}>
-            WÃ²l: <strong>SUPER_ADMIN (AksÃ¨ KonplÃ¨)</strong>
+            Wòl: <strong>SUPER_ADMIN (Aksè Konplè)</strong>
           </div>
         </div>
 
@@ -179,15 +179,15 @@ export default function SettingsSecurityPage() {
             Eta Senkronizasyon
           </div>
           <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#16A34A', marginTop: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>ðŸŒ An Liy & Lokal</span>
+            <span>🌐 An Liy & Lokal</span>
           </div>
           <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 4 }}>
-            {lastUpdated ? `DÃ¨nye modifikasyon: ${lastUpdated}` : 'Konekte sou Supabase Cloud'}
+            {lastUpdated ? `Dènye modifikasyon: ${lastUpdated}` : 'Konekte sou Supabase Cloud'}
           </div>
         </div>
       </div>
 
-      {/* â”€â”€ Main Edit Form Box â”€â”€ */}
+      {/* ── Main Edit Form Box ── */}
       <div style={{
         background: 'var(--card-bg, #FFFFFF)',
         border: '1px solid var(--border)',
@@ -198,10 +198,10 @@ export default function SettingsSecurityPage() {
       }}>
         <div style={{ borderBottom: '1px solid var(--border)', paddingBottom: 16, marginBottom: 24 }}>
           <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-            Chanje Non ItilizatÃ¨ & Modpas
+            Chanje Non Itilizatè & Modpas
           </h2>
           <p style={{ margin: '4px 0 0 0', fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
-            LÃ¨ ou chanje enfÃ²masyon sa yo, w ap itilize nouvo non itilizatÃ¨ ak modpas la pou w konekte sou nenpÃ²t navigatÃ¨ oswa aparÃ¨y.
+            Lè ou chanje enfòmasyon sa yo, w ap itilize nouvo non itilizatè ak modpas la pou w konekte sou nenpòt navigatè oswa aparèy.
           </p>
         </div>
 
@@ -220,7 +220,7 @@ export default function SettingsSecurityPage() {
             alignItems: 'center',
             gap: 10,
           }}>
-            <span>âš ï¸</span>
+            <span>⚠️</span>
             <span>{errorMsg}</span>
           </div>
         )}
@@ -248,7 +248,7 @@ export default function SettingsSecurityPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18 }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 8 }}>
-                Nouvo Non ItilizatÃ¨ (Username) *
+                Nouvo Non Itilizatè (Username) *
               </label>
               <input
                 type="text"
@@ -338,7 +338,7 @@ export default function SettingsSecurityPage() {
                 required
               />
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
-                Omwen 4 karaktÃ¨ pou sekirite
+                Omwen 4 karaktè pou sekirite
               </span>
             </div>
 
@@ -369,7 +369,7 @@ export default function SettingsSecurityPage() {
                 }}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Tape nouvo modpas la ankÃ²"
+                placeholder="Tape nouvo modpas la ankò"
                 required
               />
               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
@@ -406,7 +406,7 @@ export default function SettingsSecurityPage() {
                 </>
               ) : (
                 <>
-                  <span>ðŸ’¾</span>
+                  <span>💾</span>
                   <span>Anrejistre Chanjman Yo</span>
                 </>
               )}
@@ -438,7 +438,7 @@ export default function SettingsSecurityPage() {
         </form>
       </div>
 
-      {/* â”€â”€ Cash-on-Delivery Control Card â”€â”€ */}
+      {/* ── Cash-on-Delivery Control Card ── */}
       <div style={{
         background: 'var(--surface-1)',
         border: '1px solid var(--border-subtle)',
@@ -447,16 +447,16 @@ export default function SettingsSecurityPage() {
         marginBottom: 20,
       }}>
         <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 6 }}>
-          ðŸ’µ KontwÃ²l Peman Kach sou Livrezon
+          💵 Kontwòl Peman Kach sou Livrezon
         </div>
         <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 14 }}>
-          Aktive oswa dezaktive peman kach pou tout moun, oubyen chwazi sÃ¨lman kliyan ou vle nan paj <strong>Kliyan</strong> yo.
+          Aktive oswa dezaktive peman kach pou tout moun, oubyen chwazi sèlman kliyan ou vle nan paj <strong>Kliyan</strong> yo.
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           {([
             { id: 'ALL', label: 'Aktive pou Tout Moun' },
-            { id: 'WHITELIST_ONLY', label: 'SÃ¨lman Kliyan Otorize Yo' },
-            { id: 'DISABLED', label: 'Dezaktive NÃ¨t (MonCash SÃ¨lman)' },
+            { id: 'WHITELIST_ONLY', label: 'Sèlman Kliyan Otorize Yo' },
+            { id: 'DISABLED', label: 'Dezaktive Nèt (MonCash Sèlman)' },
           ] as const).map(opt => (
             <button
               key={opt.id}
@@ -467,9 +467,9 @@ export default function SettingsSecurityPage() {
                 try {
                   const next = await saveCashPaymentConfig({ ...cashConfig, mode: opt.id });
                   setCashConfig(next);
-                  setSuccessMsg(`MÃ²d peman kach la mete ajou: ${opt.label}`);
+                  setSuccessMsg(`Mòd peman kach la mete ajou: ${opt.label}`);
                 } catch (err: any) {
-                  setErrorMsg(err?.message || 'ErÃ¨ pandan anrejistreman mÃ²d kach la.');
+                  setErrorMsg(err?.message || 'Erè pandan anrejistreman mòd kach la.');
                 } finally {
                   setCashSaving(false);
                 }
@@ -483,7 +483,7 @@ export default function SettingsSecurityPage() {
         </div>
       </div>
 
-      {/* â”€â”€ Security Advice & Help â”€â”€ */}
+      {/* ── Security Advice & Help ── */}
       <div style={{
         background: 'rgba(79, 70, 229, 0.04)',
         border: '1px solid rgba(79, 70, 229, 0.2)',
@@ -491,11 +491,11 @@ export default function SettingsSecurityPage() {
         padding: '20px 22px',
       }}>
         <div style={{ fontSize: '0.875rem', fontWeight: 800, color: '#4F46E5', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>ðŸ”’</span>
-          <span>KonsÃ¨y Sekirite & EnfÃ²masyon SÃ¨vÃ¨</span>
+          <span>🔒</span>
+          <span>Konsèy Sekirite & Enfòmasyon Sèvè</span>
         </div>
         <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0 }}>
-          Modpas ak non itilizatÃ¨ sa yo konekte dirÃ¨kteman sou sÃ¨vÃ¨ Supabase sekirize a. LÃ¨ ou chanje yo, yo aplikab otomatikman kit ou konekte sou <strong>localhost</strong> sou Ã²dinatÃ¨ w, kit ou konekte sou <strong>telefÃ²n ou oswa an liy</strong> sou domÃ¨n piblik ou.
+          Modpas ak non itilizatè sa yo konekte dirèkteman sou sèvè Supabase sekirize a. Lè ou chanje yo, yo aplikab otomatikman kit ou konekte sou <strong>localhost</strong> sou òdinatè w, kit ou konekte sou <strong>telefòn ou oswa an liy</strong> sou domèn piblik ou.
         </p>
       </div>
     </div>

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect } from 'react';
 
@@ -15,8 +15,8 @@ const TABS = [
   { id: 'web_client', label: 'Web Client' },
   { id: 'mobile_client', label: 'App Client' },
   { id: 'mobile_merchant', label: 'Machann (Restoran)' },
-  { id: 'mobile_driver', label: 'LivrÃ¨ (Moto)' },
-  { id: 'general', label: 'SistÃ¨m & Kontak' },
+  { id: 'mobile_driver', label: 'Livrè (Moto)' },
+  { id: 'general', label: 'Sistèm & Kontak' },
 ];
 
 export default function PlatformSettingsPage() {
@@ -79,13 +79,13 @@ export default function PlatformSettingsPage() {
           body: JSON.stringify({ ...settings, [key]: uploadedUrl }),
         });
 
-        showToast('Imaj la monte epi anrejistre avÃ¨k siksÃ¨!', 'success');
+        showToast('Imaj la monte epi anrejistre avèk siksè!', 'success');
         await fetchSettings();
       } else {
-        showToast('ErÃ¨ pandan telechajman imaj la', 'error');
+        showToast('Erè pandan telechajman imaj la', 'error');
       }
     } catch {
-      showToast('Pa ka telechaje imaj la sou sÃ¨vÃ¨ a', 'error');
+      showToast('Pa ka telechaje imaj la sou sèvè a', 'error');
     } finally {
       setUploadingKey(null);
     }
@@ -100,10 +100,10 @@ export default function PlatformSettingsPage() {
         setSettings(json.data.settings || {});
         setRawList(json.data.raw || []);
       } else {
-        showToast('ErÃ¨ pandan chajman paramÃ¨t yo', 'error');
+        showToast('Erè pandan chajman paramèt yo', 'error');
       }
     } catch {
-      showToast('Pa ka konekte ak sÃ¨vÃ¨ a', 'error');
+      showToast('Pa ka konekte ak sèvè a', 'error');
     } finally {
       setLoading(false);
     }
@@ -127,13 +127,13 @@ export default function PlatformSettingsPage() {
         body: JSON.stringify(settings),
       });
       if (res.ok) {
-        showToast('Tout enfÃ²masyon yo anrejistre avÃ¨k siksÃ¨!', 'success');
+        showToast('Tout enfòmasyon yo anrejistre avèk siksè!', 'success');
         await fetchSettings();
       } else {
-        showToast('ErÃ¨ pandan anrejistreman an', 'error');
+        showToast('Erè pandan anrejistreman an', 'error');
       }
     } catch {
-      showToast('ErÃ¨ rezo pandan anrejistreman an', 'error');
+      showToast('Erè rezo pandan anrejistreman an', 'error');
     } finally {
       setSaving(false);
     }
@@ -170,10 +170,10 @@ export default function PlatformSettingsPage() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--text-primary)', margin: '0 0 6px 0' }}>
-            Jesyon Kontni & ParamÃ¨t PlatfÃ²m
+            Jesyon Kontni & Paramèt Platfòm
           </h1>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.9375rem' }}>
-            Modifye tout tÃ¨ks, nimewo telefÃ²n, mesaj akÃ¨y ak anons ki parÃ¨t sou Web Client, App Kliyan, Machann ak LivrÃ¨.
+            Modifye tout tèks, nimewo telefòn, mesaj akèy ak anons ki parèt sou Web Client, App Kliyan, Machann ak Livrè.
           </p>
         </div>
         <button
@@ -235,11 +235,11 @@ export default function PlatformSettingsPage() {
       {/* Settings Grid */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>
-          Chaje paramÃ¨t yo...
+          Chaje paramèt yo...
         </div>
       ) : filteredItems.length === 0 ? (
         <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>
-          Pa gen paramÃ¨t nan kategori sa a.
+          Pa gen paramèt nan kategori sa a.
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(520px, 1fr))', gap: 20 }}>
@@ -288,14 +288,14 @@ export default function PlatformSettingsPage() {
                   <div style={{ marginBottom: 12, borderRadius: 10, overflow: 'hidden', height: 140, border: '1px solid var(--border)', position: 'relative', background: '#0B0F19' }}>
                     <img
                       src={resolveImageUrl(currentVal)}
-                      alt="AperÃ§u BanyÃ¨"
+                      alt="Aperçu Banyè"
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80';
                       }}
                     />
                     <div style={{ position: 'absolute', bottom: 6, left: 8, background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '0.6875rem', fontWeight: 700, padding: '2px 8px', borderRadius: 4, backdropFilter: 'blur(4px)' }}>
-                      AperÃ§u BanyÃ¨ An Liy
+                      Aperçu Banyè An Liy
                     </div>
                   </div>
                 )}
@@ -335,7 +335,7 @@ export default function PlatformSettingsPage() {
                       />
                     </label>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      Oswa kole yon lyen web (URL) dirÃ¨kteman anba a :
+                      Oswa kole yon lyen web (URL) dirèkteman anba a :
                     </span>
                   </div>
                 )}

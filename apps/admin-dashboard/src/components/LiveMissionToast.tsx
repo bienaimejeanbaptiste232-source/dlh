@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { supabase } from '../lib/supabase';
@@ -90,36 +90,36 @@ export default function LiveMissionToast() {
         socket?.emit('admin:join_dispatch');
       });
 
-      // LÃ¨ chofÃ¨ aksepte misyon
+      // Lè chofè aksepte misyon
       socket.on('admin:mission_accepted', (data: any) => {
         addToast({
           type: 'ACCEPTED',
-          title: 'ðŸŽ‰ CHOFÃˆ A AKSEPTE KOUS LA !',
-          message: data.message || `ChofÃ¨ ${data.driverName || 'a'} aksepte kÃ²mand #${data.orderNumber || data.orderId?.slice(0, 8)} avÃ¨k siksÃ¨.`,
+          title: '🎉 CHOFÈ A AKSEPTE KOUS LA !',
+          message: data.message || `Chofè ${data.driverName || 'a'} aksepte kòmand #${data.orderNumber || data.orderId?.slice(0, 8)} avèk siksè.`,
           orderId: data.orderId,
           orderNumber: data.orderNumber,
           driverName: data.driverName,
         });
       });
 
-      // LÃ¨ chofÃ¨ refize misyon
+      // Lè chofè refize misyon
       socket.on('admin:mission_rejected', (data: any) => {
         addToast({
           type: 'REJECTED',
-          title: 'âš ï¸ CHOFÃˆ A PA AKSEPTE KOUS LA',
-          message: data.message || `ChofÃ¨ a refize kÃ²mand #${data.orderNumber || data.orderId?.slice(0, 8)}. Li retounen nan dispatch.`,
+          title: '⚠️ CHOFÈ A PA AKSEPTE KOUS LA',
+          message: data.message || `Chofè a refize kòmand #${data.orderNumber || data.orderId?.slice(0, 8)}. Li retounen nan dispatch.`,
           orderId: data.orderId,
           orderNumber: data.orderNumber,
         });
       });
 
-      // LÃ¨ admin voye yon nouvo alÃ¨t bay chofÃ¨
+      // Lè admin voye yon nouvo alèt bay chofè
       socket.on('admin:mission_dispatched', (data: any) => {
         const num = data.missionData?.orderNumber || data.missionData?.orderId?.slice(0, 8) || '';
         addToast({
           type: 'DISPATCHED',
-          title: 'ðŸ“¡ ALÃˆT VOYE BAY CHOFÃˆ',
-          message: `KÃ²mand #${num} voye sou telefÃ²n chofÃ¨ a. Ap tann li aksepte (25s)...`,
+          title: '📡 ALÈT VOYE BAY CHOFÈ',
+          message: `Kòmand #${num} voye sou telefòn chofè a. Ap tann li aksepte (25s)...`,
           orderId: data.missionData?.orderId,
           orderNumber: num,
         });
@@ -135,8 +135,8 @@ export default function LiveMissionToast() {
         const total = payload?.new?.totalAmount ?? payload?.new?.total ?? '';
         addToast({
           type: 'NEW_ORDER',
-          title: 'Nouvo KÃ²mand Rive!',
-          message: `KÃ²mand #${ordNum}${total ? ` (${total} HTG)` : ''} fenk antre nan sistÃ¨m lan.`,
+          title: 'Nouvo Kòmand Rive!',
+          message: `Kòmand #${ordNum}${total ? ` (${total} HTG)` : ''} fenk antre nan sistèm lan.`,
           orderId: payload?.new?.id,
           orderNumber: ordNum,
           href: '/dashboard/orders',
@@ -150,8 +150,8 @@ export default function LiveMissionToast() {
         if (st === 'DRIVER_ASSIGNED' || st === 'DRIVER_ARRIVING') {
           addToast({
             type: 'ACCEPTED',
-            title: 'ChofÃ¨ Asiyen AvÃ¨k SiksÃ¨',
-            message: `KÃ²mand #${ordNum} gen yon kousye ki konfime kous la.`,
+            title: 'Chofè Asiyen Avèk Siksè',
+            message: `Kòmand #${ordNum} gen yon kousye ki konfime kous la.`,
             orderId: payload?.new?.id,
             orderNumber: ordNum,
             href: `/dashboard/dispatch?orderId=${payload?.new?.id}`,
@@ -159,8 +159,8 @@ export default function LiveMissionToast() {
         } else if (st === 'DELIVERED') {
           addToast({
             type: 'ACCEPTED',
-            title: 'KÃ²mand Livre!',
-            message: `KÃ²mand #${ordNum} konfime kÃ²m livre.`,
+            title: 'Kòmand Livre!',
+            message: `Kòmand #${ordNum} konfime kòm livre.`,
             orderId: payload?.new?.id,
             orderNumber: ordNum,
             href: '/dashboard/orders',
@@ -173,7 +173,7 @@ export default function LiveMissionToast() {
         addToast({
           type: 'NEW_PACKAGE',
           title: 'Nouvo Koli Anrejistre!',
-          message: `Koli #${code} soti nan ${sender} ap tann livrÃ¨.`,
+          message: `Koli #${code} soti nan ${sender} ap tann livrè.`,
           orderId: payload?.new?.id,
           orderNumber: code,
           href: '/dashboard/packages',
@@ -186,9 +186,9 @@ export default function LiveMissionToast() {
         const code = payload?.new?.order_number || payload?.new?.id?.slice(0, 8) || '';
         if (st === 'PICKED_UP' || st === 'DELIVERED' || st === 'DRIVER_ASSIGNED') {
           const msgMap: Record<string, string> = {
-            DRIVER_ASSIGNED: `LivrÃ¨ asiyen pou koli #${code}.`,
-            PICKED_UP: `LivrÃ¨ a ranmase koli #${code}.`,
-            DELIVERED: `Koli #${code} livre bay destinatÃ¨ a!`,
+            DRIVER_ASSIGNED: `Livrè asiyen pou koli #${code}.`,
+            PICKED_UP: `Livrè a ranmase koli #${code}.`,
+            DELIVERED: `Koli #${code} livre bay destinatè a!`,
           };
           addToast({
             type: 'PACKAGE_UPDATE',
@@ -272,7 +272,7 @@ export default function LiveMissionToast() {
                   border: `1px solid ${borderColor}33`,
                 }}
               >
-                {isAccepted ? 'âœ“' : isRejected ? 'âœ•' : 'ðŸ“¡'}
+                {isAccepted ? '✓' : isRejected ? '✕' : '📡'}
               </div>
               <div>
                 <div style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '0.3px', marginBottom: '3px', color: titleColor }}>
@@ -297,7 +297,7 @@ export default function LiveMissionToast() {
                         border: `1px solid ${borderColor}44`,
                       }}
                     >
-                      WÃ¨ nan Dispatch â†’
+                      Wè nan Dispatch →
                     </Link>
                   </div>
                 )}
@@ -317,7 +317,7 @@ export default function LiveMissionToast() {
                 flexShrink: 0,
               }}
             >
-              âœ•
+              ✕
             </button>
           </div>
         );

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -35,11 +35,11 @@ const DEFAULT_PRICING: PackagePricingConfig = {
   size_surcharges: { SMALL: 0, MEDIUM: 75, FRAGILE: 150, LARGE: 225 },
   zone_base_fees: {
     'Sant Vil': 475,
-    'CarÃ©nage / MoralÃ¨s': 160,
+    'Carénage / Moralès': 160,
     'Haut du Cap': 160,
-    'VertiÃ¨res': 160,
+    'Vertières': 160,
     'Vaudreuil': 200,
-    'Petite-Anse / CitÃ© Lescot': 220,
+    'Petite-Anse / Cité Lescot': 220,
     'Madan Kolo': 250,
     'Bande du Nord': 300,
     'Labadie': 400,
@@ -53,8 +53,8 @@ const DEFAULT_PRICING: PackagePricingConfig = {
 const SIZE_LABELS: Record<string, string> = {
   SMALL: 'Ti Pake (SMALL)',
   MEDIUM: 'Pake Mwayen (MEDIUM)',
-  FRAGILE: 'ObjÃ¨ Frajil (FRAGILE)',
-  LARGE: 'Gwo Pake / KÃ¨s (LARGE)',
+  FRAGILE: 'Objè Frajil (FRAGILE)',
+  LARGE: 'Gwo Pake / Kès (LARGE)',
 };
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -151,7 +151,7 @@ export default function PackageSettingsPage() {
       }
     } catch (err) {
       console.error('Failed to load package settings:', err);
-      notify('ErÃ¨ pandan chajman paramÃ¨t yo.', 'error');
+      notify('Erè pandan chajman paramèt yo.', 'error');
     } finally {
       setLoading(false);
     }
@@ -176,9 +176,9 @@ export default function PackageSettingsPage() {
         );
       if (err2) throw err2;
 
-      notify('ParamÃ¨t pake ak zÃ²n yo anrejistre avÃ¨k siksÃ¨!', 'success');
+      notify('Paramèt pake ak zòn yo anrejistre avèk siksè!', 'success');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'ErÃ¨ pandan anrejistreman.';
+      const msg = err instanceof Error ? err.message : 'Erè pandan anrejistreman.';
       notify(msg, 'error');
     } finally {
       setSaving(false);
@@ -240,7 +240,7 @@ export default function PackageSettingsPage() {
     const fromZ = zonePairFrom.trim();
     const toZ = zonePairTo.trim();
     if (!fromZ || !toZ) {
-      notify('Chwazi oswa ekri toude zÃ²n yo anvan.', 'error');
+      notify('Chwazi oswa ekri toude zòn yo anvan.', 'error');
       return;
     }
     const kmVal = Number(zonePairKm);
@@ -269,7 +269,7 @@ export default function PackageSettingsPage() {
     });
     setZonePairKm('');
     setZonePairPrice('');
-    notify('Konparezon zÃ²n lan ajoute! Klike "Anrejistre Tout ParamÃ¨t yo" pou sove l.');
+    notify('Konparezon zòn lan ajoute! Klike "Anrejistre Tout Paramèt yo" pou sove l.');
   }
 
   function addRouteOverride() {
@@ -311,7 +311,7 @@ export default function PackageSettingsPage() {
   if (loading) {
     return (
       <div style={{ padding: 32, color: 'var(--text-secondary)' }}>
-        Ap chaje paramÃ¨t koli yo...
+        Ap chaje paramèt koli yo...
       </div>
     );
   }
@@ -350,10 +350,10 @@ export default function PackageSettingsPage() {
       >
         <div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 900, margin: 0 }}>
-            ParamÃ¨t Koli, ZÃ²n &amp; Distans (Km)
+            Paramèt Koli, Zòn &amp; Distans (Km)
           </h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: '4px 0 0' }}>
-            Fikse pri koli endepandan yo, jere lis ri/katye pa zÃ²n, epi kalkile distans km pou fikse pri.
+            Fikse pri koli endepandan yo, jere lis ri/katye pa zòn, epi kalkile distans km pou fikse pri.
           </p>
         </div>
 
@@ -372,16 +372,16 @@ export default function PackageSettingsPage() {
             opacity: saving ? 0.7 : 1,
           }}
         >
-          {saving ? 'Ap anrejistre...' : 'ðŸ’¾ Anrejistre Tout Chanjman'}
+          {saving ? 'Ap anrejistre...' : '💾 Anrejistre Tout Chanjman'}
         </button>
       </div>
 
       {/* Tabs */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {[
-          { id: 'pricing', label: 'ðŸ’° Tarif Koli & ZÃ²n' },
-          { id: 'streets', label: 'ðŸ—ºï¸ Ri, Katye & Ruelle' },
-          { id: 'routes', label: 'ðŸ“ Kalkil Km & Pri Ant 2 Ri' },
+          { id: 'pricing', label: '💰 Tarif Koli & Zòn' },
+          { id: 'streets', label: '🗺️ Ri, Katye & Ruelle' },
+          { id: 'routes', label: '📏 Kalkil Km & Pri Ant 2 Ri' },
         ].map(tab => (
           <button
             key={tab.id}
@@ -408,11 +408,11 @@ export default function PackageSettingsPage() {
           {/* Global params */}
           <div className="card" style={{ padding: 20, borderRadius: 14 }}>
             <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 14px' }}>
-              ParamÃ¨t Jeneral Kourye
+              Paramèt Jeneral Kourye
             </h2>
 
             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: 6 }}>
-              MÃ²d Kalkil Pri Livrezon
+              Mòd Kalkil Pri Livrezon
             </label>
             <select
               value={pricing.pricing_mode}
@@ -424,15 +424,15 @@ export default function PackageSettingsPage() {
               }
               style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', marginBottom: 14, background: 'var(--bg-main)', color: 'var(--text-primary)' }}
             >
-              <option value="zone_flat">Tarif pa ZÃ²n (Menm zÃ²n abÃ²dab, chanje zÃ²n + km &gt; 2km)</option>
-              <option value="per_km">Kalkil pa KilomÃ¨t (Km Ã— Tarif/km)</option>
-              <option value="zone_plus_km">Tarif ZÃ²n + Sipleman pa Km</option>
+              <option value="zone_flat">Tarif pa Zòn (Menm zòn abòdab, chanje zòn + km &gt; 2km)</option>
+              <option value="per_km">Kalkil pa Kilomèt (Km × Tarif/km)</option>
+              <option value="zone_plus_km">Tarif Zòn + Sipleman pa Km</option>
             </select>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: 4 }}>
-                  FrÃ¨ SÃ¨vis PlatfÃ²m (HTG)
+                  Frè Sèvis Platfòm (HTG)
                 </label>
                 <input
                   type="number"
@@ -456,7 +456,7 @@ export default function PackageSettingsPage() {
 
             <div style={{ marginBottom: 18 }}>
               <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, marginBottom: 4 }}>
-                Tarif MinimÃ²m Livrezon (pou mÃ²d Km, HTG)
+                Tarif Minimòm Livrezon (pou mòd Km, HTG)
               </label>
               <input
                 type="number"
@@ -467,7 +467,7 @@ export default function PackageSettingsPage() {
             </div>
 
             <h3 style={{ fontSize: '0.92rem', fontWeight: 800, margin: '0 0 10px' }}>
-              Sipleman pa GwosÃ¨ Pake (HTG)
+              Sipleman pa Gwosè Pake (HTG)
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {Object.entries(pricing.size_surcharges).map(([code, val]) => (
@@ -492,7 +492,7 @@ export default function PackageSettingsPage() {
           {/* Zone Base Fees */}
           <div className="card" style={{ padding: 20, borderRadius: 14 }}>
             <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 14px' }}>
-              Tarif Baz pa ZÃ²n (HTG)
+              Tarif Baz pa Zòn (HTG)
             </h2>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16 }}>
@@ -518,10 +518,10 @@ export default function PackageSettingsPage() {
                         return { ...prev, zone_base_fees: copy };
                       })
                     }
-                    title="Efase zÃ²n"
+                    title="Efase zòn"
                     style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer', fontWeight: 800 }}
                   >
-                    âœ•
+                    ✕
                   </button>
                 </div>
               ))}
@@ -530,7 +530,7 @@ export default function PackageSettingsPage() {
             <div style={{ display: 'flex', gap: 8, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
               <input
                 type="text"
-                placeholder="Nouvo zÃ²n..."
+                placeholder="Nouvo zòn..."
                 value={newZoneName}
                 onChange={e => setNewZoneName(e.target.value)}
                 style={{ flex: 1, padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-main)', color: 'var(--text-primary)' }}
@@ -558,7 +558,7 @@ export default function PackageSettingsPage() {
         <div className="card" style={{ padding: 20, borderRadius: 14 }}>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
             <div>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: 4 }}>Chwazi ZÃ²n / Seksyon</label>
+              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: 4 }}>Chwazi Zòn / Seksyon</label>
               <select
                 value={selectedZone}
                 onChange={e => setSelectedZone(e.target.value)}
@@ -573,7 +573,7 @@ export default function PackageSettingsPage() {
             </div>
 
             <div style={{ flex: 1, minWidth: 200 }}>
-              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: 4 }}>ChÃ¨che nan lis ri yo</label>
+              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: 4 }}>Chèche nan lis ri yo</label>
               <input
                 type="text"
                 placeholder="Filtre pa non ri, katye, ruelle..."
@@ -588,7 +588,7 @@ export default function PackageSettingsPage() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18, padding: 12, borderRadius: 10, background: 'var(--bg-main)' }}>
             <input
               type="text"
-              placeholder="Non ri / katye / ruelle (egz: Rue 20 A, Ruelle ZÃ¨bre...)"
+              placeholder="Non ri / katye / ruelle (egz: Rue 20 A, Ruelle Zèbre...)"
               value={newStreetName}
               onChange={e => setNewStreetName(e.target.value)}
               style={{ flex: 2, minWidth: 220, padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--bg-card)', color: 'var(--text-primary)' }}
@@ -638,7 +638,7 @@ export default function PackageSettingsPage() {
                   onClick={() => removeStreet(selectedZone, st.name)}
                   style={{ background: 'transparent', border: 'none', color: '#EF4444', cursor: 'pointer', fontWeight: 800 }}
                 >
-                  âœ•
+                  ✕
                 </button>
               </div>
             ))}
@@ -652,10 +652,10 @@ export default function PackageSettingsPage() {
           {/* Zone-to-Zone Comparison Card */}
           <div className="card" style={{ padding: 20, borderRadius: 14 }}>
             <h2 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 6px' }}>
-              Konpare 2 ZÃ²n (Distans an Km &amp; Pri ant ZÃ²n)
+              Konpare 2 Zòn (Distans an Km &amp; Pri ant Zòn)
             </h2>
             <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: '0 0 16px' }}>
-              Fikse distans (km) ak pri fiks (HTG) ant 2 zÃ²n (egzanp: Kafou Lacho â†” Fort St-Michel = 1 km, 200 HTG; Madeline â†” Sant Vil = 3 km, 350 HTG). Sa aplike otomatikman nan tout sit la ak app mobil lan.
+              Fikse distans (km) ak pri fiks (HTG) ant 2 zòn (egzanp: Kafou Lacho ↔ Fort St-Michel = 1 km, 200 HTG; Madeline ↔ Sant Vil = 3 km, 350 HTG). Sa aplike otomatikman nan tout sit la ak app mobil lan.
             </p>
 
             {(() => {
@@ -671,7 +671,7 @@ export default function PackageSettingsPage() {
                     {allZoneNames.map(z => <option key={z} value={z} />)}
                   </datalist>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>ZÃ²n 1 (oswa ekri nouvo)</label>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn 1 (oswa ekri nouvo)</label>
                     <input
                       type="text"
                       list="dlh-zones-list"
@@ -682,7 +682,7 @@ export default function PackageSettingsPage() {
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>ZÃ²n 2 (oswa ekri nouvo)</label>
+                    <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn 2 (oswa ekri nouvo)</label>
                     <input
                       type="text"
                       list="dlh-zones-list"
@@ -718,7 +718,7 @@ export default function PackageSettingsPage() {
                     onClick={addZonePairOverride}
                     style={{ background: '#0F172A', color: '#FFF', border: 'none', borderRadius: 8, padding: '10px 16px', fontWeight: 700, cursor: 'pointer' }}
                   >
-                    + Ajoute Konparezon ZÃ²n
+                    + Ajoute Konparezon Zòn
                   </button>
                 </div>
               );
@@ -746,10 +746,10 @@ export default function PackageSettingsPage() {
                     }}
                   >
                     <div>
-                      <strong>{key.replace('|', ' â†” ')}</strong>
+                      <strong>{key.replace('|', ' ↔ ')}</strong>
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                         {km !== undefined ? `Distans: ${km} km` : 'Distans pa defo'}
-                        {fixedPrice !== undefined ? ` Â· Pri Fiks: ${fixedPrice} HTG` : ''}
+                        {fixedPrice !== undefined ? ` · Pri Fiks: ${fixedPrice} HTG` : ''}
                       </div>
                     </div>
                     <button
@@ -772,7 +772,7 @@ export default function PackageSettingsPage() {
               {Object.keys(pricing.zone_route_distances || {}).length === 0 &&
                 Object.keys(pricing.zone_route_prices || {}).length === 0 && (
                   <div style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>
-                    Poko gen konparezon 2 zÃ²n konfigire. Ajoute youn anlÃ¨ a (egzanp: Kafou Lacho â†” Fort St-Michel).
+                    Poko gen konparezon 2 zòn konfigire. Ajoute youn anlè a (egzanp: Kafou Lacho ↔ Fort St-Michel).
                   </div>
                 )}
             </div>
@@ -784,12 +784,12 @@ export default function PackageSettingsPage() {
             Kalkile Distans (Km) &amp; Fikse Pri Ant 2 Ri
           </h2>
           <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: '0 0 16px' }}>
-            Chwazi pwen depa ak pwen rive (egz: Rue 20 A â†’ Rue 22 L) pou wÃ¨ distans estime a, korije km la, oswa fikse yon pri dirÃ¨k.
+            Chwazi pwen depa ak pwen rive (egz: Rue 20 A → Rue 22 L) pou wè distans estime a, korije km la, oswa fikse yon pri dirèk.
           </p>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, marginBottom: 14 }}>
             <div>
-              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>ZÃ²n Depa</label>
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn Depa</label>
               <select
                 value={routeFromZone}
                 onChange={e => { setRouteFromZone(e.target.value); setRouteFromStreet(''); }}
@@ -810,7 +810,7 @@ export default function PackageSettingsPage() {
               </select>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>ZÃ²n Rive</label>
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Zòn Rive</label>
               <select
                 value={routeToZone}
                 onChange={e => { setRouteToZone(e.target.value); setRouteToStreet(''); }}
@@ -834,7 +834,7 @@ export default function PackageSettingsPage() {
 
           {estimatedKm !== null && (
             <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(79, 70, 229,0.1)', marginBottom: 14, fontWeight: 700, fontSize: '0.88rem' }}>
-              ðŸ“ Distans GPS estime: <strong>{estimatedKm.toFixed(2)} km</strong> Â· Pri estime ak tarif/km ({pricing.per_km_rate_htg} HTG/km):{' '}
+              📍 Distans GPS estime: <strong>{estimatedKm.toFixed(2)} km</strong> · Pri estime ak tarif/km ({pricing.per_km_rate_htg} HTG/km):{' '}
               <strong>{Math.max(pricing.min_delivery_fee_htg ?? 100, Math.round(estimatedKm * pricing.per_km_rate_htg))} HTG</strong>
             </div>
           )}
@@ -852,7 +852,7 @@ export default function PackageSettingsPage() {
               />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Pri Fiks Espesyal (HTG, opsyonÃ¨l)</label>
+              <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 700, marginBottom: 4 }}>Pri Fiks Espesyal (HTG, opsyonèl)</label>
               <input
                 type="number"
                 placeholder="Egz: 200"
@@ -892,10 +892,10 @@ export default function PackageSettingsPage() {
                   }}
                 >
                   <div>
-                    <strong>{key.replace('|', ' â†’ ')}</strong>
+                    <strong>{key.replace('|', ' → ')}</strong>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                       {km !== undefined ? `Distans: ${km} km` : 'Distans oto'}
-                      {fixedPrice !== undefined ? ` Â· Pri Fiks: ${fixedPrice} HTG` : ''}
+                      {fixedPrice !== undefined ? ` · Pri Fiks: ${fixedPrice} HTG` : ''}
                     </div>
                   </div>
                   <button
@@ -918,7 +918,7 @@ export default function PackageSettingsPage() {
             {Object.keys(pricing.distance_overrides || {}).length === 0 &&
               Object.keys(pricing.custom_route_prices || {}).length === 0 && (
                 <div style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>
-                  Poko gen okenn wout espesyal konfigire. Tout kalkil fÃ¨t otomatikman selon zÃ²n ak GPS ri yo.
+                  Poko gen okenn wout espesyal konfigire. Tout kalkil fèt otomatikman selon zòn ak GPS ri yo.
                 </div>
               )}
           </div>

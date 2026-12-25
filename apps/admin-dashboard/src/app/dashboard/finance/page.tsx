@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useEffect, useState } from 'react';
 import { getFinanceStats, getOrders } from '../../../lib/supabase';
 import { IconMobile, IconCash, IconDrivers, IconFinance, IconRefresh, IconTrendUp } from '../../../components/Icons';
@@ -15,7 +15,7 @@ const METHOD_COLORS: Record<string, { bg: string; text: string; border: string; 
   CASH_ON_DELIVERY: { bg: 'rgba(234,179,8,0.1)',   text: '#eab308', border: 'rgba(234,179,8,0.3)',   gradient: 'linear-gradient(135deg,#eab308,#a16207)' },
 };
 
-// â”€â”€ Builds last-7-days revenue aggregation from orders â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Builds last-7-days revenue aggregation from orders ────────
 function buildDailyRevenue(orders: any[]): { day: string; total: number; count: number }[] {
   const days: Record<string, { total: number; count: number }> = {};
   const now = new Date();
@@ -85,10 +85,10 @@ export default function FinancePage() {
             }}>
               <IconFinance size={18} color="#FFFFFF" />
             </div>
-            <span>Gestion FinanciÃ¨re &amp; RÃ©conciliation</span>
+            <span>Gestion Financière &amp; Réconciliation</span>
           </div>
           <div className="topbar-subtitle">
-            Flux MonCash &bull; Natcash &bull; EspÃ¨ces (Cash) &bull; Commissions Plateforme
+            Flux MonCash &bull; Natcash &bull; Espèces (Cash) &bull; Commissions Plateforme
           </div>
         </div>
         <div className="topbar-actions">
@@ -105,37 +105,37 @@ export default function FinancePage() {
 
       <div className="page-container">
 
-        {/* â”€â”€ KPI Cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ── KPI Cards ──────────────────────────────────────── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 24 }}>
           {[
             {
               label: "Volume d'Affaires Brut",
-              value: loading ? 'â€”' : formatHTG(stats?.revenue.totalGross || 0),
+              value: loading ? '—' : formatHTG(stats?.revenue.totalGross || 0),
               sub: 'Total toutes commandes',
               icon: <IconFinance size={18} color="currentColor" />,
               cls: 'orange',
-              trend: 'â†‘ DonnÃ©es live',
+              trend: '↑ Données live',
             },
             {
               label: 'Commissions Plateforme',
-              value: loading ? 'â€”' : formatHTG(stats?.revenue.totalCommissions || 0),
-              sub: 'Frais de service perÃ§us',
+              value: loading ? '—' : formatHTG(stats?.revenue.totalCommissions || 0),
+              sub: 'Frais de service perçus',
               icon: <IconTrendUp size={18} color="currentColor" />,
               cls: 'pink',
-              trend: `${completionRate}% taux de complÃ©tion`,
+              trend: `${completionRate}% taux de complétion`,
             },
             {
               label: 'Frais de Livraison',
-              value: loading ? 'â€”' : formatHTG(stats?.revenue.totalDeliveryFees || 0),
-              sub: 'RedistribuÃ©s aux livreurs',
+              value: loading ? '—' : formatHTG(stats?.revenue.totalDeliveryFees || 0),
+              sub: 'Redistribués aux livreurs',
               icon: <IconDrivers size={18} color="currentColor" />,
               cls: 'blue',
-              trend: `${allOrders.filter(o => o.driverId).length} avec livreur assignÃ©`,
+              trend: `${allOrders.filter(o => o.driverId).length} avec livreur assigné`,
             },
             {
               label: 'Commandes Total',
-              value: loading ? 'â€”' : String(allOrders.length),
-              sub: `${deliveredCount} livrÃ©es avec succÃ¨s`,
+              value: loading ? '—' : String(allOrders.length),
+              sub: `${deliveredCount} livrées avec succès`,
               icon: <IconFinance size={18} color="currentColor" />,
               cls: 'green',
               trend: `${allOrders.filter(o => o.status === 'PENDING').length} en attente`,
@@ -148,19 +148,19 @@ export default function FinancePage() {
               </div>
               <div className="stat-card-value" style={{ fontSize: 20 }}>{s.value}</div>
               <div className="stat-card-sub">{s.sub}</div>
-              <div className="stat-card-trend up">â†‘ {s.trend}</div>
+              <div className="stat-card-trend up">↑ {s.trend}</div>
             </div>
           ))}
         </div>
 
-        {/* â”€â”€ Revenue Chart + Payment Breakdown â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ── Revenue Chart + Payment Breakdown ──────────────── */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
 
           {/* 7-Day Revenue Bar Chart */}
           <div className="card">
             <div className="card-header">
               <span className="card-title">Revenu 7 Derniers Jours</span>
-              <span className="badge badge-info" style={{ fontSize: 11 }}>â— Live</span>
+              <span className="badge badge-info" style={{ fontSize: 11 }}>● Live</span>
             </div>
             <div style={{ padding: '8px 0' }}>
               {loading ? (
@@ -207,13 +207,13 @@ export default function FinancePage() {
           {/* Payment Gateway Breakdown */}
           <div className="card">
             <div className="card-header">
-              <span className="card-title">RÃ©partition par Passerelle de Paiement</span>
+              <span className="card-title">Répartition par Passerelle de Paiement</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '8px 0' }}>
               {[
                 { key: 'MONCASH', label: 'MonCash (Digicel)', Icon: IconMobile },
                 { key: 'NATCASH', label: 'Natcash (Natcom)', Icon: IconMobile },
-                { key: 'CASH_ON_DELIVERY', label: 'Cash Ã  la Livraison', Icon: IconCash },
+                { key: 'CASH_ON_DELIVERY', label: 'Cash à la Livraison', Icon: IconCash },
               ].map(({ key, label, Icon }) => {
                 const amount = breakdown[key] || 0;
                 const pct = totalBreakdown > 0 ? Math.round((amount / totalBreakdown) * 100) : 0;
@@ -227,7 +227,7 @@ export default function FinancePage() {
                         </div>
                         <div>
                           <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)' }}>{label}</div>
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{loading ? 'â€”' : formatHTG(amount)}</div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{loading ? '—' : formatHTG(amount)}</div>
                         </div>
                       </div>
                       <span style={{ fontSize: 12, fontWeight: 800, padding: '4px 10px', borderRadius: 12, background: c.bg, color: c.text, border: `1px solid ${c.border}` }}>{pct}%</span>
@@ -242,34 +242,34 @@ export default function FinancePage() {
               {/* Completion Rate */}
               <div style={{ marginTop: 8, paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Taux de ComplÃ©tion</span>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>Taux de Complétion</span>
                   <span style={{ fontSize: 14, fontWeight: 800, color: '#10b981' }}>{completionRate}%</span>
                 </div>
                 <div style={{ height: 8, background: 'var(--surface-4)', borderRadius: 4, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${completionRate}%`, background: 'linear-gradient(90deg,#10b981,#059669)', borderRadius: 4, transition: 'width 1s ease' }} />
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{deliveredCount} livrÃ©es / {allOrders.length} total</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{deliveredCount} livrées / {allOrders.length} total</div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* â”€â”€ Recent Orders Table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ── Recent Orders Table ──────────────────────────────── */}
         <div className="card">
           <div className="card-header">
-            <span className="card-title">Journal Financier â€” Commandes RÃ©centes</span>
-            <span className="badge delivered" style={{ fontSize: 11 }}>â— Live Supabase</span>
+            <span className="card-title">Journal Financier — Commandes Récentes</span>
+            <span className="badge delivered" style={{ fontSize: 11 }}>● Live Supabase</span>
           </div>
           {loading ? (
             <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>Chargement...</div>
           ) : recentOrders.length === 0 ? (
-            <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>Aucune commande enregistrÃ©e</div>
+            <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>Aucune commande enregistrée</div>
           ) : (
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>NÂ° Commande</th><th>Date</th><th>Client</th><th>Marchand</th><th>Paiement</th><th>Sous-total</th><th>Livraison</th><th>Commission</th><th>Total</th><th>Statut</th>
+                    <th>N° Commande</th><th>Date</th><th>Client</th><th>Marchand</th><th>Paiement</th><th>Sous-total</th><th>Livraison</th><th>Commission</th><th>Total</th><th>Statut</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -279,8 +279,8 @@ export default function FinancePage() {
                       <tr key={o.id}>
                         <td className="font-mono" style={{ color: 'var(--primary)', fontWeight: 700 }}>#{o.orderNumber || o.id?.slice(0, 8)}</td>
                         <td className="text-xs text-muted">{new Date(o.createdAt).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
-                        <td className="text-sm">{o.customer ? `${o.customer.firstName} ${o.customer.lastName}` : 'â€”'}</td>
-                        <td className="text-sm">{o.merchant?.name || 'â€”'}</td>
+                        <td className="text-sm">{o.customer ? `${o.customer.firstName} ${o.customer.lastName}` : '—'}</td>
+                        <td className="text-sm">{o.merchant?.name || '—'}</td>
                         <td>
                           <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 10, background: c.bg, color: c.text, border: `1px solid ${c.border}` }}>
                             {o.paymentMethod}
@@ -301,7 +301,7 @@ export default function FinancePage() {
                 </tbody>
                 <tfoot>
                   <tr style={{ background: 'var(--surface-2)' }}>
-                    <td colSpan={5} style={{ fontWeight: 700, color: 'var(--text-primary)', padding: '10px 12px' }}>TOTAUX ({recentOrders.length} commandes affichÃ©es)</td>
+                    <td colSpan={5} style={{ fontWeight: 700, color: 'var(--text-primary)', padding: '10px 12px' }}>TOTAUX ({recentOrders.length} commandes affichées)</td>
                     <td className="font-bold">{recentOrders.reduce((s, o) => s + Number(o.subtotal || 0), 0).toLocaleString()} HTG</td>
                     <td className="font-bold">{recentOrders.reduce((s, o) => s + Number(o.deliveryFee || 0), 0).toLocaleString()} HTG</td>
                     <td className="font-bold" style={{ color: 'var(--primary)' }}>{recentOrders.reduce((s, o) => s + Number(o.serviceFee || 0), 0).toLocaleString()} HTG</td>

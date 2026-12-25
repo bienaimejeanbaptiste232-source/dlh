@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -29,7 +29,7 @@ const NAV_ITEMS = [
     ],
   },
   {
-    section: 'OpÃ©rations',
+    section: 'Opérations',
     items: [
       { href: '/dashboard/dispatch', Icon: IconOrders, label: 'Centre Dispatch' },
       { href: '/dashboard/orders', Icon: IconOrders, label: 'Commandes' },
@@ -40,9 +40,9 @@ const NAV_ITEMS = [
     ],
   },
   {
-    section: 'Finance & TrÃ©sorerie',
+    section: 'Finance & Trésorerie',
     items: [
-      { href: '/dashboard/finance', Icon: IconFinance, label: 'Vue FinanciÃ¨re' },
+      { href: '/dashboard/finance', Icon: IconFinance, label: 'Vue Financière' },
       { href: '/dashboard/finance/transactions', Icon: IconTransactions, label: 'Transactions' },
       { href: '/dashboard/finance/wallets', Icon: IconWallets, label: 'Portefeuilles' },
       { href: '/dashboard/finance/payouts', Icon: IconPayouts, label: 'Retraits' },
@@ -51,13 +51,13 @@ const NAV_ITEMS = [
   {
     section: 'Configuration',
     items: [
-      { href: '/dashboard/coverage', Icon: IconZones, label: 'KouvÃ¨ti & ZÃ²n Ayiti' },
+      { href: '/dashboard/coverage', Icon: IconZones, label: 'Kouvèti & Zòn Ayiti' },
       { href: '/dashboard/dispatchers', Icon: IconCustomers, label: 'Ekip Dispatchers' },
       { href: '/dashboard/zones', Icon: IconZones, label: 'Zones de livraison (Lokal)' },
       { href: '/dashboard/pricing', Icon: IconPricing, label: 'Tarification' },
       { href: '/dashboard/settings/packages', Icon: IconPricing, label: 'Tarifs Colis & Rues' },
-      { href: '/dashboard/settings', Icon: IconSettings, label: 'ParamÃ¨tres & Sekirite' },
-      { href: '/dashboard/settings/content', Icon: IconSettings, label: 'Kontni & Mesaj PlatfÃ²m' },
+      { href: '/dashboard/settings', Icon: IconSettings, label: 'Paramètres & Sekirite' },
+      { href: '/dashboard/settings/content', Icon: IconSettings, label: 'Kontni & Mesaj Platfòm' },
     ],
   },
 ];
@@ -126,8 +126,8 @@ export default function Sidebar({ isOpen = false, onClose, collapsed = false, on
   const roleLabel: Record<string, string> = {
     SUPER_ADMIN: 'Super Admin',
     ADMIN: 'Administrateur',
-    FINANCE: 'Ã‰quipe Finance',
-    DISPATCHER: 'OperatÃ¨ Dispatch',
+    FINANCE: 'Équipe Finance',
+    DISPATCHER: 'Operatè Dispatch',
   };
 
   return (
@@ -234,7 +234,7 @@ export default function Sidebar({ isOpen = false, onClose, collapsed = false, on
                         padding: '2px 7px',
                       }}
                     >
-                      â— {(item as any).badge}
+                      ● {(item as any).badge}
                     </span>
                   )}
                 </Link>
@@ -269,7 +269,7 @@ export default function Sidebar({ isOpen = false, onClose, collapsed = false, on
           )}
           <button
             onClick={handleLogout}
-            title="DÃ©connexion"
+            title="Déconnexion"
             style={{
               color: 'var(--text-muted)',
               fontSize: 16,
@@ -291,7 +291,7 @@ export default function Sidebar({ isOpen = false, onClose, collapsed = false, on
               e.currentTarget.style.background = 'var(--surface-3)';
             }}
           >
-            ðŸšª
+            🚪
           </button>
         </div>
       </div>

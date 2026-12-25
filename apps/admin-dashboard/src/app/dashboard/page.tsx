@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getDashboardStats, getOrders } from '../../lib/supabase';
@@ -29,16 +29,16 @@ function formatHTG(value: number) {
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: 'En attente',
-  CONFIRMED: 'ConfirmÃ©e',
-  RESTAURANT_ACCEPTED: 'Resto acceptÃ©',
+  CONFIRMED: 'Confirmée',
+  RESTAURANT_ACCEPTED: 'Resto accepté',
   PREPARING: 'En cuisine',
-  READY_FOR_PICKUP: 'PrÃªte',
-  DRIVER_ASSIGNED: 'Livreur assignÃ©',
+  READY_FOR_PICKUP: 'Prête',
+  DRIVER_ASSIGNED: 'Livreur assigné',
   DRIVER_ARRIVING: 'Livreur en route',
   PICKED_UP: 'Prise en charge',
   IN_TRANSIT: 'En cours de livraison',
-  DELIVERED: 'LivrÃ©e avec succÃ¨s',
-  CANCELLED: 'AnnulÃ©e',
+  DELIVERED: 'Livrée avec succès',
+  CANCELLED: 'Annulée',
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -117,7 +117,7 @@ export default function DashboardPage() {
             <span>Tableau de Bord & Supervision</span>
           </div>
           <div className="topbar-subtitle">
-            Supervision temps rÃ©el â€¢ Cap-HaÃ¯tien & Grand Nord, HaÃ¯ti
+            Supervision temps réel • Cap-Haïtien & Grand Nord, Haïti
           </div>
         </div>
 
@@ -135,7 +135,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="page-container">
-        {/* Urgent Alert Banner â€” Command Center Style */}
+        {/* Urgent Alert Banner — Command Center Style */}
         {pendingCount > 0 && (
           <div style={{
             background: 'linear-gradient(135deg, #1E2433 0%, #252D3D 100%)',
@@ -197,7 +197,7 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <div style={{ fontSize: 12, color: '#94A3B8', fontWeight: 500 }}>
-                  Ces commandes nÃ©cessitent une confirmation marchand ou une assignation livreur.
+                  Ces commandes nécessitent une confirmation marchand ou une assignation livreur.
                 </div>
               </div>
             </div>
@@ -244,7 +244,7 @@ export default function DashboardPage() {
               Bienvenue sur l&apos;Administration Delivery Lakay
             </h2>
             <p style={{ margin: '4px 0 0 0', fontSize: 13, color: 'var(--text-secondary)' }}>
-              Plateforme active &bull; DonnÃ©es synchronisÃ©es avec Supabase en temps rÃ©el
+              Plateforme active &bull; Données synchronisées avec Supabase en temps réel
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -266,10 +266,10 @@ export default function DashboardPage() {
               <div className="stat-card-icon orange"><IconOrders size={18} color="currentColor" /></div>
             </div>
             <div className="stat-card-value">{loading ? '...' : stats?.orders.total || 0}</div>
-            <div className="stat-card-sub">{stats?.orders.completionRate}% de complÃ©tion</div>
+            <div className="stat-card-sub">{stats?.orders.completionRate}% de complétion</div>
             <div className="stat-card-trend up">
               <IconTrendUp size={12} color="currentColor" />
-              <span>{stats?.orders.delivered || 0} livrÃ©es avec succÃ¨s</span>
+              <span>{stats?.orders.delivered || 0} livrées avec succès</span>
             </div>
           </div>
 
@@ -293,9 +293,9 @@ export default function DashboardPage() {
               <div className="stat-card-icon blue"><IconDrivers size={18} color="currentColor" /></div>
             </div>
             <div className="stat-card-value">{loading ? '...' : stats?.users.activeDrivers || 0}</div>
-            <div className="stat-card-sub">Chauffeurs moto & vÃ©lo actifs</div>
+            <div className="stat-card-sub">Chauffeurs moto & vélo actifs</div>
             <div className="stat-card-trend up">
-              <span>ApprouvÃ©s pour dispatch</span>
+              <span>Approuvés pour dispatch</span>
             </div>
           </div>
 
@@ -305,9 +305,9 @@ export default function DashboardPage() {
               <div className="stat-card-icon green"><IconMerchants size={18} color="currentColor" /></div>
             </div>
             <div className="stat-card-value">{loading ? '...' : stats?.users.totalMerchants || 0}</div>
-            <div className="stat-card-sub">Partenaires vÃ©rifiÃ©s</div>
+            <div className="stat-card-sub">Partenaires vérifiés</div>
             <div className="stat-card-trend up">
-              <span>Cap-HaÃ¯tien & environs</span>
+              <span>Cap-Haïtien & environs</span>
             </div>
           </div>
         </div>
@@ -331,7 +331,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="card" style={{ padding: 18, borderLeft: '4px solid #3B82F6' }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>FRAIS DE LIVRAISON REVERSÃ‰S</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>FRAIS DE LIVRAISON REVERSÉS</div>
             <div style={{ fontSize: 22, fontWeight: 900, color: '#3B82F6', marginTop: 4 }}>
               {loading ? '...' : formatHTG(stats?.revenue.driverPayouts || 0)}
             </div>
@@ -342,8 +342,8 @@ export default function DashboardPage() {
         {/* Status Distribution Visual Bar */}
         <div className="card" style={{ marginBottom: 24 }}>
           <div className="card-header">
-            <span className="card-title">RÃ©partition des Commandes par Ã‰tape</span>
-            <span className="badge badge-info" style={{ fontSize: 11 }}>Flux OpÃ©rationnel</span>
+            <span className="card-title">Répartition des Commandes par Étape</span>
+            <span className="badge badge-info" style={{ fontSize: 11 }}>Flux Opérationnel</span>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginTop: 12 }}>
@@ -376,8 +376,8 @@ export default function DashboardPage() {
             { href: '/dashboard/dispatch', title: 'Centre de Dispatch', desc: 'Attribution intelligente aux coursiers', badge: 'LIVE', Icon: IconOrders, isLive: true },
             { href: '/dashboard/live-map', title: 'Carte en Direct', desc: 'Suivi GPS des livreurs et courses', badge: 'GPS', Icon: IconLiveMap, isLive: true },
             { href: '/dashboard/pricing', title: 'Tarification', desc: 'Grille de prix par zone & simulateur', badge: 'HTG', Icon: IconFinance },
-            { href: '/dashboard/zones', title: 'Zones GÃ©ographiques', desc: 'Cap-HaÃ¯tien, VertiÃ¨res, Bande du Nord', badge: 'MAP', Icon: IconZones },
-            { href: '/dashboard/finance', title: 'Gestion FinanciÃ¨re', desc: 'Flux MonCash, Natcash & Payouts', badge: 'PORTAL', Icon: IconFinance },
+            { href: '/dashboard/zones', title: 'Zones Géographiques', desc: 'Cap-Haïtien, Vertières, Bande du Nord', badge: 'MAP', Icon: IconZones },
+            { href: '/dashboard/finance', title: 'Gestion Financière', desc: 'Flux MonCash, Natcash & Payouts', badge: 'PORTAL', Icon: IconFinance },
           ].map(module => (
             <Link
               key={module.href}
@@ -425,7 +425,7 @@ export default function DashboardPage() {
                 >
                   {module.badge}
                 </span>
-                <span style={{ color: 'var(--text-muted)', fontSize: 16 }}>â†’</span>
+                <span style={{ color: 'var(--text-muted)', fontSize: 16 }}>→</span>
               </div>
             </Link>
           ))}
@@ -434,22 +434,22 @@ export default function DashboardPage() {
         {/* Recent Orders Table */}
         <div className="card">
           <div className="card-header">
-            <span className="card-title">DerniÃ¨res Commandes PassÃ©es</span>
+            <span className="card-title">Dernières Commandes Passées</span>
             <Link href="/dashboard/orders" className="text-xs font-semibold" style={{ color: '#4F46E5', textDecoration: 'none' }}>
-              Voir toutes les commandes â†’
+              Voir toutes les commandes →
             </Link>
           </div>
 
           {loading ? (
             <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>Chargement des commandes...</div>
           ) : recentOrders.length === 0 ? (
-            <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>Aucune commande rÃ©cente</div>
+            <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>Aucune commande récente</div>
           ) : (
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>NÂ° Commande</th>
+                    <th>N° Commande</th>
                     <th>Client</th>
                     <th>Marchand</th>
                     <th>Total</th>
@@ -470,7 +470,7 @@ export default function DashboardPage() {
                           {o.customer ? `${o.customer.firstName} ${o.customer.lastName}` : 'Client Anonyme'}
                         </td>
                         <td className="text-sm font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                          {o.merchant?.name || 'â€”'}
+                          {o.merchant?.name || '—'}
                         </td>
                         <td style={{ fontWeight: 800, fontSize: 14 }}>
                           {Number(o.total || 0).toLocaleString()} HTG

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useState, useCallback } from 'react';
 import {
@@ -101,7 +101,7 @@ export default function CustomersPage() {
       const next = await saveCashPaymentConfig({ ...cashConfig, mode });
       setCashConfig(next);
     } catch (err: any) {
-      alert('ErÃ¨ pandan chanjman mÃ²d kach la: ' + (err?.message || ''));
+      alert('Erè pandan chanjman mòd kach la: ' + (err?.message || ''));
     } finally {
       setCashSavingId(null);
     }
@@ -114,7 +114,7 @@ export default function CustomersPage() {
       const next = await setCustomerCashAccess(customer.id, !currentlyAllowed);
       setCashConfig(next);
     } catch (err: any) {
-      alert('ErÃ¨ pandan chanjman aksÃ¨ kach kliyan an: ' + (err?.message || ''));
+      alert('Erè pandan chanjman aksè kach kliyan an: ' + (err?.message || ''));
     } finally {
       setCashSavingId(null);
     }
@@ -149,7 +149,7 @@ export default function CustomersPage() {
       const details = await getCustomerDetails(id);
       setCustomerDetail(details);
     } catch (e) {
-      console.error('Erreur chargement dÃ©tail client:', e);
+      console.error('Erreur chargement détail client:', e);
     } finally {
       setDetailLoading(false);
     }
@@ -173,7 +173,7 @@ export default function CustomersPage() {
   async function handleCreateCustomer(e: React.FormEvent) {
     e.preventDefault();
     if (!createForm.firstName || !createForm.lastName || !createForm.phoneNumber) {
-      alert('Tanpri ranpli tout chan obligatwa yo (Prenon, Non, Nimewo TelefÃ²n).');
+      alert('Tanpri ranpli tout chan obligatwa yo (Prenon, Non, Nimewo Telefòn).');
       return;
     }
     setCreateSubmitting(true);
@@ -267,11 +267,11 @@ export default function CustomersPage() {
 
   return (
     <div style={{ paddingBottom: 60 }}>
-      {/* â”€â”€ Page Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Page Header ────────────────────────────────────── */}
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h1 className="page-title" style={{ fontSize: 26, fontWeight: 800 }}>ðŸ‘¥ Gestion des Clients</h1>
+            <h1 className="page-title" style={{ fontSize: 26, fontWeight: 800 }}>👥 Gestion des Clients</h1>
             <span
               style={{
                 display: 'inline-flex',
@@ -291,13 +291,13 @@ export default function CustomersPage() {
             </span>
           </div>
           <p className="page-subtitle" style={{ color: 'var(--text-secondary)', marginTop: 4 }}>
-            Swiv tout aktivite kliyan yo: kÃ²mand, adrÃ¨s, depans, ak balans portefeuille an tan reyÃ¨l.
+            Swiv tout aktivite kliyan yo: kòmand, adrès, depans, ak balans portefeuille an tan reyèl.
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: 10 }}>
           <button className="btn btn-secondary" onClick={fetchCustomers} title="Rafrechi done yo">
-            ðŸ”„ Actualiser
+            🔄 Actualiser
           </button>
           <button
             className="btn btn-primary"
@@ -311,12 +311,12 @@ export default function CustomersPage() {
             }}
             onClick={() => setShowCreateModal(true)}
           >
-            âž• Nouveau Client
+            ➕ Nouveau Client
           </button>
         </div>
       </div>
 
-      {/* â”€â”€ KPI Metric Cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── KPI Metric Cards ───────────────────────────────── */}
       <div
         style={{
           display: 'grid',
@@ -328,18 +328,18 @@ export default function CustomersPage() {
         <div className="stat-card" style={{ padding: '18px 20px', background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', borderRadius: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>Total Kliyan</span>
-            <span style={{ fontSize: 20 }}>ðŸ‘¥</span>
+            <span style={{ fontSize: 20 }}>👥</span>
           </div>
           <div style={{ fontSize: 28, fontWeight: 800, color: '#fff' }}>{totalCustomers}</div>
           <div style={{ fontSize: 12, color: 'var(--success)', marginTop: 4 }}>
-            â— {activeCustomers} aktif ({totalCustomers ? Math.round((activeCustomers / totalCustomers) * 100) : 0}%)
+            ● {activeCustomers} aktif ({totalCustomers ? Math.round((activeCustomers / totalCustomers) * 100) : 0}%)
           </div>
         </div>
 
         <div className="stat-card" style={{ padding: '18px 20px', background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', borderRadius: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>KÃ²mand Kliyan</span>
-            <span style={{ fontSize: 20 }}>ðŸ“¦</span>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>Kòmand Kliyan</span>
+            <span style={{ fontSize: 20 }}>📦</span>
           </div>
           <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--primary-500)' }}>{totalCustomerOrders}</div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
@@ -350,20 +350,20 @@ export default function CustomersPage() {
         <div className="stat-card" style={{ padding: '18px 20px', background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', borderRadius: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>Total Depans Kliyan</span>
-            <span style={{ fontSize: 20 }}>ðŸ’°</span>
+            <span style={{ fontSize: 20 }}>💰</span>
           </div>
           <div style={{ fontSize: 26, fontWeight: 800, color: 'var(--warning)' }}>
             {totalSpentAll.toLocaleString()} <span style={{ fontSize: 15, fontWeight: 600 }}>HTG</span>
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-            Chif d&apos;afÃ¨ kÃ²mand kliyan yo
+            Chif d&apos;afè kòmand kliyan yo
           </div>
         </div>
 
         <div className="stat-card" style={{ padding: '18px 20px', background: 'var(--surface-1)', border: '1px solid var(--border-subtle)', borderRadius: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>Balans Portefeuilles</span>
-            <span style={{ fontSize: 20 }}>ðŸ‘›</span>
+            <span style={{ fontSize: 20 }}>👛</span>
           </div>
           <div style={{ fontSize: 26, fontWeight: 800, color: '#38bdf8' }}>
             {totalWalletBalances.toLocaleString()} <span style={{ fontSize: 15, fontWeight: 600 }}>HTG</span>
@@ -374,7 +374,7 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      {/* â”€â”€ Filters & Search Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Filters & Search Bar ────────────────────────────── */}
       <div
         className="card"
         style={{
@@ -394,7 +394,7 @@ export default function CustomersPage() {
           <div style={{ position: 'relative', width: '100%' }}>
             <input
               type="text"
-              placeholder="ðŸ” ChÃ¨che pa non, telefÃ²n (+509...), oswa email..."
+              placeholder="🔍 Chèche pa non, telefòn (+509...), oswa email..."
               className="form-input"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -419,7 +419,7 @@ export default function CustomersPage() {
                   fontSize: 14,
                 }}
               >
-                âœ•
+                ✕
               </button>
             )}
           </div>
@@ -441,7 +441,7 @@ export default function CustomersPage() {
             }}
           >
             <option value="ALL">Estati: Tout</option>
-            <option value="ACTIVE">Kliyan Aktif SÃ¨lman</option>
+            <option value="ACTIVE">Kliyan Aktif Sèlman</option>
             <option value="INACTIVE">Kliyan Bloke / Enaktif</option>
           </select>
 
@@ -459,9 +459,9 @@ export default function CustomersPage() {
               cursor: 'pointer',
             }}
           >
-            <option value="ALL">KÃ²mand: Tout</option>
-            <option value="WITH_ORDERS">Gen KÃ²mand Pase</option>
-            <option value="NO_ORDERS">San Okenn KÃ²mand</option>
+            <option value="ALL">Kòmand: Tout</option>
+            <option value="WITH_ORDERS">Gen Kòmand Pase</option>
+            <option value="NO_ORDERS">San Okenn Kòmand</option>
           </select>
 
           {/* Sort */}
@@ -479,9 +479,9 @@ export default function CustomersPage() {
             }}
           >
             <option value="recent">Pi resan an premye</option>
-            <option value="orders_desc">Plis kÃ²mand an premye</option>
+            <option value="orders_desc">Plis kòmand an premye</option>
             <option value="spent_desc">Plis depanse an premye</option>
-            <option value="name">Non Aâ€“Z</option>
+            <option value="name">Non A–Z</option>
           </select>
 
           <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
@@ -490,7 +490,7 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      {/* â”€â”€ Global Cash Payment Control Banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Global Cash Payment Control Banner ───────────────── */}
       <div
         className="card"
         style={{
@@ -508,20 +508,20 @@ export default function CustomersPage() {
       >
         <div>
           <div style={{ fontSize: 14, fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span>ðŸ’µ KontwÃ²l Peman Kach sou Livrezon</span>
+            <span>💵 Kontwòl Peman Kach sou Livrezon</span>
             <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 12, background: 'rgba(79, 70, 229,0.15)', color: '#4F46E5' }}>
-              {cashConfig.mode === 'ALL' ? 'Tout Kliyan' : cashConfig.mode === 'WHITELIST_ONLY' ? 'Kliyan Chwazi SÃ¨lman' : 'Dezaktive NÃ¨t'}
+              {cashConfig.mode === 'ALL' ? 'Tout Kliyan' : cashConfig.mode === 'WHITELIST_ONLY' ? 'Kliyan Chwazi Sèlman' : 'Dezaktive Nèt'}
             </span>
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-            Chwazi si tout kliyan ka peye kach, sÃ¨lman kliyan ou aktive nan tablo a, oswa dezaktive l nÃ¨t.
+            Chwazi si tout kliyan ka peye kach, sèlman kliyan ou aktive nan tablo a, oswa dezaktive l nèt.
           </div>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {([
             { id: 'ALL', label: 'Aktive pou Tout Moun' },
-            { id: 'WHITELIST_ONLY', label: 'Kliyan Otorize SÃ¨lman' },
-            { id: 'DISABLED', label: 'Dezaktive NÃ¨t' },
+            { id: 'WHITELIST_ONLY', label: 'Kliyan Otorize Sèlman' },
+            { id: 'DISABLED', label: 'Dezaktive Nèt' },
           ] as const).map(opt => (
             <button
               key={opt.id}
@@ -537,7 +537,7 @@ export default function CustomersPage() {
         </div>
       </div>
 
-      {/* â”€â”€ Customers Table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Customers Table ─────────────────────────────────── */}
       <div
         className="card"
         style={{
@@ -549,14 +549,14 @@ export default function CustomersPage() {
       >
         {loading ? (
           <div style={{ padding: 60, textAlign: 'center', color: 'var(--text-muted)' }}>
-            <div style={{ fontSize: 32, marginBottom: 12, animation: 'spin 1s linear infinite' }}>â³</div>
-            Chaje lis kliyan yo an dirÃ¨k depi Supabase...
+            <div style={{ fontSize: 32, marginBottom: 12, animation: 'spin 1s linear infinite' }}>⏳</div>
+            Chaje lis kliyan yo an dirèk depi Supabase...
           </div>
         ) : filtered.length === 0 ? (
           <div style={{ padding: 60, textAlign: 'center', color: 'var(--text-muted)' }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>ðŸ‘¥</div>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>👥</div>
             <h3 style={{ color: '#fff', marginBottom: 8, fontSize: 18 }}>Pa gen okenn kliyan ki koresponn</h3>
-            <p style={{ fontSize: 14 }}>Eseye modifye rechÃ¨ch ou an oswa kreye yon nouvo kliyan.</p>
+            <p style={{ fontSize: 14 }}>Eseye modifye rechèch ou an oswa kreye yon nouvo kliyan.</p>
           </div>
         ) : (
           <div className="table-responsive">
@@ -566,9 +566,9 @@ export default function CustomersPage() {
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>KLIYAN</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>KONTAK</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>BALANS WALLET</th>
-                  <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>KÃ’MAND</th>
+                  <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>KÒMAND</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>TOTAL DEPANSE</th>
-                  <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>DÃˆNYE KÃ’MAND</th>
+                  <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>DÈNYE KÒMAND</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>STATUT</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>PEMAN KACH</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)', textAlign: 'right' }}>AKSYON</th>
@@ -648,7 +648,7 @@ export default function CustomersPage() {
                             fontSize: 14,
                           }}
                         >
-                          <span>ðŸ‘›</span>
+                          <span>👛</span>
                           <span>{balance.toLocaleString()} HTG</span>
                         </div>
                       </td>
@@ -656,7 +656,7 @@ export default function CustomersPage() {
                       {/* Orders Count */}
                       <td style={{ padding: '14px 18px' }}>
                         <div style={{ fontWeight: 700, color: '#fff' }}>
-                          {customer.ordersCount} kÃ²mand
+                          {customer.ordersCount} kòmand
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--success)', marginTop: 2 }}>
                           {customer.deliveredOrdersCount} livre
@@ -669,7 +669,7 @@ export default function CustomersPage() {
                           {customer.totalSpent.toLocaleString()} HTG
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                          {customer.addresses.length} adrÃ¨s sove
+                          {customer.addresses.length} adrès sove
                         </div>
                       </td>
 
@@ -727,7 +727,7 @@ export default function CustomersPage() {
                           }}
                           title={customer.isActive ? 'Klike pou bloke kliyan sa a' : 'Klike pou re-aktive kliyan an'}
                         >
-                          <span>{customer.isActive ? 'â— AKTIF' : 'â–  BLOKE'}</span>
+                          <span>{customer.isActive ? '● AKTIF' : '■ BLOKE'}</span>
                         </button>
                       </td>
 
@@ -755,7 +755,7 @@ export default function CustomersPage() {
                               }}
                               title={cashOk ? 'Klike pou dezaktive peman kach pou kliyan sa a' : 'Klike pou aktive peman kach pou kliyan sa a'}
                             >
-                              {cashSavingId === customer.id ? '...' : cashOk ? 'ðŸ’µ Kach: Aktif' : 'ðŸš« Kach: Bloke'}
+                              {cashSavingId === customer.id ? '...' : cashOk ? '💵 Kach: Aktif' : '🚫 Kach: Bloke'}
                             </button>
                           );
                         })()}
@@ -778,9 +778,9 @@ export default function CustomersPage() {
                               gap: 4,
                               border: '1px solid var(--border-default)',
                             }}
-                            title="WÃ¨ tout detay ak istwa kliyan an"
+                            title="Wè tout detay ak istwa kliyan an"
                           >
-                            ðŸ‘ï¸ Detay
+                            👁️ Detay
                           </button>
 
                           <button
@@ -804,7 +804,7 @@ export default function CustomersPage() {
                             }}
                             title="Rechaje oswa jere balans wallet kliyan an"
                           >
-                            ðŸ’³ Wallet
+                            💳 Wallet
                           </button>
                         </div>
                       </td>
@@ -817,7 +817,7 @@ export default function CustomersPage() {
         )}
       </div>
 
-      {/* â”€â”€ CUSTOMER DETAIL MODAL / DRAWER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── CUSTOMER DETAIL MODAL / DRAWER ──────────────────── */}
       {selectedCustomerId && (
         <div
           style={{
@@ -858,15 +858,15 @@ export default function CustomersPage() {
                   {customerDetail ? `${customerDetail.firstName} ${customerDetail.lastName}` : 'Chajman...'}
                 </h2>
                 <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 13, color: 'var(--text-secondary)' }}>
-                  <span>ðŸ“ž {customerDetail?.phoneNumber}</span>
-                  {customerDetail?.email && <span>âœ‰ï¸ {customerDetail.email}</span>}
+                  <span>📞 {customerDetail?.phoneNumber}</span>
+                  {customerDetail?.email && <span>✉️ {customerDetail.email}</span>}
                   <span
                     style={{
                       color: customerDetail?.isActive ? 'var(--success)' : 'var(--danger)',
                       fontWeight: 700,
                     }}
                   >
-                    â— {customerDetail?.isActive ? 'Kont Aktif' : 'Kont Bloke'}
+                    ● {customerDetail?.isActive ? 'Kont Aktif' : 'Kont Bloke'}
                   </span>
                 </div>
               </div>
@@ -881,7 +881,7 @@ export default function CustomersPage() {
                         setCustomerDetail((prev: any) => ({ ...prev, isActive: !activeState }));
                         await fetchCustomers();
                       } catch (err: any) {
-                        alert(`ErÃ¨: ${err.message}`);
+                        alert(`Erè: ${err.message}`);
                       } finally {
                         setActionLoadingId(null);
                       }
@@ -904,8 +904,8 @@ export default function CustomersPage() {
                     {actionLoadingId === customerDetail.id
                       ? 'Mizajou an kou...'
                       : customerDetail.isActive
-                      ? 'ðŸš« Devalide / Bloke Kliyan'
-                      : 'âœ“ Valide / Debloke Kliyan'}
+                      ? '🚫 Devalide / Bloke Kliyan'
+                      : '✓ Valide / Debloke Kliyan'}
                   </button>
                 )}
 
@@ -925,14 +925,14 @@ export default function CustomersPage() {
                     cursor: 'pointer',
                   }}
                 >
-                  âœ•
+                  ✕
                 </button>
               </div>
             </div>
 
             {detailLoading ? (
               <div style={{ textAlign: 'center', padding: 60, color: 'var(--text-muted)' }}>
-                Chaje tout enfÃ²masyon kliyan an...
+                Chaje tout enfòmasyon kliyan an...
               </div>
             ) : customerDetail ? (
               <>
@@ -950,7 +950,7 @@ export default function CustomersPage() {
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>KÃ²mand Pase</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Kòmand Pase</div>
                     <div style={{ fontSize: 20, fontWeight: 800, color: '#fff', marginTop: 2 }}>
                       {customerDetail.totalOrders}
                     </div>
@@ -981,7 +981,7 @@ export default function CustomersPage() {
                       fontSize: 14,
                     }}
                   >
-                    ðŸ“¦ KÃ²mand ({customerDetail.orders?.length || 0})
+                    📦 Kòmand ({customerDetail.orders?.length || 0})
                   </button>
                   <button
                     onClick={() => setActiveDetailTab('addresses')}
@@ -993,7 +993,7 @@ export default function CustomersPage() {
                       fontSize: 14,
                     }}
                   >
-                    ðŸ“ AdrÃ¨s Livrezon ({customerDetail.addresses?.length || 0})
+                    📍 Adrès Livrezon ({customerDetail.addresses?.length || 0})
                   </button>
                   <button
                     onClick={() => setActiveDetailTab('wallet')}
@@ -1005,7 +1005,7 @@ export default function CustomersPage() {
                       fontSize: 14,
                     }}
                   >
-                    ðŸ‘› Wallet & Istwa ({customerDetail.walletTransactions?.length || 0})
+                    👛 Wallet & Istwa ({customerDetail.walletTransactions?.length || 0})
                   </button>
                 </div>
 
@@ -1014,7 +1014,7 @@ export default function CustomersPage() {
                   <div>
                     {customerDetail.orders?.length === 0 ? (
                       <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
-                        Kliyan sa a poko pase okenn kÃ²mand.
+                        Kliyan sa a poko pase okenn kòmand.
                       </div>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -1055,15 +1055,15 @@ export default function CustomersPage() {
                             </div>
 
                             <div style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
-                              <div>ðŸ½ï¸ <strong>Restoran:</strong> {o.merchant?.name || 'Inconnu'}</div>
-                              <div>ðŸï¸ <strong>Livreur:</strong> {o.driver?.user ? `${o.driver.user.firstName} ${o.driver.user.lastName}` : 'Poko asiyen'}</div>
-                              <div>ðŸ“ <strong>AdrÃ¨s:</strong> {o.deliveryAddress}</div>
-                              <div>ðŸ’³ <strong>Peman:</strong> {o.paymentMethod} ({o.paymentStatus})</div>
+                              <div>🍽️ <strong>Restoran:</strong> {o.merchant?.name || 'Inconnu'}</div>
+                              <div>🏍️ <strong>Livreur:</strong> {o.driver?.user ? `${o.driver.user.firstName} ${o.driver.user.lastName}` : 'Poko asiyen'}</div>
+                              <div>📍 <strong>Adrès:</strong> {o.deliveryAddress}</div>
+                              <div>💳 <strong>Peman:</strong> {o.paymentMethod} ({o.paymentStatus})</div>
                             </div>
 
                             {o.order_items && o.order_items.length > 0 && (
                               <div style={{ marginTop: 12, borderTop: '1px solid var(--border-subtle)', paddingTop: 10 }}>
-                                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>Atik kÃ²mande:</div>
+                                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>Atik kòmande:</div>
                                 {o.order_items.map((item: any) => (
                                   <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                                     <span>{item.quantity}x {item.productName}</span>
@@ -1093,7 +1093,7 @@ export default function CustomersPage() {
                   <div>
                     {customerDetail.addresses?.length === 0 ? (
                       <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
-                        Kliyan sa a pa anrejistre okenn adrÃ¨s.
+                        Kliyan sa a pa anrejistre okenn adrès.
                       </div>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1113,7 +1113,7 @@ export default function CustomersPage() {
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                 <span style={{ fontWeight: 700, color: '#fff', fontSize: 15 }}>
-                                  ðŸ“ {addr.title || 'Adres san tit'}
+                                  📍 {addr.title || 'Adres san tit'}
                                 </span>
                                 {addr.isDefault && (
                                   <span style={{ background: 'rgba(34, 197, 94, 0.15)', color: 'var(--success)', padding: '2px 8px', borderRadius: 4, fontSize: 10, fontWeight: 700 }}>
@@ -1151,12 +1151,12 @@ export default function CustomersPage() {
                       }}
                     >
                       <div>
-                        <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Balans Disponib AktyÃ¨l</div>
+                        <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Balans Disponib Aktyèl</div>
                         <div style={{ fontSize: 32, fontWeight: 800, color: '#38bdf8', marginTop: 4 }}>
                           {parseFloat(customerDetail.wallets?.balance || 0).toLocaleString()} HTG
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                          Deviz: HTG (Gourdes) â€¢ {customerDetail.wallets?.isFrozen ? 'âš ï¸ FrijidÃ¨ / Bloke' : 'âœ… Aktif'}
+                          Deviz: HTG (Gourdes) • {customerDetail.wallets?.isFrozen ? '⚠️ Frijidè / Bloke' : '✅ Aktif'}
                         </div>
                       </div>
 
@@ -1179,8 +1179,8 @@ export default function CustomersPage() {
                             {walletFreezeLoading
                               ? '...'
                               : customerDetail.wallets.isFrozen
-                              ? 'ðŸ”“ Deglase Wallet'
-                              : 'â„ï¸ Glase Wallet'}
+                              ? '🔓 Deglase Wallet'
+                              : '❄️ Glase Wallet'}
                           </button>
                         )}
                         <button
@@ -1232,7 +1232,7 @@ export default function CustomersPage() {
                                 {tx.description || tx.source}
                               </div>
                               <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                                Ref: {tx.reference || tx.id.slice(0, 8)} â€¢ {new Date(tx.createdAt).toLocaleString('fr-HT')}
+                                Ref: {tx.reference || tx.id.slice(0, 8)} • {new Date(tx.createdAt).toLocaleString('fr-HT')}
                               </div>
                             </div>
                             <div
@@ -1256,7 +1256,7 @@ export default function CustomersPage() {
         </div>
       )}
 
-      {/* â”€â”€ CREATE CUSTOMER MODAL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── CREATE CUSTOMER MODAL ───────────────────────────── */}
       {showCreateModal && (
         <div
           style={{
@@ -1285,9 +1285,9 @@ export default function CustomersPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-              <h3 style={{ fontSize: 20, fontWeight: 800, color: '#fff' }}>âž• Kreye yon Nouvo Kliyan</h3>
+              <h3 style={{ fontSize: 20, fontWeight: 800, color: '#fff' }}>➕ Kreye yon Nouvo Kliyan</h3>
               <button onClick={() => setShowCreateModal(false)} style={{ color: 'var(--text-muted)', fontSize: 18 }}>
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -1325,7 +1325,7 @@ export default function CustomersPage() {
 
               <div style={{ marginBottom: 14 }}>
                 <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
-                  Nimewo TelefÃ²n Ayisyen (+509...) *
+                  Nimewo Telefòn Ayisyen (+509...) *
                 </label>
                 <input
                   type="text"
@@ -1340,7 +1340,7 @@ export default function CustomersPage() {
 
               <div style={{ marginBottom: 14 }}>
                 <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
-                  Email (OpsyonÃ¨l)
+                  Email (Opsyonèl)
                 </label>
                 <input
                   type="email"
@@ -1354,11 +1354,11 @@ export default function CustomersPage() {
 
               <div style={{ marginBottom: 20 }}>
                 <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
-                  AdrÃ¨s Livrezon Inisyal (OpsyonÃ¨l)
+                  Adrès Livrezon Inisyal (Opsyonèl)
                 </label>
                 <input
                   type="text"
-                  placeholder="Eg: Delmas 40b #12, PÃ©tion-Ville"
+                  placeholder="Eg: Delmas 40b #12, Pétion-Ville"
                   className="form-input"
                   value={createForm.address}
                   onChange={(e) => setCreateForm({ ...createForm, address: e.target.value })}
@@ -1388,7 +1388,7 @@ export default function CustomersPage() {
         </div>
       )}
 
-      {/* â”€â”€ WALLET TOP-UP / ADJUSTMENT MODAL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── WALLET TOP-UP / ADJUSTMENT MODAL ────────────────── */}
       {walletModalCustomer && (
         <div
           style={{
@@ -1418,13 +1418,13 @@ export default function CustomersPage() {
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <div>
-                <h3 style={{ fontSize: 20, fontWeight: 800, color: '#fff' }}>ðŸ’³ Jere Portefeuille</h3>
+                <h3 style={{ fontSize: 20, fontWeight: 800, color: '#fff' }}>💳 Jere Portefeuille</h3>
                 <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 2 }}>
                   Kliyan: <strong>{walletModalCustomer.name}</strong>
                 </p>
               </div>
               <button onClick={() => setWalletModalCustomer(null)} style={{ color: 'var(--text-muted)', fontSize: 18 }}>
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -1446,7 +1446,7 @@ export default function CustomersPage() {
                       color: walletType === 'CREDIT' ? 'var(--success)' : 'var(--text-muted)',
                     }}
                   >
-                    âž• Kredi (Ajoute Gourdes)
+                    ➕ Kredi (Ajoute Gourdes)
                   </button>
                   <button
                     type="button"
@@ -1460,7 +1460,7 @@ export default function CustomersPage() {
                       color: walletType === 'DEBIT' ? 'var(--danger)' : 'var(--text-muted)',
                     }}
                   >
-                    âž– Debi (Retire Gourdes)
+                    ➖ Debi (Retire Gourdes)
                   </button>
                 </div>
               </div>
@@ -1491,11 +1491,11 @@ export default function CustomersPage() {
 
               <div style={{ marginBottom: 20 }}>
                 <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
-                  Rezon / NÃ²t (OpsyonÃ¨l)
+                  Rezon / Nòt (Opsyonèl)
                 </label>
                 <input
                   type="text"
-                  placeholder="Eg: Ranbousman kÃ²mand, Bonus fidÃ©litÃ©, etc."
+                  placeholder="Eg: Ranbousman kòmand, Bonus fidélité, etc."
                   value={walletNote}
                   onChange={(e) => setWalletNote(e.target.value)}
                   style={{

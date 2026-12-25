@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '../../../lib/supabase';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -88,7 +88,7 @@ const STATUS_META: Record<string, { label: string; color: string; bg: string; bo
   PENDING: { label: 'An Atant', color: '#B45309', bg: '#FEF3C7', border: '#FDE68A' },
   CONFIRMED: { label: 'Konfime', color: '#047857', bg: '#ECFDF5', border: '#A7F3D0' },
   PREPARING: { label: 'Ap Prepare', color: '#6D28D9', bg: '#EDE9FE', border: '#DDD6FE' },
-  READY_FOR_PICKUP: { label: 'PrÃ¨ pou Ranmase', color: '#1D4ED8', bg: '#DBEAFE', border: '#BFDBFE' },
+  READY_FOR_PICKUP: { label: 'Prè pou Ranmase', color: '#1D4ED8', bg: '#DBEAFE', border: '#BFDBFE' },
   RESTAURANT_ACCEPTED: { label: 'Aksepte', color: '#0E7490', bg: '#CFFAFE', border: '#A5F3FC' },
 };
 
@@ -116,7 +116,7 @@ export default function DispatchPage() {
       .order('createdAt', { ascending: true })
       .limit(50);
 
-    if (error) { console.error('ErÃ¨ loadUnassigned:', error); return; }
+    if (error) { console.error('Erè loadUnassigned:', error); return; }
     const now = new Date();
     setUnassigned((data || []).map((o: any) => ({
       id: o.id,
@@ -147,7 +147,7 @@ export default function DispatchPage() {
       .eq('status', 'ONLINE')
       .eq('isApproved', true);
 
-    if (error) { console.error('ErÃ¨ loadAvailableDrivers:', error); return; }
+    if (error) { console.error('Erè loadAvailableDrivers:', error); return; }
     const mLat = order?.merchantLat ?? null;
     const mLng = order?.merchantLng ?? null;
 
@@ -167,7 +167,7 @@ export default function DispatchPage() {
             : null;
         return {
           id: d.id,
-          name: d.user ? `${d.user.firstName} ${d.user.lastName}` : 'ChofÃ¨',
+          name: d.user ? `${d.user.firstName} ${d.user.lastName}` : 'Chofè',
           phone: d.user?.phoneNumber || '--',
           vehiclePlate: d.vehiclePlate || '--',
           vehicleType: d.vehicleType || 'MOTO',
@@ -203,12 +203,12 @@ export default function DispatchPage() {
       .update({ status: 'CONFIRMED', updatedAt: new Date().toISOString() })
       .eq('id', orderId);
     if (error) {
-      setErrorMsg(`ErÃ¨ konfimasyon: ${error.message}`);
+      setErrorMsg(`Erè konfimasyon: ${error.message}`);
       return false;
     }
     setSelectedOrder(prev => (prev && prev.id === orderId ? { ...prev, status: 'CONFIRMED' } : prev));
     await loadUnassigned();
-    setSuccessMsg('KÃ²mand konfime! Kounye a ou kapab asiyen yon livrÃ¨.');
+    setSuccessMsg('Kòmand konfime! Kounye a ou kapab asiyen yon livrè.');
     return true;
   }
 
@@ -230,7 +230,7 @@ export default function DispatchPage() {
       driverId,
       driverName,
       status: 'WAITING',
-      message: `KÃ²mand #${orderNumber} voye ba ${driverName}. Ap tann repons sou telefÃ²n li (25s)...`,
+      message: `Kòmand #${orderNumber} voye ba ${driverName}. Ap tann repons sou telefòn li (25s)...`,
       assignedAt: Date.now(),
     });
 
@@ -249,14 +249,14 @@ export default function DispatchPage() {
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.message || `ErÃ¨ serveur ${res.status}`);
+        throw new Error(errBody.message || `Erè serveur ${res.status}`);
       }
 
       if (socketRef.current?.connected) {
         socketRef.current.emit('admin:assign_driver', { orderId, driverId });
       }
 
-      setSuccessMsg(`AlÃ¨t voye ba ${driverName}. Ap tann konfimasyon li.`);
+      setSuccessMsg(`Alèt voye ba ${driverName}. Ap tann konfimasyon li.`);
       setSelectedOrder(null);
       await loadUnassigned();
     } catch (err: any) {
@@ -276,14 +276,14 @@ export default function DispatchPage() {
           driverId,
           driverName,
           status: 'ACCEPTED',
-          message: `${driverName} asiyen sou kÃ²mand #${orderNumber}.`,
+          message: `${driverName} asiyen sou kòmand #${orderNumber}.`,
           assignedAt: Date.now(),
         });
         setSelectedOrder(null);
         await loadUnassigned();
       } catch (fbErr: any) {
         setPendingAssignment(null);
-        setErrorMsg(`ErÃ¨ asiyasyon: ${fbErr.message}`);
+        setErrorMsg(`Erè asiyasyon: ${fbErr.message}`);
       }
     } finally {
       setAssigning(null);
@@ -318,12 +318,12 @@ export default function DispatchPage() {
         orderId: data.orderId,
         orderNumber: (prev && prev.orderId === data.orderId) ? prev.orderNumber : (data.orderNumber || data.orderId?.slice(0, 8)),
         driverId: data.driverId,
-        driverName: (prev && prev.driverId === data.driverId) ? prev.driverName : 'LivrÃ¨ a',
+        driverName: (prev && prev.driverId === data.driverId) ? prev.driverName : 'Livrè a',
         status: 'ACCEPTED',
-        message: `${(prev && prev.driverName) || 'LivrÃ¨ a'} aksepte kÃ²mand lan.`,
+        message: `${(prev && prev.driverName) || 'Livrè a'} aksepte kòmand lan.`,
         assignedAt: Date.now(),
       }));
-      setSuccessMsg('LivrÃ¨ a aksepte kÃ²mand lan.');
+      setSuccessMsg('Livrè a aksepte kòmand lan.');
       loadUnassigned();
     });
 
@@ -332,12 +332,12 @@ export default function DispatchPage() {
         orderId: data.orderId,
         orderNumber: (prev && prev.orderId === data.orderId) ? prev.orderNumber : (data.orderNumber || data.orderId?.slice(0, 8)),
         driverId: data.driverId,
-        driverName: (prev && prev.driverId === data.driverId) ? prev.driverName : 'LivrÃ¨ a',
+        driverName: (prev && prev.driverId === data.driverId) ? prev.driverName : 'Livrè a',
         status: 'REJECTED',
-        message: 'LivrÃ¨ a refize oswa delÃ¨ 25s la pase. KÃ²mand lan retounen nan lis la.',
+        message: 'Livrè a refize oswa delè 25s la pase. Kòmand lan retounen nan lis la.',
         assignedAt: Date.now(),
       }));
-      setErrorMsg('LivrÃ¨ a pa aksepte kÃ²mand lan. Chwazi yon lÃ²t livrÃ¨.');
+      setErrorMsg('Livrè a pa aksepte kòmand lan. Chwazi yon lòt livrè.');
       loadUnassigned();
     });
 
@@ -352,7 +352,7 @@ export default function DispatchPage() {
           setPendingAssignment(prev => prev && prev.orderId === payload.new.id ? {
             ...prev,
             status: 'ACCEPTED',
-            message: `KÃ²mand #${payload.new.orderNumber || prev.orderNumber} konfime.`,
+            message: `Kòmand #${payload.new.orderNumber || prev.orderNumber} konfime.`,
             assignedAt: Date.now(),
           } : null);
         }
@@ -392,7 +392,7 @@ export default function DispatchPage() {
             <span>Centre Dispatch</span>
           </div>
           <div className="topbar-subtitle">
-            Cap-HaÃ¯tien &bull; DÃ¨nye mizajou a {lastRefresh.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+            Cap-Haïtien &bull; Dènye mizajou a {lastRefresh.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </div>
         </div>
 
@@ -408,7 +408,7 @@ export default function DispatchPage() {
           }}>
             <span className="live-dot" style={{ width: 6, height: 6 }} />
             <span style={{ fontSize: 12, color: '#047857', fontWeight: 600 }}>
-              An dirÃ¨k
+              An dirèk
             </span>
           </div>
 
@@ -451,10 +451,10 @@ export default function DispatchPage() {
           }}>
             <div>
               <div style={{ fontSize: 15, fontWeight: 700, color: '#0F172A' }}>
-                Bonjou, {user.firstName || 'OperatÃ¨ Dispatch'}
+                Bonjou, {user.firstName || 'Operatè Dispatch'}
               </div>
               <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
-                PÃ²s Dispatch Cap-HaÃ¯tien &bull; Asiyen kÃ²mand ak livrÃ¨ ki disponib yo
+                Pòs Dispatch Cap-Haïtien &bull; Asiyen kòmand ak livrè ki disponib yo
               </div>
             </div>
             <span style={{
@@ -466,7 +466,7 @@ export default function DispatchPage() {
               fontSize: 12,
               fontWeight: 600,
             }}>
-              PÃ²s Aktif
+              Pòs Aktif
             </span>
           </div>
         )}
@@ -495,7 +495,7 @@ export default function DispatchPage() {
               {unassigned.length}
             </div>
             <div style={{ fontSize: 12, color: '#64748B', marginTop: 4 }}>
-              {unassigned.length === 0 ? 'Okenn kÃ²mand an atant' : 'KÃ²mand san livrÃ¨'}
+              {unassigned.length === 0 ? 'Okenn kòmand an atant' : 'Kòmand san livrè'}
             </div>
           </div>
 
@@ -505,7 +505,7 @@ export default function DispatchPage() {
             borderRadius: 12,
             padding: '16px 18px',
           }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>LivrÃ¨ Disponib</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>Livrè Disponib</div>
             <div style={{ fontSize: 26, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
               {availableDrivers.length}
             </div>
@@ -520,7 +520,7 @@ export default function DispatchPage() {
             borderRadius: 12,
             padding: '16px 18px',
           }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>DÃ¨nye Senkro</div>
+            <div style={{ fontSize: 12, fontWeight: 600, color: '#64748B', marginBottom: 6 }}>Dènye Senkro</div>
             <div style={{ fontSize: 22, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>
               {lastRefresh.toLocaleTimeString('fr-FR')}
             </div>
@@ -583,9 +583,9 @@ export default function DispatchPage() {
                     ? '#991B1B'
                     : '#92400E',
                 }}>
-                  {pendingAssignment.status === 'ACCEPTED' && 'LivrÃ¨ asiyen ak siksÃ¨'}
-                  {pendingAssignment.status === 'REJECTED' && 'LivrÃ¨ pa aksepte kous la'}
-                  {pendingAssignment.status === 'WAITING' && 'Ap tann repons livrÃ¨ a (25s)...'}
+                  {pendingAssignment.status === 'ACCEPTED' && 'Livrè asiyen ak siksè'}
+                  {pendingAssignment.status === 'REJECTED' && 'Livrè pa aksepte kous la'}
+                  {pendingAssignment.status === 'WAITING' && 'Ap tann repons livrè a (25s)...'}
                 </div>
                 <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>
                   {pendingAssignment.message}
@@ -650,7 +650,7 @@ export default function DispatchPage() {
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <h3 style={{ margin: 0, fontWeight: 700, fontSize: 14, color: '#0F172A' }}>
-                  KÃ²mand an Atant
+                  Kòmand an Atant
                 </h3>
                 {unassigned.length > 0 && (
                   <span style={{
@@ -671,7 +671,7 @@ export default function DispatchPage() {
 
             {loading ? (
               <div style={{ padding: 48, textAlign: 'center', color: '#64748B', fontSize: 13 }}>
-                Ap chaje kÃ²mand yo...
+                Ap chaje kòmand yo...
               </div>
             ) : unassigned.length === 0 ? (
               <div style={{ padding: '56px 24px', textAlign: 'center' }}>
@@ -689,10 +689,10 @@ export default function DispatchPage() {
                   <IconCheck size={20} color="#059669" />
                 </div>
                 <div style={{ fontSize: 15, fontWeight: 700, color: '#0F172A', marginBottom: 4 }}>
-                  Tout kÃ²mand yo gen livrÃ¨
+                  Tout kòmand yo gen livrè
                 </div>
                 <div style={{ fontSize: 13, color: '#64748B', maxWidth: 380, margin: '0 auto' }}>
-                  Okenn kÃ²mand pa an atant kounye a. Nouvo kÃ²mand yo ap parÃ¨t otomatikman isit la.
+                  Okenn kòmand pa an atant kounye a. Nouvo kòmand yo ap parèt otomatikman isit la.
                 </div>
               </div>
             ) : (
@@ -838,7 +838,7 @@ export default function DispatchPage() {
                         fontWeight: 700,
                         fontSize: 12,
                       }}>
-                        {isSelected ? 'Chwazi âœ“' : 'Chwazi LivrÃ¨'}
+                        {isSelected ? 'Chwazi ✓' : 'Chwazi Livrè'}
                       </div>
                     </div>
                   </div>
@@ -869,7 +869,7 @@ export default function DispatchPage() {
               }}>
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 14, color: '#0F172A' }}>
-                    KÃ²mand #{selectedOrder.orderNumber}
+                    Kòmand #{selectedOrder.orderNumber}
                   </div>
                   <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
                     {selectedOrder.merchantName} &rarr; {selectedOrder.customerName}
@@ -895,7 +895,7 @@ export default function DispatchPage() {
               </div>
 
               <div style={{ padding: '10px 18px', borderBottom: '1px solid #F1F5F9', fontSize: 12, color: '#475569', fontWeight: 600 }}>
-                {availableDrivers.length} livrÃ¨ disponib &bull; Klase pa pwoksimite
+                {availableDrivers.length} livrè disponib &bull; Klase pa pwoksimite
               </div>
 
               {selectedOrder.status === 'PENDING' && (
@@ -909,7 +909,7 @@ export default function DispatchPage() {
                   gap: 10,
                 }}>
                   <span style={{ fontSize: 12, color: '#92400E', fontWeight: 600 }}>
-                    KÃ²mand sa a poko konfime (PENDING).
+                    Kòmand sa a poko konfime (PENDING).
                   </span>
                   <button
                     onClick={() => confirmOrder(selectedOrder.id)}
@@ -925,7 +925,7 @@ export default function DispatchPage() {
                       flexShrink: 0,
                     }}
                   >
-                    Konfime KÃ²mand lan
+                    Konfime Kòmand lan
                   </button>
                 </div>
               )}
@@ -933,7 +933,7 @@ export default function DispatchPage() {
               <div style={{ maxHeight: '60vh', overflowY: 'auto' }}>
                 {availableDrivers.length === 0 ? (
                   <div style={{ padding: '36px 18px', textAlign: 'center', color: '#64748B', fontSize: 13 }}>
-                    Okenn livrÃ¨ pa an liy kounye a. LivrÃ¨ yo dwe aktive estati &laquo; An liy &raquo; ak GPS yo.
+                    Okenn livrè pa an liy kounye a. Livrè yo dwe aktive estati &laquo; An liy &raquo; ak GPS yo.
                   </div>
                 ) : availableDrivers.map((driver, idx) => (
                   <div
@@ -975,7 +975,7 @@ export default function DispatchPage() {
                       <div style={{ fontSize: 12, display: 'flex', gap: 10, flexWrap: 'wrap', color: '#475569' }}>
                         <span><strong>{driver.distanceKm !== null ? `${driver.distanceKm} km` : 'GPS manke'}</strong></span>
                         <span>&bull;</span>
-                        <span>NÃ²t {driver.rating.toFixed(1)}</span>
+                        <span>Nòt {driver.rating.toFixed(1)}</span>
                         <span>&bull;</span>
                         <span>{driver.activeOrdersCount} kous aktif</span>
                       </div>
