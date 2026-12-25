@@ -244,8 +244,7 @@ export default function CheckoutPage({
 
     // MonCash flow
     setConfirmedOrder(summary)
-    const payRes = await initMoncashPayment(createdId, total, effectiveToken)
-    setLoading(false)
+    const payRes = await initMoncashPayment(createdId, submitTotal, effectiveToken)
 
     const redirectUrl =
       payRes?.data?.redirectUrl ||
@@ -260,14 +259,10 @@ export default function CheckoutPage({
           JSON.stringify({ orderId: createdId, confirmedOrder: summary, moncashUrl: redirectUrl }),
         )
       } catch { /* ignore */ }
-      setMoncashUrl(redirectUrl)
-      setOrderId(createdId)
-      setStep('moncash_verify')
-      const opened = window.open(redirectUrl, '_blank', 'noopener,noreferrer')
-      if (!opened || opened.closed || typeof opened.closed === 'undefined') {
-        window.location.assign(redirectUrl)
-      }
+      window.location.assign(redirectUrl)
+      return
     } else {
+      setLoading(false)
       setOrderId(createdId)
       setMoncashUrl(null)
       setVerifyError(payRes?.message || 'Pa ka louvri paj MonCash la kounye a. Ou ka re-eseye oswa peye kach.')
