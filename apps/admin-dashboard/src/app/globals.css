@@ -324,10 +324,14 @@ input, select, textarea { font-family: inherit; }
 .main-content {
   flex: 1;
   margin-left: var(--sidebar-width);
+  width: calc(100% - var(--sidebar-width));
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   background: var(--surface-0);
+  overflow-x: hidden;
 }
 
 /* â”€â”€ Topbar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
@@ -401,9 +405,35 @@ input, select, textarea { font-family: inherit; }
 /* â”€â”€ Page Container â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .page-container {
   flex: 1;
-  padding: 28px;
-  max-width: 1400px;
+  padding: 20px 24px;
+  max-width: 100%;
   width: 100%;
+  min-width: 0;
+}
+
+.content-area {
+  flex: 1;
+  padding: 20px 24px;
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.card {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
 }
 
 /* â”€â”€ Stats Grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
@@ -987,6 +1017,11 @@ tbody td {
 
 /* â”€â”€ Responsive Breakpoints â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @media (max-width: 1024px) {
+  .main-content {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+
   .mobile-topbar {
     display: flex !important;
   }
