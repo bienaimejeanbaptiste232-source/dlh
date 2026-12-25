@@ -83,7 +83,23 @@ export default function OrdersPage() {
     }
   }
 
+  const isOrderPaymentVerified = (order: any) => {
+    if (!order) return false;
+    const method = String(order.paymentMethod || '').toUpperCase();
+    if (method === 'CASH' || method === 'CASH_ON_DELIVERY') return true;
+    const payStatus = String(order.paymentStatus || '').toUpperCase();
+    return payStatus === 'PAID' || payStatus === 'COMPLETED';
+  };
+
   async function handleStatusChange(orderId: string, newStatus: string) {
+    const targetOrder = orders.find(o => o.id === orderId) || selectedOrder;
+    if (newStatus !== 'CANCELLED' && targetOrder && !isOrderPaymentVerified(targetOrder)) {
+      alert(
+        `Peman pa verifye ankò pou kòmand sa a (${targetOrder.paymentMethod}). Fòk peman an verifye (PAID) anvan kòmand lan ka valide, sòf si se lajan kach.`
+      );
+      return;
+    }
+
     setActionLoading(true);
     try {
       const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
@@ -1408,6 +1424,22 @@ export default function OrdersPage() {
                   <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 10 }}>
                     Changer le statut en direct (Admin Master)
                   </div>
+                  {!isOrderPaymentVerified(selectedOrder) && (
+                    <div
+                      style={{
+                        padding: '10px 12px',
+                        marginBottom: 10,
+                        borderRadius: 8,
+                        background: 'rgba(245,158,11,0.12)',
+                        border: '1px solid rgba(245,158,11,0.35)',
+                        color: '#b45309',
+                        fontSize: 12,
+                        fontWeight: 700,
+                      }}
+                    >
+                      🔒 Peman ({selectedOrder.paymentMethod}) poko verifye — Kòmand lan pa ka valide anvan peman an konfime (sòf si se lajan kach).
+                    </div>
+                  )}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {[
                       { key: 'CONFIRMED', label: 'Valider (Confirmée)', color: '#3b82f6' },
@@ -1418,10 +1450,12 @@ export default function OrdersPage() {
                       { key: 'CANCELLED', label: '✕ Annuler la commande', color: '#ef4444' },
                     ]
                       .filter(action => canForceOverride || (action.key !== 'DELIVERED' && action.key !== 'CANCELLED'))
-                      .map(action => (
+                      .map(action => {
+                        const blockedByUnpaid = action.key !== 'CANCELLED' && !isOrderPaymentVerified(selectedOrder);
+                        return (
                       <button
                         key={action.key}
-                        disabled={actionLoading || selectedOrder.status === action.key}
+                        disabled={actionLoading || selectedOrder.status === action.key || blockedByUnpaid}
                         onClick={() => handleStatusChange(selectedOrder.id, action.key)}
                         style={{
                           padding: '7px 12px',
@@ -1447,7 +1481,8 @@ export default function OrdersPage() {
                       >
                         {actionLoading ? '...' : action.label}
                       </button>
-                    ))}
+                        );
+                      })}
                   </div>
                 </div>
 

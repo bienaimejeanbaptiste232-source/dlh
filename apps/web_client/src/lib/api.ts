@@ -653,13 +653,14 @@ export async function createOrder(order: unknown, token: string) {
       console.warn('Customer existence check warning:', e)
     }
 
+    const isCash = payMethodNorm === 'CASH_ON_DELIVERY'
     const orderBody: Record<string, unknown> = {
       orderNumber,
       customerId: effectiveCustomerId,
       merchantId,
-      status: payMethodNorm === 'MONCASH' ? 'PENDING' : 'CONFIRMED',
+      status: isCash ? 'CONFIRMED' : 'PENDING',
       paymentMethod: payMethodNorm,
-      paymentStatus: payMethodNorm === 'MONCASH' ? 'PENDING' : 'PENDING',
+      paymentStatus: 'PENDING',
       subtotal,
       deliveryFee,
       serviceFee,

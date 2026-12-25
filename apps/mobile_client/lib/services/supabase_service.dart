@@ -487,13 +487,16 @@ class SupabaseService {
       final validMerchantId = _resolveValidMerchantId(merchantId);
       final validCustomerId = userId;
 
+      final payMethodUpper = paymentMethod.toUpperCase();
+      final isCash = payMethodUpper == 'CASH' || payMethodUpper == 'CASH_ON_DELIVERY';
+
       final orderBody = {
         'orderNumber': orderNumber,
         'customerId': validCustomerId,
         'merchantId': validMerchantId,
-        'status': paymentMethod == 'MONCASH' ? 'PENDING' : 'CONFIRMED',
+        'status': isCash ? 'CONFIRMED' : 'PENDING',
         'paymentMethod': paymentMethod,
-        'paymentStatus': (paymentMethod == 'MONCASH' || paymentMethod == 'CASH_ON_DELIVERY') ? 'PENDING' : 'COMPLETED',
+        'paymentStatus': 'PENDING',
         'subtotal': subtotal,
         'deliveryFee': fee,
         'serviceFee': serviceFee,

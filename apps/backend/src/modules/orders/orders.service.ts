@@ -86,12 +86,17 @@ export class OrdersService {
     const count = await this.orderRepo.count();
     const orderNumber = `HT-2026-${String(count + 101).padStart(6, '0')}`;
 
+    const isCash =
+      String(dto.paymentMethod).toUpperCase() === 'CASH' ||
+      String(dto.paymentMethod).toUpperCase() === 'CASH_ON_DELIVERY';
+    const initialStatus = isCash ? OrderStatus.CONFIRMED : OrderStatus.PENDING;
+
     const order = this.orderRepo.create({
       orderNumber,
       customerId,
       merchantId: merchant.id,
       deliveryAddressId: address.id,
-      status: OrderStatus.CONFIRMED,
+      status: initialStatus,
       subtotalAmount: quote.subtotal,
       deliveryFee: quote.deliveryFee,
       serviceFee: quote.serviceFee,
@@ -132,20 +137,21 @@ export class OrdersService {
     });
 
     // Notification WebSocket vers le restaurant et l'administration
-    this.trackingGateway.notifyOrderStatusChange(savedOrder.id, OrderStatus.CONFIRMED, {
+    this.trackingGateway.notifyOrderStatusChange(savedOrder.id, initialStatus, {
       orderNumber: savedOrder.orderNumber,
       total: quote.total,
       merchantId: merchant.id,
     });
 
-    // Dispatch automatik: chèche meilleur chofè dès creation kòmand
-    // (pa tann restoran — se "Push-Only" model la)
-    const fullOrder = await this.orderRepo.findOne({
-      where: { id: savedOrder.id },
-      relations: ['merchant', 'deliveryAddress', 'customer'],
-    });
-    if (fullOrder) {
-      this.triggerDispatch(fullOrder);
+    // Dispatch automatik: sèlman si se kach oswa peman deja verifye
+    if (isCash) {
+      const fullOrder = await this.orderRepo.findOne({
+        where: { id: savedOrder.id },
+        relations: ['merchant', 'deliveryAddress', 'customer'],
+      });
+      if (fullOrder) {
+        this.triggerDispatch(fullOrder);
+      }
     }
 
     return await this.findOne(savedOrder.id);
@@ -228,6 +234,22 @@ export class OrdersService {
     });
 
     if (!order) throw new NotFoundException('Commande introuvable');
+
+    const isCash =
+      String(order.paymentMethod).toUpperCase() === 'CASH' ||
+      String(order.paymentMethod).toUpperCase() === 'CASH_ON_DELIVERY';
+    const isPaid = order.paymentStatus === PaymentStatus.PAID;
+
+    if (
+      dto.status !== OrderStatus.CANCELLED &&
+      dto.status !== OrderStatus.PENDING &&
+      !isCash &&
+      !isPaid
+    ) {
+      throw new BadRequestException(
+        'Le paiement doit être vérifié avant de valider cette commande (sauf paiement en cash).',
+      );
+    }
 
     order.status = dto.status;
     if (dto.reason) {

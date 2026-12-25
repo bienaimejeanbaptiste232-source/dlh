@@ -20,11 +20,11 @@ import { IconZones, IconRefresh } from '../../../components/Icons';
 
 // Level badges configuration
 const LEVEL_CONFIG: Record<AreaType, { label: string; bg: string; color: string; border: string }> = {
-  DEPARTMENT:        { label: 'DEPATMAN', bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE' },
-  ARRONDISSEMENT:    { label: 'AWONDISMAN', bg: '#F5F3FF', color: '#6D28D9', border: '#DDD6FE' },
-  COMMUNE:           { label: 'KOMIN', bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' },
-  COMMUNAL_SECTION:  { label: 'SEKSYON', bg: '#FFFBEB', color: '#B45309', border: '#FDE68A' },
-  ZONE:              { label: 'ZÒN LIVREZON', bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
+  DEPARTMENT: { label: 'DEPATMAN', bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE' },
+  ARRONDISSEMENT: { label: 'AWONDISMAN', bg: '#F5F3FF', color: '#6D28D9', border: '#DDD6FE' },
+  COMMUNE: { label: 'KOMIN', bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' },
+  COMMUNAL_SECTION: { label: 'SEKSYON', bg: '#FFFBEB', color: '#B45309', border: '#FDE68A' },
+  ZONE: { label: 'ZÒN LIVREZON', bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
 };
 
 const NEXT_CHILD_TYPE: Record<AreaType, AreaType | null> = {
@@ -394,21 +394,20 @@ export default function CoveragePage() {
                 toast.type === 'success'
                   ? '#ECFDF5'
                   : toast.type === 'warning'
-                  ? '#FFFBEB'
-                  : '#FEF2F2',
+                    ? '#FFFBEB'
+                    : '#FEF2F2',
               color:
                 toast.type === 'success'
                   ? '#065F46'
                   : toast.type === 'warning'
-                  ? '#92400E'
-                  : '#991B1B',
-              border: `1px solid ${
-                toast.type === 'success'
-                  ? '#A7F3D0'
-                  : toast.type === 'warning'
+                    ? '#92400E'
+                    : '#991B1B',
+              border: `1px solid ${toast.type === 'success'
+                ? '#A7F3D0'
+                : toast.type === 'warning'
                   ? '#FDE68A'
                   : '#FECACA'
-              }`,
+                }`,
               boxShadow: '0 2px 6px rgba(0,0,0,0.04)',
               display: 'flex',
               alignItems: 'center',
