@@ -745,3 +745,96 @@ export async function createAdminPackage(input: {
   return data;
 }
 
+// ─── Cash-on-Delivery Access Control (Global + Per-Customer) ──
+export interface CashPaymentConfig {
+  mode: 'ALL' | 'WHITELIST_ONLY' | 'DISABLED';
+  allowedCustomerIds: string[];
+  blockedCustomerIds: string[];
+  updatedAt?: string;
+}
+
+const DEFAULT_CASH_CONFIG: CashPaymentConfig = {
+  mode: 'ALL',
+  allowedCustomerIds: [],
+  blockedCustomerIds: [],
+};
+
+export function isCustomerCashAllowed(
+  config: CashPaymentConfig | null | undefined,
+  customerId?: string | null
+): boolean {
+  const c = config || DEFAULT_CASH_CONFIG;
+  if (customerId) {
+    if (c.allowedCustomerIds?.includes(customerId)) return true;
+    if (c.blockedCustomerIds?.includes(customerId)) return false;
+  }
+  return c.mode === 'ALL';
+}
+
+export async function getCashPaymentConfig(): Promise<CashPaymentConfig> {
+  try {
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'cash_payment_config')
+      .maybeSingle();
+
+    if (error || !data?.value) return { ...DEFAULT_CASH_CONFIG };
+    const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+    return {
+      mode: parsed?.mode || 'ALL',
+      allowedCustomerIds: Array.isArray(parsed?.allowedCustomerIds) ? parsed.allowedCustomerIds : [],
+      blockedCustomerIds: Array.isArray(parsed?.blockedCustomerIds) ? parsed.blockedCustomerIds : [],
+      updatedAt: parsed?.updatedAt,
+    };
+  } catch {
+    return { ...DEFAULT_CASH_CONFIG };
+  }
+}
+
+export async function saveCashPaymentConfig(config: CashPaymentConfig): Promise<CashPaymentConfig> {
+  const next: CashPaymentConfig = {
+    mode: config.mode || 'ALL',
+    allowedCustomerIds: Array.from(new Set(config.allowedCustomerIds || [])),
+    blockedCustomerIds: Array.from(new Set(config.blockedCustomerIds || [])),
+    updatedAt: new Date().toISOString(),
+  };
+
+  const { error } = await supabase.from('platform_settings').upsert(
+    {
+      key: 'cash_payment_config',
+      value: JSON.stringify(next),
+      category: 'payments',
+      description: 'Kontwòl peman kach sou livrezon (global ak pa kliyan)',
+      updatedAt: next.updatedAt,
+    },
+    { onConflict: 'key' }
+  );
+
+  if (error) throw new Error(error.message);
+  return next;
+}
+
+export async function setCustomerCashAccess(
+  customerId: string,
+  allow: boolean
+): Promise<CashPaymentConfig> {
+  const current = await getCashPaymentConfig();
+  const allowed = new Set(current.allowedCustomerIds);
+  const blocked = new Set(current.blockedCustomerIds);
+
+  if (allow) {
+    allowed.add(customerId);
+    blocked.delete(customerId);
+  } else {
+    allowed.delete(customerId);
+    blocked.add(customerId);
+  }
+
+  return saveCashPaymentConfig({
+    ...current,
+    allowedCustomerIds: Array.from(allowed),
+    blockedCustomerIds: Array.from(blocked),
+  });
+}
+

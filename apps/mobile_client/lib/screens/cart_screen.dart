@@ -19,6 +19,7 @@ class CartScreen extends ConsumerStatefulWidget {
 class _CartScreenState extends ConsumerState<CartScreen>
     with SingleTickerProviderStateMixin {
   String selectedPayment = 'MONCASH';
+  bool _cashAllowed = true;
   final addressController = TextEditingController();
   final noteController = TextEditingController();
   final promoController = TextEditingController();
@@ -79,12 +80,24 @@ class _CartScreenState extends ConsumerState<CartScreen>
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
     _fadeCtrl.forward();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final loc = ref.read(deliveryLocationProvider);
       addressController.text = loc.address.isNotEmpty
           ? loc.address
           : 'Boulevard du Cap, Cap-Haïtien';
       _loadDynamicZones();
+
+      final supa = SupabaseService();
+      final user = await supa.getCurrentUser();
+      final allowed = await supa.isCashPaymentAllowed(user?['id']?.toString());
+      if (mounted) {
+        setState(() {
+          _cashAllowed = allowed;
+          if (!allowed && selectedPayment == 'CASH_ON_DELIVERY') {
+            selectedPayment = 'MONCASH';
+          }
+        });
+      }
     });
   }
 
@@ -215,19 +228,21 @@ class _CartScreenState extends ConsumerState<CartScreen>
             );
           }
         },
-        onSwitchToCash: () async {
-          await supabaseService.updateOrderStatus(order.id, 'CONFIRMED');
-          ref.read(cartProvider.notifier).clearCart();
-          if (mounted) {
-            context.pushReplacement(
-              '/order-tracking/${order.id}',
-              extra: order.copyWith(
-                paymentMethod: 'CASH_ON_DELIVERY',
-                status: 'CONFIRMED',
-              ),
-            );
-          }
-        },
+        onSwitchToCash: _cashAllowed
+            ? () async {
+                await supabaseService.updateOrderStatus(order.id, 'CONFIRMED');
+                ref.read(cartProvider.notifier).clearCart();
+                if (mounted) {
+                  context.pushReplacement(
+                    '/order-tracking/${order.id}',
+                    extra: order.copyWith(
+                      paymentMethod: 'CASH_ON_DELIVERY',
+                      status: 'CONFIRMED',
+                    ),
+                  );
+                }
+              }
+            : null,
       );
     } else {
       if (mounted) {
@@ -886,7 +901,9 @@ class _CartScreenState extends ConsumerState<CartScreen>
           ),
         ),
         const SizedBox(height: 10),
-        ...paymentMethods.map((pm) => _PaymentMethodTile(
+        ...paymentMethods
+            .where((pm) => _cashAllowed || pm['id'] != 'CASH_ON_DELIVERY')
+            .map((pm) => _PaymentMethodTile(
               method: pm,
               isSelected: selectedPayment == pm['id'],
               onSelect: () {

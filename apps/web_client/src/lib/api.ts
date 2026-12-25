@@ -654,6 +654,12 @@ export async function createOrder(order: unknown, token: string) {
     }
 
     const isCash = payMethodNorm === 'CASH_ON_DELIVERY'
+    if (isCash) {
+      const cashCfg = await getCashPaymentConfig()
+      if (!isCustomerCashAllowed(cashCfg, effectiveCustomerId)) {
+        throw new Error('Peman kach sou livrezon pa aktive pou kont ou kounye a. Tanpri peye ak MonCash.')
+      }
+    }
     const orderBody: Record<string, unknown> = {
       orderNumber,
       customerId: effectiveCustomerId,
@@ -921,6 +927,46 @@ export async function verifyMoncashPayment(transactionId: string, orderId: strin
       message: 'Pa ka konekte ak sèvè a pou verifye peman an.',
     }
   }
+}
+
+export interface CashPaymentConfig {
+  mode: 'ALL' | 'WHITELIST_ONLY' | 'DISABLED'
+  allowedCustomerIds: string[]
+  blockedCustomerIds: string[]
+}
+
+export async function getCashPaymentConfig(): Promise<CashPaymentConfig> {
+  try {
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/platform_settings?key=eq.cash_payment_config&select=value`,
+      { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } },
+    )
+    if (res.ok) {
+      const rows = await res.json()
+      const raw = rows?.[0]?.value
+      const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
+      if (parsed && typeof parsed === 'object') {
+        return {
+          mode: parsed.mode || 'ALL',
+          allowedCustomerIds: Array.isArray(parsed.allowedCustomerIds) ? parsed.allowedCustomerIds : [],
+          blockedCustomerIds: Array.isArray(parsed.blockedCustomerIds) ? parsed.blockedCustomerIds : [],
+        }
+      }
+    }
+  } catch { /* fallback */ }
+  return { mode: 'ALL', allowedCustomerIds: [], blockedCustomerIds: [] }
+}
+
+export function isCustomerCashAllowed(
+  config: CashPaymentConfig | null | undefined,
+  customerId?: string | null,
+): boolean {
+  const c = config || { mode: 'ALL', allowedCustomerIds: [], blockedCustomerIds: [] }
+  if (customerId) {
+    if (c.allowedCustomerIds.includes(customerId)) return true
+    if (c.blockedCustomerIds.includes(customerId)) return false
+  }
+  return c.mode === 'ALL'
 }
 
 export async function syncOrderAfterMoncash(

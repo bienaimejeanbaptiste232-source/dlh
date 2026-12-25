@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getAdminCredentials } from '../../../lib/adminAuth';
 import { IconSettings } from '../../../components/Icons';
+import { getCashPaymentConfig, saveCashPaymentConfig, type CashPaymentConfig } from '../../../lib/supabase';
 
 export default function SettingsSecurityPage() {
   const { user, changeCredentials } = useAuth();
@@ -21,6 +22,12 @@ export default function SettingsSecurityPage() {
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [cashConfig, setCashConfig] = useState<CashPaymentConfig>({
+    mode: 'ALL',
+    allowedCustomerIds: [],
+    blockedCustomerIds: [],
+  });
+  const [cashSaving, setCashSaving] = useState(false);
 
   useEffect(() => {
     loadSettings();
@@ -29,7 +36,8 @@ export default function SettingsSecurityPage() {
   async function loadSettings() {
     setLoading(true);
     try {
-      const creds = await getAdminCredentials();
+      const [creds, cashCfg] = await Promise.all([getAdminCredentials(), getCashPaymentConfig()]);
+      setCashConfig(cashCfg);
       const uName = creds.username || user?.username || 'admin';
       setCurrentUsername(uName);
       setNewUsername(uName);
@@ -428,6 +436,51 @@ export default function SettingsSecurityPage() {
             </button>
           </div>
         </form>
+      </div>
+
+      {/* ── Cash-on-Delivery Control Card ── */}
+      <div style={{
+        background: 'var(--surface-1)',
+        border: '1px solid var(--border-subtle)',
+        borderRadius: 16,
+        padding: '22px',
+        marginBottom: 20,
+      }}>
+        <div style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 6 }}>
+          💵 Kontwòl Peman Kach sou Livrezon
+        </div>
+        <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginBottom: 14 }}>
+          Aktive oswa dezaktive peman kach pou tout moun, oubyen chwazi sèlman kliyan ou vle nan paj <strong>Kliyan</strong> yo.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {([
+            { id: 'ALL', label: 'Aktive pou Tout Moun' },
+            { id: 'WHITELIST_ONLY', label: 'Sèlman Kliyan Otorize Yo' },
+            { id: 'DISABLED', label: 'Dezaktive Nèt (MonCash Sèlman)' },
+          ] as const).map(opt => (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={cashSaving}
+              onClick={async () => {
+                setCashSaving(true);
+                try {
+                  const next = await saveCashPaymentConfig({ ...cashConfig, mode: opt.id });
+                  setCashConfig(next);
+                  setSuccessMsg(`Mòd peman kach la mete ajou: ${opt.label}`);
+                } catch (err: any) {
+                  setErrorMsg(err?.message || 'Erè pandan anrejistreman mòd kach la.');
+                } finally {
+                  setCashSaving(false);
+                }
+              }}
+              className={`btn btn-sm ${cashConfig.mode === opt.id ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ fontSize: 13, fontWeight: 700 }}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ── Security Advice & Help ── */}

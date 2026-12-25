@@ -352,6 +352,35 @@ class SupabaseService {
   }
 
   /// Mete ajou estati yon kòmand dirèkteman nan Supabase
+  /// Verifye si peman kach sou livrezon otorize pou kliyan sa a
+  Future<bool> isCashPaymentAllowed(String? customerId) async {
+    try {
+      final res = await http.get(
+        Uri.parse('$_url/rest/v1/platform_settings?key=eq.cash_payment_config&select=value'),
+        headers: _publicHeaders,
+      ).timeout(const Duration(seconds: 6));
+
+      if (res.statusCode == 200) {
+        final rows = jsonDecode(res.body);
+        if (rows is List && rows.isNotEmpty) {
+          final raw = rows[0]['value'];
+          final parsed = raw is String ? jsonDecode(raw) : raw;
+          if (parsed is Map<String, dynamic>) {
+            final allowed = List<String>.from(parsed['allowedCustomerIds'] ?? []);
+            final blocked = List<String>.from(parsed['blockedCustomerIds'] ?? []);
+            final mode = (parsed['mode'] ?? 'ALL').toString();
+            if (customerId != null && customerId.isNotEmpty) {
+              if (allowed.contains(customerId)) return true;
+              if (blocked.contains(customerId)) return false;
+            }
+            return mode == 'ALL';
+          }
+        }
+      }
+    } catch (_) {}
+    return true;
+  }
+
   /// (itilize pa simulasyon evolution nan order_tracking_screen.dart)
   Future<bool> updateOrderStatus(String orderId, String newStatus, {String? paymentStatus}) =>
       updateOrderStatusInSupabase(orderId, newStatus, paymentStatus: paymentStatus);

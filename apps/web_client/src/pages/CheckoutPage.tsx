@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { useCart, DELIVERY_FEE } from '../contexts/CartContext'
-import { createOrder, initMoncashPayment, verifyMoncashPayment, syncOrderAfterMoncash } from '../lib/api'
+import { createOrder, initMoncashPayment, verifyMoncashPayment, syncOrderAfterMoncash, getCashPaymentConfig, isCustomerCashAllowed } from '../lib/api'
 import { validateCustomerLocation, getActiveDeliveryZones, type ServiceArea } from '../lib/coverage'
 import { showToast } from '../lib/toast'
 import { PaymentLogo } from '../components/PaymentLogo'
@@ -71,6 +71,7 @@ export default function CheckoutPage({
   const [notes, setNotes]           = useState('')
   const [loading, setLoading]       = useState(false)
   const [error, setError]           = useState<string | null>(null)
+  const [cashAllowed, setCashAllowed] = useState(true)
 
   // Location coverage & hierarchical validation
   const [coverageValidation, setCoverageValidation] = useState<{
@@ -82,6 +83,16 @@ export default function CheckoutPage({
     message: string;
   } | null>(null)
   const [activeZones, setActiveZones] = useState<ServiceArea[]>([])
+
+  useEffect(() => {
+    getCashPaymentConfig()
+      .then(cfg => {
+        const ok = isCustomerCashAllowed(cfg, user?.id)
+        setCashAllowed(ok)
+        if (!ok) setPayMethod('moncash')
+      })
+      .catch(() => {})
+  }, [user?.id])
 
   useEffect(() => {
     getActiveDeliveryZones().then(setActiveZones).catch(() => {})
@@ -456,24 +467,26 @@ export default function CheckoutPage({
               />
             </div>
 
-            <button
-              type="button"
-              onClick={handleSwitchToCash}
-              disabled={verifyLoading}
-              style={{
-                background: 'transparent',
-                border: '1px dashed var(--border)',
-                color: 'var(--text-secondary)',
-                padding: '8px 12px',
-                borderRadius: 'var(--r-sm)',
-                fontSize: '0.8125rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-                width: '100%',
-                marginBottom: 16,
-              }}>
-              Peye Kach lè l rive pito
-            </button>
+            {cashAllowed && (
+              <button
+                type="button"
+                onClick={handleSwitchToCash}
+                disabled={verifyLoading}
+                style={{
+                  background: 'transparent',
+                  border: '1px dashed var(--border)',
+                  color: 'var(--text-secondary)',
+                  padding: '8px 12px',
+                  borderRadius: 'var(--r-sm)',
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  width: '100%',
+                  marginBottom: 16,
+                }}>
+                Peye Kach lè l rive pito
+              </button>
+            )}
 
             {verifyError && (
               <div className="alert-error" style={{ marginTop: 0, marginBottom: 12 }}>
@@ -680,19 +693,33 @@ export default function CheckoutPage({
                 </div>
               </div>
 
-              <div
-                id="pay-cash"
-                className={`payment-opt ${payMethod === 'cash' ? 'selected' : ''}`}
-                onClick={() => setPayMethod('cash')}>
-                <PaymentLogo method="CASH_ON_DELIVERY" size={36} />
-                <div className="payment-opt-info">
-                  <div className="payment-opt-name">Cash à la Livrezon</div>
-                  <div className="payment-opt-desc">Peye lè livrezon an rive lakay ou</div>
+              {cashAllowed ? (
+                <div
+                  id="pay-cash"
+                  className={`payment-opt ${payMethod === 'cash' ? 'selected' : ''}`}
+                  onClick={() => setPayMethod('cash')}>
+                  <PaymentLogo method="CASH_ON_DELIVERY" size={36} />
+                  <div className="payment-opt-info">
+                    <div className="payment-opt-name">Cash à la Livrezon</div>
+                    <div className="payment-opt-desc">Peye lè livrezon an rive lakay ou</div>
+                  </div>
+                  <div className="payment-opt-radio">
+                    <div className="payment-opt-radio-dot" />
+                  </div>
                 </div>
-                <div className="payment-opt-radio">
-                  <div className="payment-opt-radio-dot" />
+              ) : (
+                <div style={{
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  background: '#FFF7ED',
+                  border: '1px solid #FED7AA',
+                  color: '#9A3412',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                }}>
+                  Peman kach sou livrezon pa aktive pou kont ou kounye a — tanpri itilize MonCash.
                 </div>
-              </div>
+              )}
             </div>
 
             {payMethod === 'moncash' && (

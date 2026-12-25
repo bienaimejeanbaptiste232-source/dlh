@@ -7,6 +7,11 @@ import {
   toggleCustomerStatus,
   adjustCustomerWallet,
   createCustomer,
+  getCashPaymentConfig,
+  saveCashPaymentConfig,
+  setCustomerCashAccess,
+  isCustomerCashAllowed,
+  type CashPaymentConfig,
   supabase,
 } from '../../../lib/supabase';
 
@@ -46,6 +51,12 @@ export default function CustomersPage() {
   const [orderFilter, setOrderFilter] = useState<'ALL' | 'WITH_ORDERS' | 'NO_ORDERS'>('ALL');
   const [sortBy, setSortBy] = useState<'recent' | 'orders_desc' | 'spent_desc' | 'name'>('recent');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [cashConfig, setCashConfig] = useState<CashPaymentConfig>({
+    mode: 'ALL',
+    allowedCustomerIds: [],
+    blockedCustomerIds: [],
+  });
+  const [cashSavingId, setCashSavingId] = useState<string | null>(null);
 
   // Selected customer for modal / drawer
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
@@ -74,14 +85,40 @@ export default function CustomersPage() {
 
   const fetchCustomers = useCallback(async () => {
     try {
-      const data = await getCustomers();
+      const [data, cfg] = await Promise.all([getCustomers(), getCashPaymentConfig()]);
       setCustomers(data);
+      setCashConfig(cfg);
     } catch (err) {
       console.error('Erreur chargement clients:', err);
     } finally {
       setLoading(false);
     }
   }, []);
+
+  async function handleGlobalCashMode(mode: CashPaymentConfig['mode']) {
+    setCashSavingId('GLOBAL');
+    try {
+      const next = await saveCashPaymentConfig({ ...cashConfig, mode });
+      setCashConfig(next);
+    } catch (err: any) {
+      alert('Erè pandan chanjman mòd kach la: ' + (err?.message || ''));
+    } finally {
+      setCashSavingId(null);
+    }
+  }
+
+  async function handleToggleCustomerCash(customer: Customer) {
+    const currentlyAllowed = isCustomerCashAllowed(cashConfig, customer.id);
+    setCashSavingId(customer.id);
+    try {
+      const next = await setCustomerCashAccess(customer.id, !currentlyAllowed);
+      setCashConfig(next);
+    } catch (err: any) {
+      alert('Erè pandan chanjman aksè kach kliyan an: ' + (err?.message || ''));
+    } finally {
+      setCashSavingId(null);
+    }
+  }
 
   useEffect(() => {
     fetchCustomers();
@@ -453,6 +490,53 @@ export default function CustomersPage() {
         </div>
       </div>
 
+      {/* ── Global Cash Payment Control Banner ───────────────── */}
+      <div
+        className="card"
+        style={{
+          background: 'var(--surface-1)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 16,
+          padding: '16px 20px',
+          marginBottom: 18,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span>💵 Kontwòl Peman Kach sou Livrezon</span>
+            <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 12, background: 'rgba(255,96,0,0.15)', color: '#FF6000' }}>
+              {cashConfig.mode === 'ALL' ? 'Tout Kliyan' : cashConfig.mode === 'WHITELIST_ONLY' ? 'Kliyan Chwazi Sèlman' : 'Dezaktive Nèt'}
+            </span>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+            Chwazi si tout kliyan ka peye kach, sèlman kliyan ou aktive nan tablo a, oswa dezaktive l nèt.
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {([
+            { id: 'ALL', label: 'Aktive pou Tout Moun' },
+            { id: 'WHITELIST_ONLY', label: 'Kliyan Otorize Sèlman' },
+            { id: 'DISABLED', label: 'Dezaktive Nèt' },
+          ] as const).map(opt => (
+            <button
+              key={opt.id}
+              type="button"
+              disabled={cashSavingId === 'GLOBAL'}
+              onClick={() => handleGlobalCashMode(opt.id)}
+              className={`btn btn-sm ${cashConfig.mode === opt.id ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ fontSize: 12, fontWeight: 700 }}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* ── Customers Table ─────────────────────────────────── */}
       <div
         className="card"
@@ -486,6 +570,7 @@ export default function CustomersPage() {
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>TOTAL DEPANSE</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>DÈNYE KÒMAND</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>STATUT</th>
+                  <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)' }}>PEMAN KACH</th>
                   <th style={{ padding: '14px 18px', fontSize: 12, color: 'var(--text-secondary)', textAlign: 'right' }}>AKSYON</th>
                 </tr>
               </thead>
@@ -644,6 +729,36 @@ export default function CustomersPage() {
                         >
                           <span>{customer.isActive ? '● AKTIF' : '■ BLOKE'}</span>
                         </button>
+                      </td>
+
+                      {/* Cash Payment Access Toggle */}
+                      <td style={{ padding: '14px 18px' }}>
+                        {(() => {
+                          const cashOk = isCustomerCashAllowed(cashConfig, customer.id);
+                          return (
+                            <button
+                              type="button"
+                              disabled={cashSavingId === customer.id}
+                              onClick={() => handleToggleCustomerCash(customer)}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                padding: '4px 10px',
+                                borderRadius: 20,
+                                fontSize: 11,
+                                fontWeight: 800,
+                                cursor: 'pointer',
+                                background: cashOk ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)',
+                                color: cashOk ? '#10B981' : '#F59E0B',
+                                border: `1px solid ${cashOk ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.35)'}`,
+                              }}
+                              title={cashOk ? 'Klike pou dezaktive peman kach pou kliyan sa a' : 'Klike pou aktive peman kach pou kliyan sa a'}
+                            >
+                              {cashSavingId === customer.id ? '...' : cashOk ? '💵 Kach: Aktif' : '🚫 Kach: Bloke'}
+                            </button>
+                          );
+                        })()}
                       </td>
 
                       {/* Actions */}
