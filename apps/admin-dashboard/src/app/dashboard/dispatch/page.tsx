@@ -695,7 +695,9 @@ export default function DispatchPage() {
                   Okenn kòmand pa an atant kounye a. Nouvo kòmand yo ap parèt otomatikman isit la.
                 </div>
               </div>
-            ) : unassigned.map(order => {
+            ) : (
+              <div style={{ padding: 14, background: '#F8FAFC', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {unassigned.map((order, idx) => {
               const isSelected = selectedOrder?.id === order.id;
               const isUrgent = order.waitingMinutes >= 10;
               const delivDist =
@@ -713,21 +715,44 @@ export default function DispatchPage() {
                   onClick={() => setSelectedOrder(isSelected ? null : order)}
                   style={{
                     padding: '16px 18px',
-                    borderBottom: '1px solid #F1F5F9',
-                    cursor: 'pointer',
-                    background: isSelected ? '#F8FAFC' : '#FFFFFF',
+                    borderRadius: 12,
+                    border: isSelected ? '1.5px solid #0F172A' : '1px solid #E2E8F0',
                     borderLeft: isSelected
-                      ? '3px solid #0F172A'
+                      ? '4px solid #0F172A'
                       : isUrgent
-                      ? '3px solid #DC2626'
-                      : '3px solid transparent',
-                    transition: 'background 0.15s ease',
+                      ? '4px solid #DC2626'
+                      : '4px solid #FF6000',
+                    cursor: 'pointer',
+                    background: isSelected ? '#FFFBF7' : '#FFFFFF',
+                    boxShadow: isSelected
+                      ? '0 6px 18px rgba(15, 23, 42, 0.08)'
+                      : '0 1px 3px rgba(15, 23, 42, 0.04)',
+                    transition: 'all 0.15s ease',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-                        <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#0F172A', fontSize: 14 }}>
+                      {/* Header: Order # + Status */}
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        paddingBottom: 10,
+                        marginBottom: 12,
+                        borderBottom: '1px dashed #E2E8F0',
+                        flexWrap: 'wrap',
+                      }}>
+                        <span style={{
+                          fontSize: 11,
+                          fontWeight: 800,
+                          color: '#64748B',
+                          background: '#F1F5F9',
+                          padding: '2px 7px',
+                          borderRadius: 6,
+                        }}>
+                          #{idx + 1}
+                        </span>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#0F172A', fontSize: 14 }}>
                           #{order.orderNumber}
                         </span>
                         <span style={{
@@ -737,7 +762,7 @@ export default function DispatchPage() {
                           padding: '2px 8px',
                           borderRadius: 6,
                           fontSize: 11,
-                          fontWeight: 600,
+                          fontWeight: 700,
                         }}>
                           {meta.label}
                         </span>
@@ -749,61 +774,79 @@ export default function DispatchPage() {
                             padding: '2px 8px',
                             borderRadius: 6,
                             fontSize: 11,
-                            fontWeight: 600,
+                            fontWeight: 700,
                           }}>
                             Ijan ({order.waitingMinutes} min)
                           </span>
                         )}
                       </div>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 20px', fontSize: 12 }}>
-                        <div>
-                          <div style={{ color: '#64748B', fontSize: 11, fontWeight: 600, marginBottom: 2 }}>
+                      {/* Route: Pickup -> Dropoff */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, fontSize: 12 }}>
+                        <div style={{ paddingRight: 12, borderRight: '1px solid #F1F5F9' }}>
+                          <div style={{ color: '#64748B', fontSize: 11, fontWeight: 700, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                             Ramase (Machann)
                           </div>
-                          <div style={{ fontWeight: 600, color: '#0F172A' }}>{order.merchantName}</div>
-                          <div style={{ color: '#64748B' }}>{order.merchantAddress}</div>
+                          <div style={{ fontWeight: 700, color: '#0F172A', marginBottom: 2 }}>{order.merchantName}</div>
+                          <div style={{ color: '#64748B', lineHeight: 1.35 }}>{order.merchantAddress}</div>
                         </div>
                         <div>
-                          <div style={{ color: '#64748B', fontSize: 11, fontWeight: 600, marginBottom: 2 }}>
+                          <div style={{ color: '#64748B', fontSize: 11, fontWeight: 700, marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.03em' }}>
                             Livre (Kliyan)
                           </div>
-                          <div style={{ fontWeight: 600, color: '#0F172A' }}>{order.customerName}</div>
-                          <div style={{ color: '#64748B' }}>{order.customerAddress}</div>
+                          <div style={{ fontWeight: 700, color: '#0F172A', marginBottom: 2 }}>{order.customerName}</div>
+                          <div style={{ color: '#64748B', lineHeight: 1.35 }}>{order.customerAddress}</div>
                         </div>
                       </div>
 
-                      <div style={{ marginTop: 10, fontSize: 12, color: '#64748B' }}>
-                        Distans: <strong style={{ color: delivDist !== null ? '#0F172A' : '#B45309' }}>{delivDist !== null ? `${delivDist} km` : 'GPS manke'}</strong> &bull;{' '}
-                        Peman: <strong style={{ color: '#0F172A' }}>{order.paymentMethod === 'CASH_ON_DELIVERY' ? 'Kach' : order.paymentMethod}</strong>
+                      {/* Footer metadata */}
+                      <div style={{
+                        marginTop: 12,
+                        paddingTop: 10,
+                        borderTop: '1px solid #F1F5F9',
+                        fontSize: 12,
+                        color: '#64748B',
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: 12,
+                      }}>
+                        <span>
+                          Distans: <strong style={{ color: delivDist !== null ? '#0F172A' : '#B45309' }}>{delivDist !== null ? `${delivDist} km` : 'GPS manke'}</strong>
+                        </span>
+                        <span style={{ color: '#CBD5E1' }}>|</span>
+                        <span>
+                          Peman: <strong style={{ color: '#0F172A' }}>{order.paymentMethod === 'CASH_ON_DELIVERY' ? 'Kach' : order.paymentMethod}</strong>
+                        </span>
                       </div>
                     </div>
 
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontSize: 16, fontWeight: 700, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
+                    <div style={{ textAlign: 'right', flexShrink: 0, paddingLeft: 12, borderLeft: '1px solid #F1F5F9' }}>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
                         {order.deliveryFee.toLocaleString()} HTG
                       </div>
                       <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
                         Atant: {order.waitingMinutes} min
                       </div>
                       <div style={{
-                        marginTop: 10,
+                        marginTop: 12,
                         display: 'inline-block',
-                        padding: '5px 11px',
-                        borderRadius: 7,
+                        padding: '6px 12px',
+                        borderRadius: 8,
                         border: isSelected ? '1px solid #0F172A' : '1px solid #CBD5E1',
                         background: isSelected ? '#0F172A' : '#FFFFFF',
                         color: isSelected ? '#FFFFFF' : '#334155',
-                        fontWeight: 600,
+                        fontWeight: 700,
                         fontSize: 12,
                       }}>
-                        {isSelected ? 'Chwazi' : 'Chwazi Livrè'}
+                        {isSelected ? 'Chwazi ✓' : 'Chwazi Livrè'}
                       </div>
                     </div>
                   </div>
                 </div>
               );
             })}
+              </div>
+            )}
           </div>
 
           {/* Right Panel: Available Drivers */}
