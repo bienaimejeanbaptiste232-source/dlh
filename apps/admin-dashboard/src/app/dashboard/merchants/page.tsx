@@ -1,9 +1,9 @@
-'use client';
+﻿'use client';
 import { useEffect, useState } from 'react';
 import { getMerchants, toggleMerchantStatus } from '../../../lib/supabase';
 import { IconMerchants, IconRefresh } from '../../../components/Icons';
 
-// ── Inline SVG Icons (Zero Emojis) ──────────────────────────────
+// â”€â”€ Inline SVG Icons (Zero Emojis) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const IcMapPin = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} width={13} height={13} strokeLinecap="round">
     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
@@ -58,23 +58,23 @@ const IcDot = ({ color }: { color: string }) => (
   <span style={{ width: 7, height: 7, borderRadius: '50%', background: color, display: 'inline-block', flexShrink: 0 }} />
 );
 
-// ── Type label map (no emoji) ────────────────────────────────────
+// â”€â”€ Type label map (no emoji) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const TYPE_LABELS: Record<string, string> = {
   RESTAURANT: 'Restoran',
-  SUPERMARKET: 'Sipèmache',
+  SUPERMARKET: 'SipÃ¨mache',
   GROCERY: 'Episri',
   PHARMACY: 'Famasi',
   CONSTRUCTION: 'Materyo',
   HARDWARE: 'Zouti',
   BAKERY: 'Boulanjri',
   FAST_FOOD: 'Fast Food',
-  BEVERAGE_DEPOT: 'Dépôt Bwason',
+  BEVERAGE_DEPOT: 'DÃ©pÃ´t Bwason',
 };
 
-// ── Type accent colors ───────────────────────────────────────────
+// â”€â”€ Type accent colors â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
-  RESTAURANT:     { bg: '#FFF3EB', text: '#FF6000' },
-  FAST_FOOD:      { bg: '#FFF3EB', text: '#FF6000' },
+  RESTAURANT:     { bg: '#FFF3EB', text: '#4F46E5' },
+  FAST_FOOD:      { bg: '#FFF3EB', text: '#4F46E5' },
   SUPERMARKET:    { bg: '#EFF6FF', text: '#2563EB' },
   GROCERY:        { bg: '#F0FDF4', text: '#16A34A' },
   PHARMACY:       { bg: '#F0FDF4', text: '#059669' },
@@ -118,12 +118,12 @@ export default function MerchantsPage() {
       await toggleMerchantStatus(id, !current);
       await fetchMerchants();
       const actionTxt = !current
-        ? `"${merchantName}" apwouve avèk siksè`
+        ? `"${merchantName}" apwouve avÃ¨k siksÃ¨`
         : `"${merchantName}" dezaktive`;
       setSuccessMessage(actionTxt);
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch {
-      alert('Erè pandan mizajou a nan Supabase.');
+      alert('ErÃ¨ pandan mizajou a nan Supabase.');
     } finally {
       setActionLoading(null);
     }
@@ -163,7 +163,7 @@ export default function MerchantsPage() {
 
   return (
     <>
-      {/* ── Topbar ── */}
+      {/* â”€â”€ Topbar â”€â”€ */}
       <div className="topbar">
         <div>
           <div className="topbar-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -178,7 +178,7 @@ export default function MerchantsPage() {
             <span>Gestion des Marchands & Boutiques</span>
           </div>
           <div className="topbar-subtitle">
-            Validasyon & Devalidasyon Machann &bull; {merchants.length} établissements répertoriés
+            Validasyon & Devalidasyon Machann &bull; {merchants.length} Ã©tablissements rÃ©pertoriÃ©s
           </div>
         </div>
         <div className="topbar-actions">
@@ -195,7 +195,7 @@ export default function MerchantsPage() {
 
       <div className="page-container">
 
-        {/* ── Toast siksè ── */}
+        {/* â”€â”€ Toast siksÃ¨ â”€â”€ */}
         {successMessage && (
           <div style={{
             padding: '11px 16px',
@@ -217,10 +217,10 @@ export default function MerchantsPage() {
           </div>
         )}
 
-        {/* ── KPI Cards ── */}
+        {/* â”€â”€ KPI Cards â”€â”€ */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
           {[
-            { label: 'Total Machann', value: merchants.length, color: '#FF6000', bg: '#FFF3EB', filter: 'ALL' as const },
+            { label: 'Total Machann', value: merchants.length, color: '#4F46E5', bg: '#FFF3EB', filter: 'ALL' as const },
             { label: 'An Atant Validasyon', value: pendingMerchants.length, color: '#F59E0B', bg: '#FFFBEB', filter: 'PENDING' as const, urgent: pendingMerchants.length > 0 },
             { label: 'Valide / Apwouve', value: verifiedMerchants.length, color: '#10B981', bg: '#F0FDF4', filter: 'VERIFIED' as const },
             { label: 'Ouvri Kounye a', value: merchants.filter(m => m.isOpen).length, color: '#6366F1', bg: '#EEF2FF', filter: 'ALL' as const },
@@ -255,7 +255,7 @@ export default function MerchantsPage() {
           })}
         </div>
 
-        {/* ── Filters Bar ── */}
+        {/* â”€â”€ Filters Bar â”€â”€ */}
         <div className="card" style={{ padding: '14px 18px', marginBottom: 20 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
 
@@ -301,7 +301,7 @@ export default function MerchantsPage() {
                 <option value="pending_first">An atant an premye</option>
                 <option value="newest">Pi resan an premye</option>
                 <option value="open_first">Ouvri an premye</option>
-                <option value="name">Non A–Z</option>
+                <option value="name">Non Aâ€“Z</option>
               </select>
 
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -310,7 +310,7 @@ export default function MerchantsPage() {
                 </span>
                 <input
                   type="text"
-                  placeholder="Non, adrès, responsab, telefòn..."
+                  placeholder="Non, adrÃ¨s, responsab, telefÃ²n..."
                   className="form-input"
                   style={{ paddingLeft: 34, minWidth: 240, maxWidth: 320 }}
                   value={search}
@@ -360,7 +360,7 @@ export default function MerchantsPage() {
           </div>
         </div>
 
-        {/* ── Merchant Grid ── */}
+        {/* â”€â”€ Merchant Grid â”€â”€ */}
         {loading ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16 }}>
             {[1,2,3,4,5,6].map(i => (
@@ -383,7 +383,7 @@ export default function MerchantsPage() {
             <p style={{ fontSize: 13, margin: 0 }}>
               {statusFilter === 'PENDING'
                 ? 'Pa gen okenn demann anrejistreman k ap tann validasyon pou kounye a.'
-                : 'Les restaurants inscrits via l\'app apparaîtront ici.'}
+                : 'Les restaurants inscrits via l\'app apparaÃ®tront ici.'}
             </p>
           </div>
         ) : (
@@ -408,7 +408,7 @@ export default function MerchantsPage() {
                     transition: 'box-shadow 0.2s ease, transform 0.2s ease',
                   }}
                 >
-                  {/* ── Card Header ── */}
+                  {/* â”€â”€ Card Header â”€â”€ */}
                   <div style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -490,13 +490,13 @@ export default function MerchantsPage() {
                           fontSize: 10, fontWeight: 700,
                           padding: '2px 7px', borderRadius: 20,
                         }}>
-                          <IcDot color="#94A3B8" /> Fèmen
+                          <IcDot color="#94A3B8" /> FÃ¨men
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* ── Card Body ── */}
+                  {/* â”€â”€ Card Body â”€â”€ */}
                   <div style={{ padding: '14px 18px', display: 'flex', flexDirection: 'column', gap: 8 }}>
 
                     {/* Info rows */}
@@ -541,7 +541,7 @@ export default function MerchantsPage() {
                               {m.owner.firstName} {m.owner.lastName}
                             </div>
                             <div style={{ fontSize: 10, color: 'var(--text-muted)', fontWeight: 500 }}>
-                              Responsab / Pwopryetè
+                              Responsab / PwopryetÃ¨
                             </div>
                           </div>
                         </div>
@@ -569,7 +569,7 @@ export default function MerchantsPage() {
                         {
                           icon: <IcClock />,
                           value: m.avgPrepTimeMinutes ? `${m.avgPrepTimeMinutes}min` : 'N/A',
-                          label: 'Prép. moy.',
+                          label: 'PrÃ©p. moy.',
                         },
                         {
                           icon: m.isVerified
@@ -598,7 +598,7 @@ export default function MerchantsPage() {
                       ))}
                     </div>
 
-                    {/* ── Action buttons ── */}
+                    {/* â”€â”€ Action buttons â”€â”€ */}
                     <div style={{ marginTop: 6, display: 'flex', gap: 8 }}>
                       <button
                         type="button"
@@ -683,7 +683,7 @@ export default function MerchantsPage() {
           </div>
         )}
 
-        {/* ── Merchant Detail Modal ── */}
+        {/* â”€â”€ Merchant Detail Modal â”€â”€ */}
         {selectedMerchant && (
           <div
             onClick={() => setSelectedMerchant(null)}
@@ -719,7 +719,7 @@ export default function MerchantsPage() {
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
                     {TYPE_LABELS[selectedMerchant.type] || selectedMerchant.type} &bull;{' '}
                     {selectedMerchant.isVerified ? 'Valide / Aktif' : 'An Atant Validasyon'} &bull;{' '}
-                    {selectedMerchant.isOpen ? 'Ouvri' : 'Fèmen'}
+                    {selectedMerchant.isOpen ? 'Ouvri' : 'FÃ¨men'}
                   </div>
                 </div>
                 <button
@@ -734,21 +734,21 @@ export default function MerchantsPage() {
                     fontWeight: 700,
                   }}
                 >
-                  ✕
+                  âœ•
                 </button>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 18 }}>
                 <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10 }}>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Adrès</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>AdrÃ¨s</div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginTop: 2 }}>
-                    {selectedMerchant.address || 'Non renseignée'}
+                    {selectedMerchant.address || 'Non renseignÃ©e'}
                   </div>
                 </div>
                 <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10 }}>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Telefòn</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>TelefÃ²n</div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
-                    {selectedMerchant.phone || 'Non renseigné'}
+                    {selectedMerchant.phone || 'Non renseignÃ©'}
                   </div>
                 </div>
                 <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10 }}>
@@ -764,7 +764,7 @@ export default function MerchantsPage() {
                   </div>
                 </div>
                 <div style={{ background: 'var(--surface-2)', padding: 12, borderRadius: 10, gridColumn: '1 / -1' }}>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Kowòdone GPS</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>KowÃ²done GPS</div>
                   <div style={{ fontSize: 13, fontFamily: 'monospace', color: 'var(--text-primary)', marginTop: 2 }}>
                     {selectedMerchant.latitude && selectedMerchant.longitude
                       ? `${Number(selectedMerchant.latitude).toFixed(5)}, ${Number(selectedMerchant.longitude).toFixed(5)}`
@@ -778,7 +778,7 @@ export default function MerchantsPage() {
                   onClick={() => setSelectedMerchant(null)}
                   className="btn btn-sm btn-secondary"
                 >
-                  Fèmen
+                  FÃ¨men
                 </button>
                 <button
                   disabled={actionLoading === selectedMerchant.id}

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -24,7 +24,7 @@ const LEVEL_CONFIG: Record<AreaType, { label: string; bg: string; color: string;
   ARRONDISSEMENT: { label: 'AWONDISMAN', bg: '#F5F3FF', color: '#6D28D9', border: '#DDD6FE' },
   COMMUNE: { label: 'KOMIN', bg: '#ECFDF5', color: '#047857', border: '#A7F3D0' },
   COMMUNAL_SECTION: { label: 'SEKSYON', bg: '#FFFBEB', color: '#B45309', border: '#FDE68A' },
-  ZONE: { label: 'ZÒN LIVREZON', bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
+  ZONE: { label: 'ZÃ’N LIVREZON', bg: '#FFF7ED', color: '#C2410C', border: '#FED7AA' },
 };
 
 const NEXT_CHILD_TYPE: Record<AreaType, AreaType | null> = {
@@ -116,7 +116,7 @@ export default function CoveragePage() {
       setPricingMap(loadedPricing);
     } catch (e) {
       console.error('Error loading coverage data:', e);
-      showToast('Erè pandan chajman done kouvèti yo.', 'error');
+      showToast('ErÃ¨ pandan chajman done kouvÃ¨ti yo.', 'error');
     } finally {
       setLoading(false);
     }
@@ -154,7 +154,7 @@ export default function CoveragePage() {
         setAreas(updatedAreas);
         if (activatedParents.length > 0) {
           showToast(
-            `Zòn "${area.name}" aktive ansanm ak paran li yo (${activatedParents.join(' → ')}) pou kliyan ka itilize l imedyatman.`,
+            `ZÃ²n "${area.name}" aktive ansanm ak paran li yo (${activatedParents.join(' â†’ ')}) pou kliyan ka itilize l imedyatman.`,
             'success'
           );
         } else {
@@ -164,10 +164,10 @@ export default function CoveragePage() {
           );
         }
       } else {
-        showToast('Erè pandan anrejistreman estati a.', 'error');
+        showToast('ErÃ¨ pandan anrejistreman estati a.', 'error');
       }
     } catch (e) {
-      showToast('Erè enprevu.', 'error');
+      showToast('ErÃ¨ enprevu.', 'error');
     } finally {
       setActionLoading(null);
     }
@@ -225,13 +225,13 @@ export default function CoveragePage() {
       const { success, updatedMap } = await updateAreaPricing(pricingModalArea.id, payload, pricingMap);
       if (success) {
         setPricingMap(updatedMap);
-        showToast(`Tarif pou ${pricingModalArea.name} anrejistre avèk siksè!`, 'success');
+        showToast(`Tarif pou ${pricingModalArea.name} anrejistre avÃ¨k siksÃ¨!`, 'success');
         setPricingModalArea(null);
       } else {
-        showToast('Erè pandan anrejistreman tarif la.', 'error');
+        showToast('ErÃ¨ pandan anrejistreman tarif la.', 'error');
       }
     } catch (e) {
-      showToast('Erè enprevu.', 'error');
+      showToast('ErÃ¨ enprevu.', 'error');
     } finally {
       setActionLoading(null);
     }
@@ -280,13 +280,13 @@ export default function CoveragePage() {
         setAreas(updatedAreas);
         // Automatically expand the parent node
         setExpandedNodes(prev => ({ ...prev, [addModalParent.id]: true }));
-        showToast(`Zòn "${created.name}" kreye avèk siksè!`, 'success');
+        showToast(`ZÃ²n "${created.name}" kreye avÃ¨k siksÃ¨!`, 'success');
         setAddModalParent(null);
       } else {
-        showToast('Erè pandan kreyasyon zòn nan.', 'error');
+        showToast('ErÃ¨ pandan kreyasyon zÃ²n nan.', 'error');
       }
     } catch (e) {
-      showToast('Erè enprevu.', 'error');
+      showToast('ErÃ¨ enprevu.', 'error');
     } finally {
       setActionLoading(null);
     }
@@ -347,21 +347,21 @@ export default function CoveragePage() {
                 width: 34,
                 height: 34,
                 borderRadius: 10,
-                background: 'linear-gradient(135deg, #FF6000 0%, #FF8A00 100%)',
+                background: 'linear-gradient(135deg, #4F46E5 0%, #FF8A00 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(255, 96, 0, 0.3)',
+                boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
               }}
             >
               <IconZones size={20} color="#FFFFFF" />
             </div>
             <div>
               <span style={{ fontSize: 20, fontWeight: 800, color: '#0F172A' }}>
-                Kouvèti & Tarifikasyon Pa Zòn (Ayiti)
+                KouvÃ¨ti & Tarifikasyon Pa ZÃ²n (Ayiti)
               </span>
               <div style={{ fontSize: 12, color: '#64748B', fontWeight: 500, marginTop: 2 }}>
-                Lanse ak Nò (Okap) an premye • Estrikti yerachik pare pou tout 10 depatman Ayiti
+                Lanse ak NÃ² (Okap) an premye â€¢ Estrikti yerachik pare pou tout 10 depatman Ayiti
               </div>
             </div>
           </div>
@@ -419,7 +419,7 @@ export default function CoveragePage() {
               onClick={() => setToast(null)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 800, color: 'inherit' }}
             >
-              ✕
+              âœ•
             </button>
           </div>
         )}
@@ -450,7 +450,7 @@ export default function CoveragePage() {
               {stats.activeDepts} <span style={{ fontSize: 15, fontWeight: 600, color: '#94A3B8' }}>/ {stats.totalDepts}</span>
             </div>
             <div style={{ fontSize: 12, color: '#10B981', fontWeight: 700, marginTop: 4 }}>
-              ● Depatman Nò aktif (Pilòt Okap)
+              â— Depatman NÃ² aktif (PilÃ²t Okap)
             </div>
           </div>
 
@@ -465,13 +465,13 @@ export default function CoveragePage() {
             }}
           >
             <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-              Zòn Livrezon Disponib
+              ZÃ²n Livrezon Disponib
             </div>
             <div style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', marginTop: 4 }}>
-              {stats.activeZones} <span style={{ fontSize: 15, fontWeight: 600, color: '#94A3B8' }}>/ {stats.totalZones} zòn</span>
+              {stats.activeZones} <span style={{ fontSize: 15, fontWeight: 600, color: '#94A3B8' }}>/ {stats.totalZones} zÃ²n</span>
             </div>
             <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600, marginTop: 4 }}>
-              Valide pa chèn paran aktif
+              Valide pa chÃ¨n paran aktif
             </div>
           </div>
 
@@ -489,10 +489,10 @@ export default function CoveragePage() {
               Tarifikasyon Konfigire
             </div>
             <div style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', marginTop: 4 }}>
-              {stats.configuredPricingCount} <span style={{ fontSize: 14, fontWeight: 600, color: '#94A3B8' }}>zòn ak tarif</span>
+              {stats.configuredPricingCount} <span style={{ fontSize: 14, fontWeight: 600, color: '#94A3B8' }}>zÃ²n ak tarif</span>
             </div>
             <div style={{ fontSize: 12, color: '#F59E0B', fontWeight: 600, marginTop: 4 }}>
-              Lòt zòn yo rete &quot;Non konfigire&quot;
+              LÃ²t zÃ²n yo rete &quot;Non konfigire&quot;
             </div>
           </div>
 
@@ -507,13 +507,13 @@ export default function CoveragePage() {
             }}
           >
             <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-              Règ Validasyon Yerachik
+              RÃ¨g Validasyon Yerachik
             </div>
             <div style={{ fontSize: 13, fontWeight: 800, color: '#0F172A', marginTop: 6, lineHeight: 1.4 }}>
               Paran inaktif = Tout timoun bloke
             </div>
             <div style={{ fontSize: 11, color: '#EF4444', fontWeight: 700, marginTop: 4 }}>
-              🔒 Pa gen livrezon si paran pa aktif
+              ðŸ”’ Pa gen livrezon si paran pa aktif
             </div>
           </div>
         </div>
@@ -521,7 +521,7 @@ export default function CoveragePage() {
         {/* Department Selector Tabs */}
         <div style={{ marginBottom: 20 }}>
           <div style={{ fontSize: 13, fontWeight: 800, color: '#475569', marginBottom: 10, textTransform: 'uppercase' }}>
-            Chwazi Depatman pou Jere Kouvèti a:
+            Chwazi Depatman pou Jere KouvÃ¨ti a:
           </div>
           <div
             style={{
@@ -541,7 +541,7 @@ export default function CoveragePage() {
                   style={{
                     padding: '10px 16px',
                     borderRadius: 10,
-                    border: isSelected ? '2px solid #FF6000' : '1px solid #E2E8F0',
+                    border: isSelected ? '2px solid #4F46E5' : '1px solid #E2E8F0',
                     background: isSelected ? '#FFF7ED' : '#FFFFFF',
                     color: isSelected ? '#C2410C' : '#334155',
                     fontWeight: isSelected ? 800 : 600,
@@ -551,7 +551,7 @@ export default function CoveragePage() {
                     alignItems: 'center',
                     gap: 8,
                     whiteSpace: 'nowrap',
-                    boxShadow: isSelected ? '0 2px 8px rgba(255, 96, 0, 0.15)' : 'none',
+                    boxShadow: isSelected ? '0 2px 8px rgba(79, 70, 229, 0.15)' : 'none',
                     transition: 'all 0.15s ease',
                   }}
                 >
@@ -640,8 +640,8 @@ export default function CoveragePage() {
               </div>
               <div style={{ fontSize: 13, color: '#64748B', marginTop: 4 }}>
                 {selectedDepartment.isActive
-                  ? '🟢 Depatman sa a aktif. Tout sèvis, komin ak zòn timoun ki aktif yo disponib pou kliyan.'
-                  : '🔴 Depatman sa a inaktif. Kliyan pa ka pase kòmand nan okenn zòn ki anba l, menm si zòn yo make aktif.'}
+                  ? 'ðŸŸ¢ Depatman sa a aktif. Tout sÃ¨vis, komin ak zÃ²n timoun ki aktif yo disponib pou kliyan.'
+                  : 'ðŸ”´ Depatman sa a inaktif. Kliyan pa ka pase kÃ²mand nan okenn zÃ²n ki anba l, menm si zÃ²n yo make aktif.'}
               </div>
             </div>
 
@@ -663,7 +663,7 @@ export default function CoveragePage() {
                   transition: 'all 0.2s',
                 }}
               >
-                {selectedDepartment.isActive ? 'Dezaktive Depatman' : 'Aktive Depatman Nèt'}
+                {selectedDepartment.isActive ? 'Dezaktive Depatman' : 'Aktive Depatman NÃ¨t'}
               </button>
 
               {/* Configure Dept Pricing */}
@@ -672,7 +672,7 @@ export default function CoveragePage() {
                 className="btn btn-secondary"
                 style={{ fontSize: 13, fontWeight: 700 }}
               >
-                ⚙️ Tarif Depatman
+                âš™ï¸ Tarif Depatman
               </button>
 
               {/* Add Arrondissement */}
@@ -681,7 +681,7 @@ export default function CoveragePage() {
                 className="btn btn-primary"
                 style={{ fontSize: 13, fontWeight: 800 }}
               >
-                ➕ Ajoute Awondisman
+                âž• Ajoute Awondisman
               </button>
             </div>
           </div>
@@ -700,14 +700,14 @@ export default function CoveragePage() {
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
             <div style={{ fontSize: 14, fontWeight: 800, color: '#1E293B' }}>
-              Kontwòl Rapid Zòn Yo (Aktive / Dezaktive nan 1 klik)
+              KontwÃ²l Rapid ZÃ²n Yo (Aktive / Dezaktive nan 1 klik)
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Chèche yon zòn oswa komin..."
+                placeholder="ChÃ¨che yon zÃ²n oswa komin..."
                 style={{
                   padding: '7px 12px',
                   borderRadius: 8,
@@ -740,12 +740,12 @@ export default function CoveragePage() {
                   color: '#1E293B',
                 }}
               >
-                <option value="ZONE_COMMUNE">Zòn &amp; Komin</option>
+                <option value="ZONE_COMMUNE">ZÃ²n &amp; Komin</option>
                 <option value="ALL">Tout Nivo Yo</option>
-                <option value="ZONE">Zòn Sèlman</option>
-                <option value="COMMUNE">Komin Sèlman</option>
-                <option value="ARRONDISSEMENT">Awondisman Sèlman</option>
-                <option value="DEPARTMENT">Depatman Sèlman</option>
+                <option value="ZONE">ZÃ²n SÃ¨lman</option>
+                <option value="COMMUNE">Komin SÃ¨lman</option>
+                <option value="ARRONDISSEMENT">Awondisman SÃ¨lman</option>
+                <option value="DEPARTMENT">Depatman SÃ¨lman</option>
               </select>
             </div>
           </div>
@@ -792,7 +792,7 @@ export default function CoveragePage() {
                         {zone.name}
                       </div>
                       <div style={{ fontSize: 11, color: eff.isAvailable ? '#047857' : '#64748B', fontWeight: 600 }}>
-                        {eff.isAvailable ? '● Aktif pou kliyan' : '○ Dezaktive'}
+                        {eff.isAvailable ? 'â— Aktif pou kliyan' : 'â—‹ Dezaktive'}
                       </div>
                     </div>
                     <button
@@ -831,10 +831,10 @@ export default function CoveragePage() {
             }}
           >
             <div style={{ fontSize: 15, fontWeight: 800, color: '#1E293B' }}>
-              Pye Yerachik Kouvèti pou Depatman {selectedDepartment?.name}:
+              Pye Yerachik KouvÃ¨ti pou Depatman {selectedDepartment?.name}:
             </div>
             <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600 }}>
-              Klike sou flèch yo pou louvri / fèmen branch yo
+              Klike sou flÃ¨ch yo pou louvri / fÃ¨men branch yo
             </div>
           </div>
 
@@ -867,7 +867,7 @@ export default function CoveragePage() {
                     borderRadius: 10,
                   }}
                 >
-                  Pa gen awondisman ki konfigire pou depatman sa a ankò. Klike sou &quot;➕ Ajoute Awondisman&quot; pou kòmanse.
+                  Pa gen awondisman ki konfigire pou depatman sa a ankÃ². Klike sou &quot;âž• Ajoute Awondisman&quot; pou kÃ²manse.
                 </div>
               )}
             </div>
@@ -939,7 +939,7 @@ export default function CoveragePage() {
                   color: '#64748B',
                 }}
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -967,13 +967,13 @@ export default function CoveragePage() {
                     }}
                   >
                     {pricingForm.isConfigured
-                      ? 'Tarif Zòn Sa a Pèsonalize (Konfigire)'
+                      ? 'Tarif ZÃ²n Sa a PÃ¨sonalize (Konfigire)'
                       : 'Tarif Poko Konfigire / Erite de Paran'}
                   </div>
                   <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>
                     {pricingForm.isConfigured
-                      ? 'Sistèm lan ap aplike pri espesifik ou defini anba yo.'
-                      : 'Si dezaktive, zòn sa a ap erite tarif paran li (oubyen li make non konfigire).'}
+                      ? 'SistÃ¨m lan ap aplike pri espesifik ou defini anba yo.'
+                      : 'Si dezaktive, zÃ²n sa a ap erite tarif paran li (oubyen li make non konfigire).'}
                   </div>
                 </div>
 
@@ -992,7 +992,7 @@ export default function CoveragePage() {
                         estimatedDeliveryMinutes: e.target.checked && !prev.estimatedDeliveryMinutes ? '30' : prev.estimatedDeliveryMinutes,
                       }))
                     }
-                    style={{ width: 18, height: 18, accentColor: '#FF6000' }}
+                    style={{ width: 18, height: 18, accentColor: '#4F46E5' }}
                   />
                 </label>
               </div>
@@ -1023,7 +1023,7 @@ export default function CoveragePage() {
 
                   <div>
                     <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                      Frè pa Kilomèt (HTG / km) *
+                      FrÃ¨ pa KilomÃ¨t (HTG / km) *
                     </label>
                     <input
                       type="number"
@@ -1073,7 +1073,7 @@ export default function CoveragePage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
                   <div>
                     <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                      Minimòm Kòmand (HTG)
+                      MinimÃ²m KÃ²mand (HTG)
                     </label>
                     <input
                       type="number"
@@ -1088,7 +1088,7 @@ export default function CoveragePage() {
 
                   <div>
                     <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                      Frè Sèvis Platfòm (%)
+                      FrÃ¨ SÃ¨vis PlatfÃ²m (%)
                     </label>
                     <input
                       type="number"
@@ -1105,11 +1105,11 @@ export default function CoveragePage() {
 
                 <div style={{ marginBottom: 18 }}>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                    Kondisyon Espesyal & Nòt Sèvis
+                    Kondisyon Espesyal & NÃ²t SÃ¨vis
                   </label>
                   <textarea
                     rows={2}
-                    placeholder="Ex: Aksè difisil an tan lapli, sèvis moto rapid..."
+                    placeholder="Ex: AksÃ¨ difisil an tan lapli, sÃ¨vis moto rapid..."
                     value={pricingForm.specialConditions}
                     onChange={e => setPricingForm(prev => ({ ...prev, specialConditions: e.target.value }))}
                     className="form-input"
@@ -1170,7 +1170,7 @@ export default function CoveragePage() {
             >
               <div>
                 <div style={{ fontSize: 18, fontWeight: 900, color: '#0F172A' }}>
-                  Ajoute Sou-zòn anba &quot;{addModalParent.name}&quot;
+                  Ajoute Sou-zÃ²n anba &quot;{addModalParent.name}&quot;
                 </div>
                 <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
                   Nivo k ap kreye: <strong>{LEVEL_CONFIG[addForm.type]?.label || addForm.type}</strong>
@@ -1191,7 +1191,7 @@ export default function CoveragePage() {
                   color: '#64748B',
                 }}
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -1209,14 +1209,14 @@ export default function CoveragePage() {
                   <option value="ARRONDISSEMENT">Awondisman (Arrondissement)</option>
                   <option value="COMMUNE">Komin (Commune)</option>
                   <option value="COMMUNAL_SECTION">Seksyon Kominal</option>
-                  <option value="ZONE">Zòn Livrezon Estanda</option>
+                  <option value="ZONE">ZÃ²n Livrezon Estanda</option>
                 </select>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                    Non Ofisyèl (Franse) *
+                    Non OfisyÃ¨l (Franse) *
                   </label>
                   <input
                     type="text"
@@ -1231,7 +1231,7 @@ export default function CoveragePage() {
 
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                    Non Kreyòl
+                    Non KreyÃ²l
                   </label>
                   <input
                     type="text"
@@ -1247,7 +1247,7 @@ export default function CoveragePage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                    Kòd Inik *
+                    KÃ²d Inik *
                   </label>
                   <input
                     type="text"
@@ -1263,7 +1263,7 @@ export default function CoveragePage() {
                 {addForm.type === 'ZONE' && (
                   <div>
                     <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-                      Reyon Sèvis (km)
+                      Reyon SÃ¨vis (km)
                     </label>
                     <input
                       type="number"
@@ -1285,10 +1285,10 @@ export default function CoveragePage() {
                   id="activeNewCheck"
                   checked={addForm.isActive}
                   onChange={e => setAddForm(prev => ({ ...prev, isActive: e.target.checked }))}
-                  style={{ width: 18, height: 18, accentColor: '#FF6000' }}
+                  style={{ width: 18, height: 18, accentColor: '#4F46E5' }}
                 />
                 <label htmlFor="activeNewCheck" style={{ fontSize: 13, fontWeight: 700, color: '#334155', cursor: 'pointer' }}>
-                  Aktive zòn sa a touswit apre kreyasyon an
+                  Aktive zÃ²n sa a touswit apre kreyasyon an
                 </label>
               </div>
 
@@ -1307,7 +1307,7 @@ export default function CoveragePage() {
                   className="btn btn-primary"
                   style={{ fontSize: 13, fontWeight: 800 }}
                 >
-                  {actionLoading === 'create' ? 'Kreyasyon...' : 'Kreye Zòn nan'}
+                  {actionLoading === 'create' ? 'Kreyasyon...' : 'Kreye ZÃ²n nan'}
                 </button>
               </div>
             </form>
@@ -1398,9 +1398,9 @@ function AreaTreeNode({
                 justifyContent: 'center',
                 borderRadius: 4,
               }}
-              title={isExpanded ? 'Fèmen' : 'Louvri'}
+              title={isExpanded ? 'FÃ¨men' : 'Louvri'}
             >
-              {isExpanded ? '▼' : '▶'}
+              {isExpanded ? 'â–¼' : 'â–¶'}
             </button>
           ) : (
             <div style={{ width: 24 }} />
@@ -1432,7 +1432,7 @@ function AreaTreeNode({
               )}
             </div>
             <div style={{ fontSize: 11, color: '#94A3B8', fontFamily: 'monospace' }}>
-              {area.code} {area.radiusKm ? `• Reyon: ${area.radiusKm} km` : ''}
+              {area.code} {area.radiusKm ? `â€¢ Reyon: ${area.radiusKm} km` : ''}
             </div>
           </div>
         </div>
@@ -1458,7 +1458,7 @@ function AreaTreeNode({
             </span>
           ) : availability.reason === 'PARENT_INACTIVE' ? (
             <span
-              title={`Zòn sa a pa disponib paske paran li "${availability.blockingParent?.name}" inaktif!`}
+              title={`ZÃ²n sa a pa disponib paske paran li "${availability.blockingParent?.name}" inaktif!`}
               style={{
                 fontSize: 11,
                 fontWeight: 800,
@@ -1473,7 +1473,7 @@ function AreaTreeNode({
                 cursor: 'help',
               }}
             >
-              🔒 BLOKE (Paran Inaktif: {availability.blockingParent?.name})
+              ðŸ”’ BLOKE (Paran Inaktif: {availability.blockingParent?.name})
             </span>
           ) : (
             <span
@@ -1510,12 +1510,12 @@ function AreaTreeNode({
               }}
               title={
                 effectivePricingResult.isDirect
-                  ? 'Tarif espesifik pou zòn sa a'
+                  ? 'Tarif espesifik pou zÃ²n sa a'
                   : `Erite de ${effectivePricingResult.inheritedFrom?.name}`
               }
             >
-              💰 {effectivePricingResult.pricing.baseFee} HTG Base
-              {effectivePricingResult.isDirect ? ' (Dirèk)' : ` (↳ ${effectivePricingResult.inheritedFrom?.name})`}
+              ðŸ’° {effectivePricingResult.pricing.baseFee} HTG Base
+              {effectivePricingResult.isDirect ? ' (DirÃ¨k)' : ` (â†³ ${effectivePricingResult.inheritedFrom?.name})`}
             </span>
           ) : (
             <span
@@ -1530,9 +1530,9 @@ function AreaTreeNode({
                 border: '1px dashed #FCA5A5',
                 cursor: 'pointer',
               }}
-              title="Klike pou konfigire pri pou zòn sa a"
+              title="Klike pou konfigire pri pou zÃ²n sa a"
             >
-              ⚠️ Tarif Poko Konfigire
+              âš ï¸ Tarif Poko Konfigire
             </span>
           )}
         </div>
@@ -1565,7 +1565,7 @@ function AreaTreeNode({
             style={{ padding: '6px 10px', fontSize: 12, fontWeight: 700 }}
             title="Konfigire Tarif"
           >
-            ⚙️ Tarif
+            âš™ï¸ Tarif
           </button>
 
           {/* Add Child button (if not a leaf zone) */}
@@ -1574,9 +1574,9 @@ function AreaTreeNode({
               onClick={() => onAddChild(area)}
               className="btn btn-secondary"
               style={{ padding: '6px 10px', fontSize: 12, fontWeight: 700 }}
-              title="Ajoute sou-zòn"
+              title="Ajoute sou-zÃ²n"
             >
-              ➕
+              âž•
             </button>
           )}
         </div>

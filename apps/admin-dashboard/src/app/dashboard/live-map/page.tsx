@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useEffect, useState, useRef } from 'react';
 import { supabase, getDrivers, getOrders } from '../../../lib/supabase';
 import {
@@ -77,9 +77,9 @@ export default function LiveMapPage() {
           lng: o.deliveryLongitude ? Number(o.deliveryLongitude) : undefined,
         }));
 
-      // RÈGLE CRITIQUE :
-      // 1. Chofè a dwe ONLINE / BUSY / AVAILABLE / IN_DELIVERY (Si li OFFLINE li PA dwe parèt sou kat la)
-      // 2. Chofè a parèt avèk vrè pozisyon GPS li (oswa zòn santral operasyon si li fenk konekte)
+      // RÃˆGLE CRITIQUE :
+      // 1. ChofÃ¨ a dwe ONLINE / BUSY / AVAILABLE / IN_DELIVERY (Si li OFFLINE li PA dwe parÃ¨t sou kat la)
+      // 2. ChofÃ¨ a parÃ¨t avÃ¨k vrÃ¨ pozisyon GPS li (oswa zÃ²n santral operasyon si li fenk konekte)
       const realOnlineDrivers: DriverItem[] = (driversData || [])
         .filter((d: any) => {
           const status = (d.status || '').toUpperCase();
@@ -90,7 +90,7 @@ export default function LiveMapPage() {
             status === 'IN_DELIVERY' ||
             status === 'IN_TRANSIT';
 
-          // Si chofè a pa sou liy (OFFLINE), pa afichel sou kat la
+          // Si chofÃ¨ a pa sou liy (OFFLINE), pa afichel sou kat la
           return isOnline;
         })
         .map((d: any) => {
@@ -98,11 +98,11 @@ export default function LiveMapPage() {
           const rawLng = typeof d.currentLongitude === 'number' ? d.currentLongitude : parseFloat(d.currentLongitude);
           const hasRealGps = !isNaN(rawLat) && !isNaN(rawLng) && rawLat !== 0 && rawLng !== 0;
 
-          // Si chofè a gen bon kowòdone GPS reyèl li, sèvi ak li; sinon sèvi ak sant Cap-Haïtien
+          // Si chofÃ¨ a gen bon kowÃ²done GPS reyÃ¨l li, sÃ¨vi ak li; sinon sÃ¨vi ak sant Cap-HaÃ¯tien
           const lat = hasRealGps ? rawLat : 19.7594;
           const lng = hasRealGps ? rawLng : -72.2008;
 
-          // Tcheke si chofè a gen yon kòmand an kous
+          // Tcheke si chofÃ¨ a gen yon kÃ²mand an kous
           const matchingOrder = inTransitOrders.find((o) => o.driverId === d.driverId);
           const status = matchingOrder ? 'BUSY' : (d.status === 'AVAILABLE' ? 'ONLINE' : d.status);
 
@@ -171,7 +171,7 @@ export default function LiveMapPage() {
 
       try {
         if (!mapInstanceRef.current) {
-          // Centrer par défaut sur Cap-Haïtien
+          // Centrer par dÃ©faut sur Cap-HaÃ¯tien
           const map = L.map(mapContainerRef.current, {
             center: [19.7594, -72.2008],
             zoom: 13,
@@ -208,7 +208,7 @@ export default function LiveMapPage() {
     };
   }, []);
 
-  // 3. Adapter automatiquement la vue aux positions réelles des chauffeurs
+  // 3. Adapter automatiquement la vue aux positions rÃ©elles des chauffeurs
   useEffect(() => {
     const L = (window as any).L;
     const map = mapInstanceRef.current;
@@ -255,7 +255,7 @@ export default function LiveMapPage() {
     }
   }, [mapStyle, mapEngineReady]);
 
-  // 5. Dessiner et mettre à jour les marqueurs GPS réels sur la carte
+  // 5. Dessiner et mettre Ã  jour les marqueurs GPS rÃ©els sur la carte
   useEffect(() => {
     const L = (window as any).L;
     const map = mapInstanceRef.current;
@@ -270,7 +270,7 @@ export default function LiveMapPage() {
       }
     });
 
-    // Mettre à jour ou ajouter les marqueurs des vrais chauffeurs
+    // Mettre Ã  jour ou ajouter les marqueurs des vrais chauffeurs
     drivers.forEach((driver) => {
       const isSelected = selectedDriver?.id === driver.id;
       const isOnline = driver.status === 'ONLINE';
@@ -291,8 +291,8 @@ export default function LiveMapPage() {
             height: 34px;
             border-radius: 50%;
             background: #FFFFFF;
-            border: 2.5px solid ${isSelected ? '#EB1700' : color};
-            box-shadow: 0 2px 10px rgba(0,0,0,0.15), 0 0 10px ${isSelected ? '#EB1700' : color}66;
+            border: 2.5px solid ${isSelected ? '#4F46E5' : color};
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15), 0 0 10px ${isSelected ? '#4F46E5' : color}66;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -346,7 +346,7 @@ export default function LiveMapPage() {
     });
   }, [drivers, selectedDriver, mapEngineReady]);
 
-  // 6. Centrer la carte sur le chauffeur sélectionné
+  // 6. Centrer la carte sur le chauffeur sÃ©lectionnÃ©
   useEffect(() => {
     if (mapInstanceRef.current && selectedDriver) {
       mapInstanceRef.current.panTo([selectedDriver.lat, selectedDriver.lng], {
@@ -371,14 +371,14 @@ export default function LiveMapPage() {
           const updated = payload.new as any;
           if (!updated || !updated.id) return;
 
-          // Si le chauffeur passe OFFLINE -> le retirer immédiatement de la carte
+          // Si le chauffeur passe OFFLINE -> le retirer immÃ©diatement de la carte
           if (updated.status === 'OFFLINE') {
             setDrivers((prev) => prev.filter((d) => d.id !== updated.id));
             setSelectedDriver((prev) => (prev?.id === updated.id ? null : prev));
             return;
           }
 
-          // Si le chauffeur est en ligne avec de vraies coordonnées GPS
+          // Si le chauffeur est en ligne avec de vraies coordonnÃ©es GPS
           const rawLat = Number(updated.currentLatitude);
           const rawLng = Number(updated.currentLongitude);
           const hasCoords = !isNaN(rawLat) && !isNaN(rawLng) && rawLat !== 0 && rawLng !== 0;
@@ -403,7 +403,7 @@ export default function LiveMapPage() {
               };
               return nextList;
             } else {
-              // Nouveau chauffeur qui vient de passer en ligne: recharger pour récupérer nom & véhicule
+              // Nouveau chauffeur qui vient de passer en ligne: recharger pour rÃ©cupÃ©rer nom & vÃ©hicule
               loadData();
               return prev;
             }
@@ -473,7 +473,7 @@ export default function LiveMapPage() {
             </div>
           </div>
           <div className="topbar-subtitle">
-            Flòt Chofè Reyèl — Se sèl chofè ki <strong style={{ color: '#10B981' }}>AN LIY</strong> avèk bon GPS ki parèt sou kat la
+            FlÃ²t ChofÃ¨ ReyÃ¨l â€” Se sÃ¨l chofÃ¨ ki <strong style={{ color: '#10B981' }}>AN LIY</strong> avÃ¨k bon GPS ki parÃ¨t sou kat la
           </div>
         </div>
 
@@ -595,7 +595,7 @@ export default function LiveMapPage() {
             ))}
           </div>
 
-          {/* Légende Bas Gauche */}
+          {/* LÃ©gende Bas Gauche */}
           <div style={{
             position: 'absolute',
             bottom: 14,
@@ -613,22 +613,22 @@ export default function LiveMapPage() {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981' }} />
-              <span style={{ color: '#fff', fontWeight: 600 }}>Chofè Disponib</span>
+              <span style={{ color: '#fff', fontWeight: 600 }}>ChofÃ¨ Disponib</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#FF6B00' }} />
-              <span style={{ color: '#fff', fontWeight: 600 }}>Chofè Nan Kous</span>
+              <span style={{ color: '#fff', fontWeight: 600 }}>ChofÃ¨ Nan Kous</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#64748B' }} />
-              <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Hòs Liy (Kache)</span>
+              <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>HÃ²s Liy (Kache)</span>
             </div>
           </div>
         </div>
 
-        {/* Panneau Latéral : Liste des Livreurs & Fiche Détail */}
+        {/* Panneau LatÃ©ral : Liste des Livreurs & Fiche DÃ©tail */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, overflowY: 'auto', maxHeight: 'calc(100vh - 220px)' }}>
-          {/* Fiche détaillée du livreur sélectionné */}
+          {/* Fiche dÃ©taillÃ©e du livreur sÃ©lectionnÃ© */}
           {selectedDriver && (
             <div className="card" style={{
               background: 'linear-gradient(135deg, rgba(255,48,8,0.08) 0%, rgba(15,23,42,0.95) 100%)',
@@ -646,13 +646,13 @@ export default function LiveMapPage() {
                     borderRadius: 10,
                     letterSpacing: 0.5,
                   }}>
-                    CHOFÈ EN DIRECT
+                    CHOFÃˆ EN DIRECT
                   </span>
                   <h3 style={{ fontSize: 16, fontWeight: 800, color: '#fff', marginTop: 4 }}>
                     {selectedDriver.name}
                   </h3>
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                    {selectedDriver.vehicleType} · {selectedDriver.vehiclePlate}
+                    {selectedDriver.vehicleType} Â· {selectedDriver.vehiclePlate}
                   </div>
                 </div>
 
@@ -669,12 +669,12 @@ export default function LiveMapPage() {
                 </span>
               </div>
 
-              {/* Infos Clés */}
+              {/* Infos ClÃ©s */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 14 }}>
                 <div style={{ background: 'var(--surface-2)', padding: '8px 10px', borderRadius: 10, textAlign: 'center' }}>
-                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>NÒT</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>NÃ’T</div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--gold-500)', marginTop: 2 }}>
-                    ★ {selectedDriver.rating.toFixed(1)}
+                    â˜… {selectedDriver.rating.toFixed(1)}
                   </div>
                 </div>
                 <div style={{ background: 'var(--surface-2)', padding: '8px 10px', borderRadius: 10, textAlign: 'center' }}>
@@ -684,7 +684,7 @@ export default function LiveMapPage() {
                   </div>
                 </div>
                 <div style={{ background: 'var(--surface-2)', padding: '8px 10px', borderRadius: 10, textAlign: 'center' }}>
-                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>DÈNYE GPS</div>
+                  <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>DÃˆNYE GPS</div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#10B981', marginTop: 4 }}>
                     {selectedDriver.lastUpdate || 'Live'}
                   </div>
@@ -701,16 +701,16 @@ export default function LiveMapPage() {
                   marginBottom: 12,
                 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: '#FF6B00' }}>KÒMAND AN KOUS</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: '#FF6B00' }}>KÃ’MAND AN KOUS</span>
                     <span style={{ fontSize: 11, fontWeight: 800, color: '#fff' }}>{selectedDriver.activeOrder}</span>
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-                    Chofè a ap fè livrezon sa a kounye a
+                    ChofÃ¨ a ap fÃ¨ livrezon sa a kounye a
                   </div>
                 </div>
               )}
 
-              {/* Coordonnées & Contact */}
+              {/* CoordonnÃ©es & Contact */}
               <div style={{ display: 'flex', gap: 8 }}>
                 <a
                   href={`tel:${selectedDriver.phone}`}
@@ -735,16 +735,16 @@ export default function LiveMapPage() {
             </div>
           )}
 
-          {/* Liste complète de la flotte */}
+          {/* Liste complÃ¨te de la flotte */}
           <div className="card" style={{ flex: 1 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <span className="card-title">Chofè ki Sou Kat la ({filteredDrivers.length})</span>
+              <span className="card-title">ChofÃ¨ ki Sou Kat la ({filteredDrivers.length})</span>
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                 GPS Realtime
               </span>
             </div>
 
-            {/* Filtè Estati Chofè */}
+            {/* FiltÃ¨ Estati ChofÃ¨ */}
             <div style={{
               display: 'flex',
               gap: 6,
@@ -798,10 +798,10 @@ export default function LiveMapPage() {
                   <IconDrivers size={22} color="currentColor" />
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: '#fff', marginBottom: 4 }}>
-                  Pa gen okenn chofè an liy
+                  Pa gen okenn chofÃ¨ an liy
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                  Lè yon chofè pase <strong style={{ color: '#10B981' }}>An Liy</strong> nan aplikasyon chofè a epi li emèt pozisyon GPS li, li ap parèt otomatikman sou kat la an tan reyèl. Chofè ki hòs liy (OFFLINE) pa parèt sou kat la.
+                  LÃ¨ yon chofÃ¨ pase <strong style={{ color: '#10B981' }}>An Liy</strong> nan aplikasyon chofÃ¨ a epi li emÃ¨t pozisyon GPS li, li ap parÃ¨t otomatikman sou kat la an tan reyÃ¨l. ChofÃ¨ ki hÃ²s liy (OFFLINE) pa parÃ¨t sou kat la.
                 </div>
               </div>
             ) : (

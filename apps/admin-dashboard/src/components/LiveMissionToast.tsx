@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useEffect, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { supabase } from '../lib/supabase';
@@ -90,36 +90,36 @@ export default function LiveMissionToast() {
         socket?.emit('admin:join_dispatch');
       });
 
-      // Lè chofè aksepte misyon
+      // LÃ¨ chofÃ¨ aksepte misyon
       socket.on('admin:mission_accepted', (data: any) => {
         addToast({
           type: 'ACCEPTED',
-          title: '🎉 CHOFÈ A AKSEPTE KOUS LA !',
-          message: data.message || `Chofè ${data.driverName || 'a'} aksepte kòmand #${data.orderNumber || data.orderId?.slice(0, 8)} avèk siksè.`,
+          title: 'ðŸŽ‰ CHOFÃˆ A AKSEPTE KOUS LA !',
+          message: data.message || `ChofÃ¨ ${data.driverName || 'a'} aksepte kÃ²mand #${data.orderNumber || data.orderId?.slice(0, 8)} avÃ¨k siksÃ¨.`,
           orderId: data.orderId,
           orderNumber: data.orderNumber,
           driverName: data.driverName,
         });
       });
 
-      // Lè chofè refize misyon
+      // LÃ¨ chofÃ¨ refize misyon
       socket.on('admin:mission_rejected', (data: any) => {
         addToast({
           type: 'REJECTED',
-          title: '⚠️ CHOFÈ A PA AKSEPTE KOUS LA',
-          message: data.message || `Chofè a refize kòmand #${data.orderNumber || data.orderId?.slice(0, 8)}. Li retounen nan dispatch.`,
+          title: 'âš ï¸ CHOFÃˆ A PA AKSEPTE KOUS LA',
+          message: data.message || `ChofÃ¨ a refize kÃ²mand #${data.orderNumber || data.orderId?.slice(0, 8)}. Li retounen nan dispatch.`,
           orderId: data.orderId,
           orderNumber: data.orderNumber,
         });
       });
 
-      // Lè admin voye yon nouvo alèt bay chofè
+      // LÃ¨ admin voye yon nouvo alÃ¨t bay chofÃ¨
       socket.on('admin:mission_dispatched', (data: any) => {
         const num = data.missionData?.orderNumber || data.missionData?.orderId?.slice(0, 8) || '';
         addToast({
           type: 'DISPATCHED',
-          title: '📡 ALÈT VOYE BAY CHOFÈ',
-          message: `Kòmand #${num} voye sou telefòn chofè a. Ap tann li aksepte (25s)...`,
+          title: 'ðŸ“¡ ALÃˆT VOYE BAY CHOFÃˆ',
+          message: `KÃ²mand #${num} voye sou telefÃ²n chofÃ¨ a. Ap tann li aksepte (25s)...`,
           orderId: data.missionData?.orderId,
           orderNumber: num,
         });
@@ -135,8 +135,8 @@ export default function LiveMissionToast() {
         const total = payload?.new?.totalAmount ?? payload?.new?.total ?? '';
         addToast({
           type: 'NEW_ORDER',
-          title: 'Nouvo Kòmand Rive!',
-          message: `Kòmand #${ordNum}${total ? ` (${total} HTG)` : ''} fenk antre nan sistèm lan.`,
+          title: 'Nouvo KÃ²mand Rive!',
+          message: `KÃ²mand #${ordNum}${total ? ` (${total} HTG)` : ''} fenk antre nan sistÃ¨m lan.`,
           orderId: payload?.new?.id,
           orderNumber: ordNum,
           href: '/dashboard/orders',
@@ -150,8 +150,8 @@ export default function LiveMissionToast() {
         if (st === 'DRIVER_ASSIGNED' || st === 'DRIVER_ARRIVING') {
           addToast({
             type: 'ACCEPTED',
-            title: 'Chofè Asiyen Avèk Siksè',
-            message: `Kòmand #${ordNum} gen yon kousye ki konfime kous la.`,
+            title: 'ChofÃ¨ Asiyen AvÃ¨k SiksÃ¨',
+            message: `KÃ²mand #${ordNum} gen yon kousye ki konfime kous la.`,
             orderId: payload?.new?.id,
             orderNumber: ordNum,
             href: `/dashboard/dispatch?orderId=${payload?.new?.id}`,
@@ -159,8 +159,8 @@ export default function LiveMissionToast() {
         } else if (st === 'DELIVERED') {
           addToast({
             type: 'ACCEPTED',
-            title: 'Kòmand Livre!',
-            message: `Kòmand #${ordNum} konfime kòm livre.`,
+            title: 'KÃ²mand Livre!',
+            message: `KÃ²mand #${ordNum} konfime kÃ²m livre.`,
             orderId: payload?.new?.id,
             orderNumber: ordNum,
             href: '/dashboard/orders',
@@ -173,7 +173,7 @@ export default function LiveMissionToast() {
         addToast({
           type: 'NEW_PACKAGE',
           title: 'Nouvo Koli Anrejistre!',
-          message: `Koli #${code} soti nan ${sender} ap tann livrè.`,
+          message: `Koli #${code} soti nan ${sender} ap tann livrÃ¨.`,
           orderId: payload?.new?.id,
           orderNumber: code,
           href: '/dashboard/packages',
@@ -186,9 +186,9 @@ export default function LiveMissionToast() {
         const code = payload?.new?.order_number || payload?.new?.id?.slice(0, 8) || '';
         if (st === 'PICKED_UP' || st === 'DELIVERED' || st === 'DRIVER_ASSIGNED') {
           const msgMap: Record<string, string> = {
-            DRIVER_ASSIGNED: `Livrè asiyen pou koli #${code}.`,
-            PICKED_UP: `Livrè a ranmase koli #${code}.`,
-            DELIVERED: `Koli #${code} livre bay destinatè a!`,
+            DRIVER_ASSIGNED: `LivrÃ¨ asiyen pou koli #${code}.`,
+            PICKED_UP: `LivrÃ¨ a ranmase koli #${code}.`,
+            DELIVERED: `Koli #${code} livre bay destinatÃ¨ a!`,
           };
           addToast({
             type: 'PACKAGE_UPDATE',
@@ -229,10 +229,10 @@ export default function LiveMissionToast() {
         const isAccepted = toast.type === 'ACCEPTED';
         const isRejected = toast.type === 'REJECTED';
         const isUrgentNew = toast.type === 'NEW_ORDER' || toast.type === 'NEW_PACKAGE';
-        const borderColor = isAccepted ? '#10b981' : isRejected ? '#EB1700' : isUrgentNew ? '#FF6600' : '#3b82f6';
+        const borderColor = isAccepted ? '#10b981' : isRejected ? '#4F46E5' : isUrgentNew ? '#FF6600' : '#3b82f6';
         const bgColor = isAccepted ? '#F0FDF4' : isRejected ? '#FFF1F0' : isUrgentNew ? '#FFF7ED' : '#EFF6FF';
-        const iconBg = isAccepted ? 'rgba(16,185,129,0.12)' : isRejected ? 'rgba(235,23,0,0.10)' : isUrgentNew ? 'rgba(255,102,0,0.12)' : 'rgba(59,130,246,0.10)';
-        const iconColor = isAccepted ? '#10b981' : isRejected ? '#EB1700' : isUrgentNew ? '#EA580C' : '#3b82f6';
+        const iconBg = isAccepted ? 'rgba(16,185,129,0.12)' : isRejected ? 'rgba(79, 70, 229,0.10)' : isUrgentNew ? 'rgba(255,102,0,0.12)' : 'rgba(59,130,246,0.10)';
+        const iconColor = isAccepted ? '#10b981' : isRejected ? '#4F46E5' : isUrgentNew ? '#EA580C' : '#3b82f6';
         const titleColor = isAccepted ? '#065F46' : isRejected ? '#7F1D1D' : isUrgentNew ? '#9A3412' : '#1E3A8A';
         const textColor = isAccepted ? '#047857' : isRejected ? '#991B1B' : isUrgentNew ? '#C2410C' : '#1D4ED8';
 
@@ -272,7 +272,7 @@ export default function LiveMissionToast() {
                   border: `1px solid ${borderColor}33`,
                 }}
               >
-                {isAccepted ? '✓' : isRejected ? '✕' : '📡'}
+                {isAccepted ? 'âœ“' : isRejected ? 'âœ•' : 'ðŸ“¡'}
               </div>
               <div>
                 <div style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '0.3px', marginBottom: '3px', color: titleColor }}>
@@ -297,7 +297,7 @@ export default function LiveMissionToast() {
                         border: `1px solid ${borderColor}44`,
                       }}
                     >
-                      Wè nan Dispatch →
+                      WÃ¨ nan Dispatch â†’
                     </Link>
                   </div>
                 )}
@@ -317,7 +317,7 @@ export default function LiveMissionToast() {
                 flexShrink: 0,
               }}
             >
-              ✕
+              âœ•
             </button>
           </div>
         );

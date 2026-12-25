@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -88,7 +88,7 @@ export default function PricingPage() {
         alert('Erreur lors de la sauvegarde du tarif.');
       }
     } catch (e: any) {
-      alert('Erreur: ' + (e?.message || 'Impossible de mettre à jour'));
+      alert('Erreur: ' + (e?.message || 'Impossible de mettre Ã  jour'));
     } finally {
       setSavingAreaId(null);
     }
@@ -128,7 +128,7 @@ export default function PricingPage() {
 
       await loadAllPricing();
     } catch (e: any) {
-      alert('Erreur: ' + (e?.message || 'Impossible de mettre à jour'));
+      alert('Erreur: ' + (e?.message || 'Impossible de mettre Ã  jour'));
     } finally {
       setSavingId(null);
     }
@@ -139,7 +139,7 @@ export default function PricingPage() {
       await toggleZoneStatus(zone.id, !zone.isActive);
       await loadAllPricing();
     } catch (e) {
-      alert('Erreur activation/désactivation');
+      alert('Erreur activation/dÃ©sactivation');
     }
   };
 
@@ -173,7 +173,7 @@ export default function PricingPage() {
     const platformEarnings = total - driverEarnings;
 
     setSimBreakdown({
-      areaName: area?.name || 'Zòn Seleksyone',
+      areaName: area?.name || 'ZÃ²n Seleksyone',
       isConfigured: pricing?.isConfigured ?? false,
       baseFee: base,
       distanceFee: Math.round(distFee),
@@ -241,11 +241,11 @@ export default function PricingPage() {
                 width: 34,
                 height: 34,
                 borderRadius: 10,
-                background: 'linear-gradient(135deg, #FF6000 0%, #FF8A00 100%)',
+                background: 'linear-gradient(135deg, #4F46E5 0%, #FF8A00 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 4px 12px rgba(255, 96, 0, 0.3)',
+                boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
               }}
             >
               <IconFinance size={18} color="#FFFFFF" />
@@ -255,7 +255,7 @@ export default function PricingPage() {
                 Tarification & Grille de Prix par Zone
               </span>
               <div style={{ fontSize: 12, color: '#64748B', fontWeight: 500, marginTop: 2 }}>
-                Configuration des prix par zone de service • Départements d&apos;Haïti (Nord en premier)
+                Configuration des prix par zone de service â€¢ DÃ©partements d&apos;HaÃ¯ti (Nord en premier)
               </div>
             </div>
           </div>
@@ -268,7 +268,7 @@ export default function PricingPage() {
             style={{ fontSize: 12, fontWeight: 700, gap: 6 }}
           >
             <IconZones size={14} />
-            <span>Gérer l&apos;Arborescence Couverture</span>
+            <span>GÃ©rer l&apos;Arborescence Couverture</span>
           </Link>
           <button
             className="btn btn-secondary"
@@ -286,13 +286,13 @@ export default function PricingPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 20 }}>
           <div className="stat-card" style={{ background: '#FFFFFF', borderRadius: 12, padding: 18, border: '1px solid #E2E8F0' }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-              Tarifs Configurés
+              Tarifs ConfigurÃ©s
             </div>
             <div style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', marginTop: 4 }}>
               {stats.configuredCount} <span style={{ fontSize: 14, fontWeight: 600, color: '#94A3B8' }}>/ {stats.totalAreas} zones</span>
             </div>
             <div style={{ fontSize: 12, color: '#10B981', fontWeight: 600, marginTop: 4 }}>
-              ● Zones avec tarif personnalisé
+              â— Zones avec tarif personnalisÃ©
             </div>
           </div>
 
@@ -303,20 +303,20 @@ export default function PricingPage() {
             <div style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', marginTop: 4 }}>
               {stats.avgBase} HTG
             </div>
-            <div style={{ fontSize: 12, color: '#FF6000', fontWeight: 600, marginTop: 4 }}>
-              Moyenne des zones configurées
+            <div style={{ fontSize: 12, color: '#4F46E5', fontWeight: 600, marginTop: 4 }}>
+              Moyenne des zones configurÃ©es
             </div>
           </div>
 
           <div className="stat-card" style={{ background: '#FFFFFF', borderRadius: 12, padding: 18, border: '1px solid #E2E8F0' }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
-              Écart Tarifs de Base
+              Ã‰cart Tarifs de Base
             </div>
             <div style={{ fontSize: 26, fontWeight: 900, color: '#0F172A', marginTop: 4 }}>
               {stats.minBase} - {stats.maxBase} HTG
             </div>
             <div style={{ fontSize: 12, color: '#64748B', fontWeight: 600, marginTop: 4 }}>
-              Non configurés = non confirmés
+              Non configurÃ©s = non confirmÃ©s
             </div>
           </div>
         </div>
@@ -331,12 +331,12 @@ export default function PricingPage() {
               fontSize: 13,
               fontWeight: 800,
               cursor: 'pointer',
-              border: activeTab === 'coverage' ? '2px solid #FF6000' : '1px solid #E2E8F0',
+              border: activeTab === 'coverage' ? '2px solid #4F46E5' : '1px solid #E2E8F0',
               background: activeTab === 'coverage' ? '#FFF7ED' : '#FFFFFF',
               color: activeTab === 'coverage' ? '#C2410C' : '#475569',
             }}
           >
-            🗺️ Grille par Service Area (Ayiti - Nò & Depatman)
+            ðŸ—ºï¸ Grille par Service Area (Ayiti - NÃ² & Depatman)
           </button>
           <button
             onClick={() => {
@@ -349,12 +349,12 @@ export default function PricingPage() {
               fontSize: 13,
               fontWeight: 800,
               cursor: 'pointer',
-              border: activeTab === 'simulator' ? '2px solid #FF6000' : '1px solid #E2E8F0',
+              border: activeTab === 'simulator' ? '2px solid #4F46E5' : '1px solid #E2E8F0',
               background: activeTab === 'simulator' ? '#FFF7ED' : '#FFFFFF',
               color: activeTab === 'simulator' ? '#C2410C' : '#475569',
             }}
           >
-            🧮 Simulateur de Devis Client
+            ðŸ§® Simulateur de Devis Client
           </button>
           <button
             onClick={() => setActiveTab('legacy')}
@@ -364,12 +364,12 @@ export default function PricingPage() {
               fontSize: 13,
               fontWeight: 800,
               cursor: 'pointer',
-              border: activeTab === 'legacy' ? '2px solid #FF6000' : '1px solid #E2E8F0',
+              border: activeTab === 'legacy' ? '2px solid #4F46E5' : '1px solid #E2E8F0',
               background: activeTab === 'legacy' ? '#FFF7ED' : '#FFFFFF',
               color: activeTab === 'legacy' ? '#C2410C' : '#475569',
             }}
           >
-            📋 Anciennes Zones Plates ({legacyZones.length})
+            ðŸ“‹ Anciennes Zones Plates ({legacyZones.length})
           </button>
         </div>
 
@@ -392,18 +392,18 @@ export default function PricingPage() {
                       fontSize: 12,
                       fontWeight: selectedDeptId === d.id ? 800 : 600,
                       cursor: 'pointer',
-                      border: selectedDeptId === d.id ? '1px solid #FF6000' : '1px solid #E2E8F0',
+                      border: selectedDeptId === d.id ? '1px solid #4F46E5' : '1px solid #E2E8F0',
                       background: selectedDeptId === d.id ? '#FFF7ED' : '#F8FAFC',
                       color: selectedDeptId === d.id ? '#C2410C' : '#475569',
                     }}
                   >
-                    {d.name} {d.isActive ? '🟢' : '⚪'}
+                    {d.name} {d.isActive ? 'ðŸŸ¢' : 'âšª'}
                   </button>
                 ))}
               </div>
 
               <div style={{ fontSize: 12, color: '#64748B' }}>
-                💡 Pri ki pa konfigire rete make &quot;Non konfigire&quot; pou pa twonpe kliyan ak livrè.
+                ðŸ’¡ Pri ki pa konfigire rete make &quot;Non konfigire&quot; pou pa twonpe kliyan ak livrÃ¨.
               </div>
             </div>
 
@@ -411,14 +411,14 @@ export default function PricingPage() {
               <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0', textAlign: 'left', fontSize: 12, color: '#64748B' }}>
-                    <th style={{ padding: '12px 14px' }}>Zòn & Kòd</th>
+                    <th style={{ padding: '12px 14px' }}>ZÃ²n & KÃ²d</th>
                     <th style={{ padding: '12px 14px' }}>Nivo</th>
-                    <th style={{ padding: '12px 14px' }}>Kouvèti</th>
+                    <th style={{ padding: '12px 14px' }}>KouvÃ¨ti</th>
                     <th style={{ padding: '12px 14px' }}>Tarif Baz (HTG)</th>
                     <th style={{ padding: '12px 14px' }}>Pri / km (HTG)</th>
                     <th style={{ padding: '12px 14px' }}>Lannwit (HTG)</th>
-                    <th style={{ padding: '12px 14px' }}>Min Kòmand</th>
-                    <th style={{ padding: '12px 14px' }}>Delè (min)</th>
+                    <th style={{ padding: '12px 14px' }}>Min KÃ²mand</th>
+                    <th style={{ padding: '12px 14px' }}>DelÃ¨ (min)</th>
                     <th style={{ padding: '12px 14px' }}>Statut Tarif</th>
                     <th style={{ padding: '12px 14px', textAlign: 'right' }}>Aksyon</th>
                   </tr>
@@ -447,7 +447,7 @@ export default function PricingPage() {
           <div className="card" style={{ border: '1.5px solid var(--border-subtle)', background: 'linear-gradient(180deg, #FFFFFF 0%, #FFFDFD 100%)', padding: 20, borderRadius: 14 }}>
             <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: 14, marginBottom: 16 }}>
               <div style={{ fontSize: 16, fontWeight: 900, color: '#0F172A' }}>
-                🧮 Simulateur de Devis en Temps Réel
+                ðŸ§® Simulateur de Devis en Temps RÃ©el
               </div>
               <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>
                 Valide le calcul des frais de livraison pour le client et le livreur
@@ -457,7 +457,7 @@ export default function PricingPage() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, alignItems: 'flex-end', marginBottom: 20 }}>
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  Zòn Livrezon (Okap)
+                  ZÃ²n Livrezon (Okap)
                 </label>
                 <select
                   className="form-input"
@@ -475,7 +475,7 @@ export default function PricingPage() {
 
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                  Distans estimée (km)
+                  Distans estimÃ©e (km)
                 </label>
                 <input
                   type="number"
@@ -515,8 +515,8 @@ export default function PricingPage() {
                   style={{ width: '100%', padding: '10px 14px', borderRadius: 8, border: '1px solid var(--border-subtle)', background: '#FFFFFF' }}
                 >
                   <option value="RESTAURANT">Restaurant / Manje</option>
-                  <option value="SUPERMARKET">Supermarché (+30 HTG)</option>
-                  <option value="CARGO">Gros Colis / Matériaux (+100 HTG)</option>
+                  <option value="SUPERMARKET">SupermarchÃ© (+30 HTG)</option>
+                  <option value="CARGO">Gros Colis / MatÃ©riaux (+100 HTG)</option>
                 </select>
               </div>
 
@@ -526,7 +526,7 @@ export default function PricingPage() {
                     type="checkbox"
                     checked={isNight}
                     onChange={e => setIsNight(e.target.checked)}
-                    style={{ width: 16, height: 16, accentColor: '#FF6000' }}
+                    style={{ width: 16, height: 16, accentColor: '#4F46E5' }}
                   />
                   <span style={{ fontSize: 12, fontWeight: 700 }}>Nwit (+50 HTG)</span>
                 </label>
@@ -549,7 +549,7 @@ export default function PricingPage() {
               <div style={{ background: '#F8FAFC', borderRadius: 12, padding: 18, border: '1px solid #E2E8F0' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12, marginBottom: 14 }}>
                   <div style={{ background: '#FFFFFF', padding: '10px 14px', borderRadius: 8, border: '1px solid #E2E8F0' }}>
-                    <div style={{ fontSize: 11, color: '#64748B' }}>Tarif Baz Zòn</div>
+                    <div style={{ fontSize: 11, color: '#64748B' }}>Tarif Baz ZÃ²n</div>
                     <div style={{ fontSize: 18, fontWeight: 800, color: '#0F172A' }}>{simBreakdown.baseFee} HTG</div>
                   </div>
 
@@ -563,19 +563,19 @@ export default function PricingPage() {
                     <div style={{ fontSize: 18, fontWeight: 800, color: '#0F172A' }}>+{simBreakdown.volumeSurcharge} HTG</div>
                   </div>
 
-                  <div style={{ background: '#FFF3EB', padding: '10px 14px', borderRadius: 8, border: '1.5px solid #FF6000' }}>
+                  <div style={{ background: '#FFF3EB', padding: '10px 14px', borderRadius: 8, border: '1.5px solid #4F46E5' }}>
                     <div style={{ fontSize: 11, color: '#C2410C', fontWeight: 800, textTransform: 'uppercase' }}>Total Livrezon</div>
-                    <div style={{ fontSize: 24, fontWeight: 900, color: '#FF6000' }}>{simBreakdown.totalDeliveryFee} HTG</div>
+                    <div style={{ fontSize: 24, fontWeight: 900, color: '#4F46E5' }}>{simBreakdown.totalDeliveryFee} HTG</div>
                   </div>
                 </div>
 
                 <div style={{ display: 'flex', gap: 16, background: '#FFFFFF', padding: 12, borderRadius: 8, border: '1px solid #E2E8F0' }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, color: '#64748B' }}>Pousantaj Livrè (85%)</div>
+                    <div style={{ fontSize: 11, color: '#64748B' }}>Pousantaj LivrÃ¨ (85%)</div>
                     <div style={{ fontSize: 15, fontWeight: 800, color: '#059669' }}>{simBreakdown.driverEarnings} HTG</div>
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 11, color: '#64748B' }}>Pousantaj Platfòm (15%)</div>
+                    <div style={{ fontSize: 11, color: '#64748B' }}>Pousantaj PlatfÃ²m (15%)</div>
                     <div style={{ fontSize: 15, fontWeight: 800, color: '#2563EB' }}>{simBreakdown.platformEarnings} HTG</div>
                   </div>
                 </div>
@@ -590,7 +590,7 @@ export default function PricingPage() {
         {activeTab === 'legacy' && (
           <div className="card" style={{ background: '#FFFFFF', borderRadius: 14, border: '1px solid #E2E8F0', padding: 20 }}>
             <div style={{ marginBottom: 14, fontSize: 13, color: '#64748B' }}>
-              Ansyen tablo zòn plat la pou referans. Nouvo kouvèti yerachik la jere tout 10 depatman Ayiti nan premye onglet a.
+              Ansyen tablo zÃ²n plat la pou referans. Nouvo kouvÃ¨ti yerachik la jere tout 10 depatman Ayiti nan premye onglet a.
             </div>
             <div className="table-responsive">
               <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -600,7 +600,7 @@ export default function PricingPage() {
                     <th style={{ padding: '10px 12px' }}>Statut</th>
                     <th style={{ padding: '10px 12px' }}>Tarif Base (HTG)</th>
                     <th style={{ padding: '10px 12px' }}>Prix / KM (HTG)</th>
-                    <th style={{ padding: '10px 12px' }}>Supplément Nuit</th>
+                    <th style={{ padding: '10px 12px' }}>SupplÃ©ment Nuit</th>
                     <th style={{ padding: '10px 12px', textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
@@ -625,7 +625,7 @@ export default function PricingPage() {
                             cursor: 'pointer',
                           }}
                         >
-                          {zone.isActive ? '● En service' : '○ Inactive'}
+                          {zone.isActive ? 'â— En service' : 'â—‹ Inactive'}
                         </button>
                       </td>
                       <td style={{ padding: '10px 12px', fontWeight: 800 }}>{zone.baseFee} HTG</td>
@@ -739,11 +739,11 @@ function AreaPricingRow({
 
       <td style={{ padding: '10px 14px' }}>
         {availability.isAvailable ? (
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#15803D' }}>🟢 Aktif</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#15803D' }}>ðŸŸ¢ Aktif</span>
         ) : availability.reason === 'PARENT_INACTIVE' ? (
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#DC2626' }}>🔒 Paran inaktif</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#DC2626' }}>ðŸ”’ Paran inaktif</span>
         ) : (
-          <span style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8' }}>⚪ Inaktif</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: '#94A3B8' }}>âšª Inaktif</span>
         )}
       </td>
 
@@ -757,7 +757,7 @@ function AreaPricingRow({
             width: 95,
             padding: '6px 8px',
             borderRadius: 6,
-            border: isDirty ? '1.5px solid #FF6000' : '1px solid #CBD5E1',
+            border: isDirty ? '1.5px solid #4F46E5' : '1px solid #CBD5E1',
             fontWeight: 800,
             fontSize: 12,
             background: '#FFFFFF',
@@ -775,7 +775,7 @@ function AreaPricingRow({
             width: 75,
             padding: '6px 8px',
             borderRadius: 6,
-            border: isDirty ? '1.5px solid #FF6000' : '1px solid #CBD5E1',
+            border: isDirty ? '1.5px solid #4F46E5' : '1px solid #CBD5E1',
             fontWeight: 700,
             fontSize: 12,
             background: '#FFFFFF',
@@ -834,15 +834,15 @@ function AreaPricingRow({
       <td style={{ padding: '10px 14px' }}>
         {existing?.isConfigured && existing.baseFee !== null ? (
           <span style={{ fontSize: 11, fontWeight: 700, color: '#C2410C', background: '#FFF7ED', padding: '3px 8px', borderRadius: 6, border: '1px solid #FED7AA' }}>
-            ✓ Konfigire
+            âœ“ Konfigire
           </span>
         ) : effectiveResult.pricing ? (
           <span style={{ fontSize: 11, fontWeight: 600, color: '#64748B', background: '#F8FAFC', padding: '3px 8px', borderRadius: 6 }}>
-            ↳ Erite ({effectiveResult.inheritedFrom?.name})
+            â†³ Erite ({effectiveResult.inheritedFrom?.name})
           </span>
         ) : (
           <span style={{ fontSize: 11, fontWeight: 700, color: '#DC2626', background: '#FEF2F2', padding: '3px 8px', borderRadius: 6, border: '1px dashed #FECACA' }}>
-            ⚠️ Non Konfigire
+            âš ï¸ Non Konfigire
           </span>
         )}
       </td>

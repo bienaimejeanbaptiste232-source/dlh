@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -29,7 +29,7 @@ const NAV_ITEMS = [
     ],
   },
   {
-    section: 'Opérations',
+    section: 'OpÃ©rations',
     items: [
       { href: '/dashboard/dispatch', Icon: IconOrders, label: 'Centre Dispatch' },
       { href: '/dashboard/orders', Icon: IconOrders, label: 'Commandes' },
@@ -40,9 +40,9 @@ const NAV_ITEMS = [
     ],
   },
   {
-    section: 'Finance & Trésorerie',
+    section: 'Finance & TrÃ©sorerie',
     items: [
-      { href: '/dashboard/finance', Icon: IconFinance, label: 'Vue Financière' },
+      { href: '/dashboard/finance', Icon: IconFinance, label: 'Vue FinanciÃ¨re' },
       { href: '/dashboard/finance/transactions', Icon: IconTransactions, label: 'Transactions' },
       { href: '/dashboard/finance/wallets', Icon: IconWallets, label: 'Portefeuilles' },
       { href: '/dashboard/finance/payouts', Icon: IconPayouts, label: 'Retraits' },
@@ -51,13 +51,13 @@ const NAV_ITEMS = [
   {
     section: 'Configuration',
     items: [
-      { href: '/dashboard/coverage', Icon: IconZones, label: 'Kouvèti & Zòn Ayiti' },
+      { href: '/dashboard/coverage', Icon: IconZones, label: 'KouvÃ¨ti & ZÃ²n Ayiti' },
       { href: '/dashboard/dispatchers', Icon: IconCustomers, label: 'Ekip Dispatchers' },
       { href: '/dashboard/zones', Icon: IconZones, label: 'Zones de livraison (Lokal)' },
       { href: '/dashboard/pricing', Icon: IconPricing, label: 'Tarification' },
       { href: '/dashboard/settings/packages', Icon: IconPricing, label: 'Tarifs Colis & Rues' },
-      { href: '/dashboard/settings', Icon: IconSettings, label: 'Paramètres & Sekirite' },
-      { href: '/dashboard/settings/content', Icon: IconSettings, label: 'Kontni & Mesaj Platfòm' },
+      { href: '/dashboard/settings', Icon: IconSettings, label: 'ParamÃ¨tres & Sekirite' },
+      { href: '/dashboard/settings/content', Icon: IconSettings, label: 'Kontni & Mesaj PlatfÃ²m' },
     ],
   },
 ];
@@ -124,8 +124,8 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const roleLabel: Record<string, string> = {
     SUPER_ADMIN: 'Super Admin',
     ADMIN: 'Administrateur',
-    FINANCE: 'Équipe Finance',
-    DISPATCHER: 'Operatè Dispatch',
+    FINANCE: 'Ã‰quipe Finance',
+    DISPATCHER: 'OperatÃ¨ Dispatch',
   };
 
   return (
@@ -201,7 +201,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                         padding: '2px 7px',
                       }}
                     >
-                      ● {(item as any).badge}
+                      â— {(item as any).badge}
                     </span>
                   )}
                 </Link>
@@ -234,7 +234,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           </div>
           <button
             onClick={handleLogout}
-            title="Déconnexion"
+            title="DÃ©connexion"
             style={{
               color: 'var(--text-muted)',
               fontSize: 16,
@@ -246,9 +246,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               transition: 'all 0.2s',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.color = '#EB1700';
-              e.currentTarget.style.borderColor = 'rgba(235, 23, 0, 0.4)';
-              e.currentTarget.style.background = 'rgba(235, 23, 0, 0.08)';
+              e.currentTarget.style.color = '#4F46E5';
+              e.currentTarget.style.borderColor = 'rgba(79, 70, 229, 0.4)';
+              e.currentTarget.style.background = 'rgba(79, 70, 229, 0.08)';
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.color = 'var(--text-muted)';
@@ -256,7 +256,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               e.currentTarget.style.background = 'var(--surface-3)';
             }}
           >
-            🚪
+            ðŸšª
           </button>
         </div>
       </div>
