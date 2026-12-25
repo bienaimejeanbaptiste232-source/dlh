@@ -47,9 +47,7 @@ export function calculateDeliveryFee({
   totalQty?: number
   category?: string
 }): DeliveryBreakdown {
-  const extraKm = Math.max(0, distanceKm - 2.0)
-  const longDistKm = Math.max(0, distanceKm - 10.0)
-  const baseDistanceFee = Math.round(baseFee + (extraKm * 35) + (longDistKm * 15))
+  const baseDistanceFee = Math.round(baseFee)
   const volumeSurcharge = calculateVolumeSurcharge(totalQty)
   
   let categorySurcharge = 0

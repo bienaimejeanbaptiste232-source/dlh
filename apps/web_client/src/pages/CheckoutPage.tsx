@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
-import { useCart, DELIVERY_FEE } from '../contexts/CartContext'
+import { useCart, calculateDeliveryFee } from '../contexts/CartContext'
 import { createOrder, initMoncashPayment, verifyMoncashPayment, syncOrderAfterMoncash, getCashPaymentConfig, isCustomerCashAllowed } from '../lib/api'
 import { validateCustomerLocation, getActiveDeliveryZones, type ServiceArea } from '../lib/coverage'
 import { showToast } from '../lib/toast'
@@ -60,7 +60,7 @@ export default function CheckoutPage({
   onGoOrders?: () => void
 }) {
   const { user, token } = useAuth()
-  const { items, subtotal, clearCart, deliveryBreakdown, deliveryFee, totalAmount, totalItems } = useCart()
+  const { items, subtotal, clearCart, deliveryBreakdown, deliveryFee, totalAmount, totalItems, zoneBaseFee } = useCart()
 
   const [step, setStep]             = useState<Step>('checkout')
   const [payMethod, setPayMethod]   = useState<PayMethod>('moncash')
@@ -142,7 +142,21 @@ export default function CheckoutPage({
     payMethod: string
   } | null>(null)
 
-  const total = totalAmount
+  const activeZoneBaseFee =
+    coverageValidation?.isAvailable &&
+    coverageValidation?.isPricingConfigured &&
+    coverageValidation?.pricing?.baseFee != null
+      ? Number(coverageValidation.pricing.baseFee)
+      : zoneBaseFee
+
+  const effectiveBreakdown = calculateDeliveryFee({
+    baseFee: activeZoneBaseFee,
+    distanceKm: 2.5,
+    totalQty: totalItems,
+    category: items[0]?.restaurantCategory || 'RESTAURANT',
+  })
+  const effectiveDeliveryFee = items.length > 0 ? effectiveBreakdown.totalDeliveryFee : 0
+  const total = subtotal + effectiveDeliveryFee
   const uniqueRestaurantId = items[0]?.restaurantId || '0bdb1352-ac29-4b2b-8cc5-89091bee384a'
 
   const handlePlaceOrder = async () => {
@@ -151,10 +165,24 @@ export default function CheckoutPage({
 
     // Enforce hierarchical coverage & pricing validation
     const cov = await validateCustomerLocation(address)
+    setCoverageValidation(cov)
     if (!cov.isAvailable) {
       setError(cov.message || 'Sèvis livrezon pa disponib kounye a nan zòn sa a.')
       return
     }
+
+    const submitBaseFee =
+      cov.isPricingConfigured && cov.pricing?.baseFee != null
+        ? Number(cov.pricing.baseFee)
+        : activeZoneBaseFee
+    const submitBreakdown = calculateDeliveryFee({
+      baseFee: submitBaseFee,
+      distanceKm: 2.5,
+      totalQty: totalItems,
+      category: items[0]?.restaurantCategory || 'RESTAURANT',
+    })
+    const submitDeliveryFee = items.length > 0 ? submitBreakdown.totalDeliveryFee : 0
+    const submitTotal = subtotal + submitDeliveryFee
 
     const effectiveToken = token || (typeof window !== 'undefined' ? localStorage.getItem('dh_token') : null) || 'sb-token-217712d7-1f9a-49cc-b1b4-50b163fa22a6'
 
@@ -162,8 +190,8 @@ export default function CheckoutPage({
 
     const currentItems = [...items]
     const currentSubtotal = subtotal
-    const currentDeliveryFee = deliveryFee
-    const currentTotal = total
+    const currentDeliveryFee = submitDeliveryFee
+    const currentTotal = submitTotal
     const currentAddress = address
     const restName = items[0]?.restaurantName || 'Restoran'
 
@@ -176,7 +204,7 @@ export default function CheckoutPage({
       notes: notes || undefined,
       paymentMethod: payMethod,
       subtotal: subtotal,
-      deliveryFee: deliveryFee,
+      deliveryFee: submitDeliveryFee,
       items: items.map(i => ({
         productId: i.id,        // backend DTO field
         menuItemId: i.id,       // Supabase fallback compatibility
@@ -186,7 +214,7 @@ export default function CheckoutPage({
         unitPrice: i.price,
         price: i.price,
       })),
-      totalAmount: total,
+      totalAmount: submitTotal,
     }
 
     const result = await createOrder(orderPayload, effectiveToken)
@@ -757,28 +785,32 @@ export default function CheckoutPage({
               <span>{formatHTG(subtotal)}</span>
             </div>
             <div className="total-line">
-              <span>Frè baz livrezon (~{deliveryBreakdown.distanceKm} km)</span>
-              <span>{formatHTG(deliveryBreakdown.baseDistanceFee)}</span>
+              <span>
+                {coverageValidation?.isAvailable && coverageValidation?.area?.name
+                  ? `Tarif baz livrezon (${coverageValidation.area.name})`
+                  : `Frè baz livrezon (~${effectiveBreakdown.distanceKm} km)`}
+              </span>
+              <span>{formatHTG(effectiveBreakdown.baseDistanceFee)}</span>
             </div>
-            {deliveryBreakdown.volumeSurcharge > 0 && (
+            {effectiveBreakdown.volumeSurcharge > 0 && (
               <div className="total-line" style={{ color: '#FF6000', fontWeight: 600 }}>
                 <span>Sipleman volim ({totalItems} bwat/atik)</span>
-                <span>+{formatHTG(deliveryBreakdown.volumeSurcharge)}</span>
+                <span>+{formatHTG(effectiveBreakdown.volumeSurcharge)}</span>
               </div>
             )}
-            {deliveryBreakdown.categorySurcharge > 0 && (
+            {effectiveBreakdown.categorySurcharge > 0 && (
               <div className="total-line" style={{ color: '#FF6000', fontWeight: 600 }}>
                 <span>Sipleman machandiz lou</span>
-                <span>+{formatHTG(deliveryBreakdown.categorySurcharge)}</span>
+                <span>+{formatHTG(effectiveBreakdown.categorySurcharge)}</span>
               </div>
             )}
             <div className="total-line">
               <span>Total Frè Livrezon</span>
-              <span style={{ fontWeight: 700 }}>{formatHTG(deliveryFee)}</span>
+              <span style={{ fontWeight: 700 }}>{formatHTG(effectiveDeliveryFee)}</span>
             </div>
             <div className="total-line grand">
               <span>Total</span>
-              <span className="amount">{formatHTG(totalAmount)}</span>
+              <span className="amount">{formatHTG(total)}</span>
             </div>
           </div>
           <button

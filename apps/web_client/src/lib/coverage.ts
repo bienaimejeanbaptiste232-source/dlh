@@ -44,7 +44,7 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 let cachedAreas: ServiceArea[] | null = null;
 let cachedPricing: Record<string, AreaPricing> | null = null;
 let lastFetchTime = 0;
-const CACHE_TTL_MS = 60 * 1000; // 1 minute cache
+const CACHE_TTL_MS = 10 * 1000; // 10 seconds cache so admin price updates reflect quickly
 
 /**
  * Fetch coverage data from Supabase platform_settings
