@@ -667,34 +667,31 @@ export default function OrdersPage() {
               {/* 1. DESKTOP TABLE VIEW (> 860px) */}
               <div className="desktop-table-view">
                 <div className="table-responsive" style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-                  <table className="table" style={{ width: '100%', minWidth: 980, borderCollapse: 'collapse' }}>
+                  <table className="table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr style={{ background: 'var(--surface-3)', borderBottom: '1px solid var(--border-subtle)' }}>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           COMMANDE
                         </th>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'left' }}>
-                          DATE & HEURE
-                        </th>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           CLIENT
                         </th>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           MARCHAND
                         </th>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           LIVREUR
                         </th>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'left' }}>
+                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left' }}>
                           PAIEMENT
                         </th>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'right' }}>
+                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'right' }}>
                           MONTANT
                         </th>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'center' }}>
+                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'center' }}>
                           STATUT
                         </th>
-                        <th style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'right' }}>
+                        <th style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'right' }}>
                           ACTIONS
                         </th>
                       </tr>
@@ -735,14 +732,14 @@ export default function OrdersPage() {
                             onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.02)')}
                             onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
                           >
-                            <td style={{ padding: '14px 16px' }}>
+                            <td style={{ padding: '10px 10px' }}>
                               <button
                                 onClick={() => setSelectedOrder(order)}
                                 style={{
                                   fontFamily: 'monospace',
                                   fontWeight: 700,
                                   color: 'var(--primary-500)',
-                                  fontSize: 13,
+                                  fontSize: 12.5,
                                   textAlign: 'left',
                                   textDecoration: 'none',
                                   display: 'inline-flex',
@@ -752,17 +749,12 @@ export default function OrdersPage() {
                               >
                                 #{order.orderNumber || order.id?.slice(0, 8)}
                               </button>
-                              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                                {order.order_items?.length ? `${order.order_items.length} article(s)` : 'Panier'}
+                              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, whiteSpace: 'nowrap' }}>
+                                {formattedDate} &bull; {formattedTime} &bull; {order.order_items?.length ? `${order.order_items.length} art.` : 'Panier'}
                               </div>
                             </td>
 
-                            <td style={{ padding: '14px 16px' }}>
-                              <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{formattedDate}</div>
-                              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{formattedTime}</div>
-                            </td>
-
-                            <td style={{ padding: '14px 16px' }}>
+                            <td style={{ padding: '10px 10px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
                                 <div
                                   style={{
