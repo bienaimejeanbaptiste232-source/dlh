@@ -139,7 +139,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           />
           <div className="sidebar-logo-text">
             <h1>Delivery Lakay</h1>
-            <span style={{ color: isDispatcher ? '#FF6000' : 'var(--text-muted)' }}>
+            <span style={{ color: isDispatcher ? '#4F46E5' : 'var(--text-muted)' }}>
               {isDispatcher ? 'DISPATCH CONSOLE' : 'ADMIN CONSOLE'}
             </span>
           </div>
@@ -185,7 +185,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                   className={`nav-item ${isActive ? 'active' : ''}`}
                 >
                   <span className="nav-item-icon">
-                    <Icon size={18} color={isActive ? '#EB1700' : '#475569'} />
+                    <Icon size={18} color={isActive ? '#4F46E5' : '#475569'} />
                   </span>
                   <span>{item.label}</span>
                   {(item as any).badge && (
