@@ -18,6 +18,8 @@ import { RegisterDto, LoginDto, SendOtpDto, VerifyOtpDto } from './dto/auth.dto'
 export class AuthService {
   // Stockage temporaire des OTPs en mémoire (ou Redis)
   private otpStore = new Map<string, { code: string; expiresAt: number }>();
+  // Stockage des Refresh Tokens hashés (avec rotation et détection de réutilisation)
+  private refreshTokenStore = new Map<string, string>();
 
   constructor(
     @InjectRepository(User)
@@ -114,7 +116,7 @@ export class AuthService {
       console.warn('⚠️ Supabase sync warning in AuthService:', supaErr);
     }
 
-    const tokens = this.generateTokens(savedUser);
+    const tokens = await this.generateTokens(savedUser);
     return {
       user: this.sanitizeUser(savedUser),
       ...tokens,
@@ -139,7 +141,7 @@ export class AuthService {
       throw new UnauthorizedException('Numéro de téléphone ou mot de passe incorrect.');
     }
 
-    const tokens = this.generateTokens(user);
+    const tokens = await this.generateTokens(user);
     return {
       user: this.sanitizeUser(user),
       ...tokens,
@@ -157,10 +159,26 @@ export class AuthService {
         throw new UnauthorizedException('Session invalide.');
       }
 
-      return this.generateTokens(user);
-    } catch {
+      const storedHash = this.refreshTokenStore.get(user.id);
+      if (storedHash) {
+        const matches = await bcrypt.compare(token, storedHash);
+        if (!matches) {
+          // Token reuse detected -> revoke session immediately
+          this.refreshTokenStore.delete(user.id);
+          throw new UnauthorizedException('Sesyon sispèk detekte. Tanpri rekonekte.');
+        }
+      }
+
+      return await this.generateTokens(user);
+    } catch (err) {
+      if (err instanceof UnauthorizedException) throw err;
       throw new UnauthorizedException('Token de rafraîchissement invalide ou expiré.');
     }
+  }
+
+  async logout(userId: string) {
+    this.refreshTokenStore.delete(userId);
+    return { success: true, message: 'Dekoneksyon fèt ak siksè.' };
   }
 
   async sendOtp(dto: SendOtpDto) {
@@ -228,7 +246,7 @@ export class AuthService {
     };
   }
 
-  private generateTokens(user: User) {
+  private async generateTokens(user: User) {
     const payload = { sub: user.id, role: user.role, phone: user.phoneNumber };
 
     const accessToken = this.jwtService.sign(payload, {
@@ -241,10 +259,39 @@ export class AuthService {
       expiresIn: process.env.JWT_REFRESH_EXPIRATION || '30d',
     });
 
+    const hash = await bcrypt.hash(refreshToken, 10);
+    this.refreshTokenStore.set(user.id, hash);
+    await this.persistRefreshTokenHash(user.id, hash);
+
     return {
       accessToken,
       refreshToken,
     };
+  }
+
+  private async persistRefreshTokenHash(userId: string, tokenHash: string) {
+    const supaUrl = process.env.SUPABASE_URL;
+    const supaKey =
+      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+    if (!supaUrl || !supaKey) return;
+    try {
+      await fetch(`${supaUrl}/rest/v1/refresh_tokens`, {
+        method: 'POST',
+        headers: {
+          apikey: supaKey,
+          Authorization: `Bearer ${supaKey}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({
+          user_id: userId,
+          token_hash: tokenHash,
+          expires_at: new Date(Date.now() + 30 * 86400_000).toISOString(),
+        }),
+      });
+    } catch {
+      /* optional table before SQL migration */
+    }
   }
 
   private sanitizeUser(user: User) {

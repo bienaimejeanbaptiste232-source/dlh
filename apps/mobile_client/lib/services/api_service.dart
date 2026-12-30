@@ -117,19 +117,22 @@ class ApiService {
     'http://10.0.2.2:4000/api/v1',
   ];
 
-  /// Initie une session de paiement MonCash pour une commande
+  /// Initie une session de paiement MonCash pour une commande (avec Idempotency-Key)
   Future<Map<String, dynamic>?> initiateMonCashPayment(
     String orderId, {
     double? amount,
     String? orderNumber,
+    String? idempotencyKey,
   }) async {
     final token = await _supabase.getToken();
+    final idemKey = idempotencyKey ?? 'mob-$orderId-${DateTime.now().millisecondsSinceEpoch ~/ 60000}';
     for (final base in _backendCandidates) {
       try {
         final response = await http.post(
           Uri.parse('$base/payments/moncash/initiate'),
           headers: {
             'Content-Type': 'application/json',
+            'Idempotency-Key': idemKey,
             if (token != null) 'Authorization': 'Bearer $token',
           },
           body: jsonEncode({
@@ -203,6 +206,25 @@ class ApiService {
         ).timeout(const Duration(seconds: 6));
 
         if (response.statusCode == 200) {
+          final res = jsonDecode(response.body);
+          return res['data'] ?? res;
+        }
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// Rafraîchit le JWT access token via le refresh token sécurisé
+  Future<Map<String, dynamic>?> refreshAuthToken(String refreshToken) async {
+    for (final base in _backendCandidates) {
+      try {
+        final response = await http.post(
+          Uri.parse('$base/auth/refresh-token'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refreshToken': refreshToken}),
+        ).timeout(Duration(seconds: base.startsWith('https://') ? 15 : 3));
+
+        if (response.statusCode == 200 || response.statusCode == 201) {
           final res = jsonDecode(response.body);
           return res['data'] ?? res;
         }

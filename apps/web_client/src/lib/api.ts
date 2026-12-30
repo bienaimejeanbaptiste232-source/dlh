@@ -883,9 +883,14 @@ export async function fetchOrders(token?: string | null) {
 
 export async function initMoncashPayment(orderId: string, amount: number, token: string) {
   try {
+    const idemKey = `web-${orderId}-${Math.floor(Date.now() / 60000)}`
     const res = await fetch(`${API_BASE}/payments/moncash/initiate`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idemKey,
+        Authorization: `Bearer ${token}`,
+      },
       body: JSON.stringify({ orderId, amount }),
     })
     const data = await res.json().catch(() => null)
