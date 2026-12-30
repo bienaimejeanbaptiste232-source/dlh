@@ -27,11 +27,24 @@ async function bootstrap() {
     }),
   );
 
-  // CORS ouvert pour le développement (mobile Flutter + dashboard Next.js)
+  // CORS restreint aux domaines officiels + développement local + apps mobiles (sans origin)
+  const extraOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: '*',
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true); // Apps mobiles Flutter / curl
+      const allowed =
+        extraOrigins.includes(origin) ||
+        /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+        /^http:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?$/i.test(origin);
+      if (allowed) return callback(null, true);
+      return callback(new Error('CORS: Origin non autorisé'), false);
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
   });
 
   const port = process.env.PORT || 4000;

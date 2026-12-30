@@ -1,8 +1,12 @@
-import { Controller, Get, Put, Post, Body, Param, UseInterceptors, UploadedFile, Req, Res } from '@nestjs/common';
+import { Controller, Get, Put, Post, Body, Param, UseInterceptors, UploadedFile, Req, Res, UseGuards } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { PlatformSettingsService } from './platform-settings.service';
+import { HybridAuthGuard } from '../../common/guards/hybrid-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { UserRole } from '../../database/entities/user.entity';
 
 @Controller('api/v1/platform-settings')
 export class PlatformSettingsController {
@@ -26,6 +30,8 @@ export class PlatformSettingsController {
     };
   }
 
+  @UseGuards(HybridAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN, UserRole.SUPER_ADMIN)
   @Put()
   async updateBulk(@Body() updates: Record<string, any>) {
     const data = await this.settingsService.updateBulk(updates);
@@ -36,6 +42,7 @@ export class PlatformSettingsController {
     };
   }
 
+  @UseGuards(HybridAuthGuard)
   @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {

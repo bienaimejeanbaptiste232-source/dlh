@@ -41,84 +41,56 @@ const DEFAULT_CREDS: AdminCredentials = {
 };
 
 /**
- * Rekipere idantifyan admin ki anrejistre nan Supabase platform_settings
+ * Rekipere enfòmasyon piblik admin lan depi API sèvè a (pa janm ekspoze modpas nan navigatè a)
  */
 export async function getAdminCredentials(): Promise<AdminCredentials> {
   try {
-    const { data, error } = await supabase
-      .from('platform_settings')
-      .select('value')
-      .eq('key', SETTINGS_KEY)
-      .maybeSingle();
-
-    if (error || !data?.value) {
-      return DEFAULT_CREDS;
+    const res = await fetch('/api/admin-auth', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        username: data.username || 'admin',
+        password: '',
+        role: data.role || 'SUPER_ADMIN',
+        updatedAt: data.updatedAt || new Date().toISOString(),
+        email: data.email || 'admin@deliverylakay.ht',
+      };
     }
-
-    const parsed = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
-    return {
-      username: parsed.username || 'admin',
-      password: parsed.password || 'admin',
-      role: parsed.role || 'SUPER_ADMIN',
-      updatedAt: parsed.updatedAt || new Date().toISOString(),
-      email: parsed.email || 'admin@deliverylakay.ht',
-    };
-  } catch (err) {
-    console.warn('Failed to fetch admin credentials, using defaults:', err);
-    return DEFAULT_CREDS;
+  } catch {
+    /* fallback */
   }
+  return {
+    username: 'admin',
+    password: '',
+    role: 'SUPER_ADMIN',
+    updatedAt: new Date().toISOString(),
+    email: 'admin@deliverylakay.ht',
+  };
 }
 
 /**
- * Chanje non itilizatè ak modpas admin nan Supabase platform_settings
+ * Chanje non itilizatè ak modpas admin sou sèvè a (modpas hashé ak scrypt)
  */
 export async function updateAdminCredentials(
   currentPass: string,
   newUsername: string,
   newPass: string
 ): Promise<{ success: boolean; username: string }> {
-  const creds = await getAdminCredentials();
-
-  // Verifye ansyen modpas la
-  if (currentPass.trim() !== creds.password) {
-    throw new Error('Ansyen modpas ou antre a pa kòrèk.');
+  const res = await fetch('/api/admin-auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'update',
+      currentPass,
+      newUsername,
+      newPass,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erè pandan chanjman modpas la.');
   }
-
-  const cleanUser = newUsername.trim();
-  const cleanNewPass = newPass.trim();
-
-  if (!cleanUser || cleanUser.length < 3) {
-    throw new Error('Nouvo non itilizatè a dwe gen omwen 3 karaktè.');
-  }
-
-  if (!cleanNewPass || cleanNewPass.length < 4) {
-    throw new Error('Nouvo modpas la dwe gen omwen 4 karaktè.');
-  }
-
-  const newCreds: AdminCredentials = {
-    username: cleanUser,
-    password: cleanNewPass,
-    role: creds.role || 'SUPER_ADMIN',
-    updatedAt: new Date().toISOString(),
-    email: creds.email || 'admin@deliverylakay.ht',
-  };
-
-  const { error } = await supabase.from('platform_settings').upsert(
-    {
-      key: SETTINGS_KEY,
-      value: JSON.stringify(newCreds),
-      category: 'security',
-      description: 'Admin dashboard login credentials',
-      updatedAt: new Date().toISOString(),
-    },
-    { onConflict: 'key' }
-  );
-
-  if (error) {
-    throw new Error(`Erè pandan anrejistreman: ${error.message}`);
-  }
-
-  return { success: true, username: cleanUser };
+  return { success: true, username: data.username };
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -258,90 +230,24 @@ export async function deleteDispatcher(id: string): Promise<void> {
 // ════════════════════════════════════════════════════════════════
 
 /**
- * Verifye koneksyon (Admin oswa Dispatcher)
+ * Verifye koneksyon sou sèvè a (Admin oswa Dispatcher) epi kreye sesyon HttpOnly
  */
 export async function authenticateAdmin(
   identifier: string,
   pass: string
 ): Promise<{ user: AdminUser; token: string }> {
-  const cleanId = identifier.trim().toLowerCase();
-  const cleanPass = pass.trim();
-
-  // 1. Tcheke kont admin prensipal ki nan platform_settings
-  const creds = await getAdminCredentials();
-  const currentUsername = (creds.username || 'admin').toLowerCase();
-
-  if (cleanId === currentUsername) {
-    if (cleanPass === creds.password) {
-      const adminUser: AdminUser = {
-        id: 'master-admin',
-        username: creds.username,
-        firstName: creds.username === 'admin' ? 'Administrateur' : creds.username,
-        lastName: 'Principal',
-        role: creds.role || 'SUPER_ADMIN',
-        email: creds.email || 'admin@deliverylakay.ht',
-      };
-      const token = `admin_token_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      return { user: adminUser, token };
-    }
+  const res = await fetch('/api/admin-auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'login',
+      identifier: identifier.trim(),
+      password: pass.trim(),
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error || 'Non itilizatè oswa modpas pa kòrèk.');
   }
-
-  // 2. Tcheke si se yon kont DISPATCHER
-  const dispatchers = await getDispatchers();
-  const matchedDispatcher = dispatchers.find(
-    (d) =>
-      d.username.toLowerCase() === cleanId ||
-      (d.phone && d.phone.toLowerCase() === cleanId)
-  );
-
-  if (matchedDispatcher) {
-    if (matchedDispatcher.isActive === false) {
-      throw new Error('Kont dispatch sa a dezaktive pa administrasyon an.');
-    }
-    if (matchedDispatcher.password === cleanPass) {
-      const dispUser: AdminUser = {
-        id: matchedDispatcher.id,
-        username: matchedDispatcher.username,
-        firstName: matchedDispatcher.fullName,
-        lastName: '',
-        role: 'DISPATCHER',
-        phone: matchedDispatcher.phone,
-      };
-      const token = `disp_token_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      return { user: dispUser, token };
-    }
-  }
-
-  // 3. Tcheke si se yon itilizatè nan tab `users` Supabase (egz: telefòn oswa email)
-  try {
-    const { data: supaUsers } = await supabase
-      .from('users')
-      .select('id, firstName, lastName, phoneNumber, email, role, isActive')
-      .or(`phoneNumber.eq.${identifier.trim()},email.ilike.${identifier.trim()}`)
-      .in('role', ['SUPER_ADMIN', 'ADMIN', 'FINANCE'])
-      .limit(1);
-
-    if (supaUsers && supaUsers.length > 0) {
-      const u = supaUsers[0];
-      if (u.isActive === false) {
-        throw new Error('Kont sa a dezaktive pa administrasyon an.');
-      }
-      if (cleanPass === creds.password) {
-        const adminUser: AdminUser = {
-          id: u.id,
-          username: u.phoneNumber || u.email || 'admin',
-          firstName: u.firstName || 'Admin',
-          lastName: u.lastName || '',
-          role: u.role,
-          email: u.email || undefined,
-        };
-        const token = `admin_token_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-        return { user: adminUser, token };
-      }
-    }
-  } catch (err: any) {
-    if (err.message && err.message.includes('dezaktive')) throw err;
-  }
-
-  throw new Error('Non itilizatè oswa modpas pa kòrèk.');
+  return { user: data.user, token: data.token };
 }
